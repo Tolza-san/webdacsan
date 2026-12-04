@@ -19,6 +19,9 @@ const thaoTacSchema: z.ZodType<ThaoTac> = z.discriminatedUnion("loai", [
   z.object({ loai: z.literal("da_giao") }),
   z.object({ loai: z.literal("admin_huy"), lyDo: z.string().max(300), congLaiTonKho: z.boolean() }),
   z.object({ loai: z.literal("hoan_tien"), soTienHoan: z.number().int(), ghiChu: z.string().max(300) }),
+  z.object({ loai: z.literal("nhan_tien") }),
+  z.object({ loai: z.literal("khoi_phuc") }),
+  z.object({ loai: z.literal("go_co") }),
 ]);
 
 async function timDonId(maDon: string) {
@@ -26,8 +29,14 @@ async function timDonId(maDon: string) {
   return d?.id ?? null;
 }
 
-/** Admin thực hiện một thao tác hợp lệ trên đơn (mục 5.3). */
-export async function thaoTacDon(maDon: string, dauVao: unknown): Promise<{ ok: true } | { ok: false; loi: string }> {
+/**
+ * Admin thực hiện một thao tác hợp lệ trên đơn (mục 5.3). `canhBao`: ví dụ khôi phục khi tồn kho
+ * không đủ ("Thiếu N sản phẩm…"), giao diện hiện thành toast cảnh báo.
+ */
+export async function thaoTacDon(
+  maDon: string,
+  dauVao: unknown,
+): Promise<{ ok: true; canhBao: string | null } | { ok: false; loi: string }> {
   const admin = await yeuCauAdmin();
   const tt = thaoTacSchema.safeParse(dauVao);
   if (!tt.success) return { ok: false, loi: "Dữ liệu không hợp lệ." };
@@ -37,10 +46,12 @@ export async function thaoTacDon(maDon: string, dauVao: unknown): Promise<{ ok: 
   const kq = await thucHienThaoTac(db, donId, tt.data, { nguoi: "admin", adminId: admin.id }, new Date());
   if (!kq.ok) return kq;
   console.info(JSON.stringify({ su_kien: "thao_tac_don", maDon, loai: tt.data.loai, admin: admin.id }));
-  if (tt.data.loai === "admin_huy") updateTag(TAG.danhMucHang); // tồn kho có thể đã được cộng lại
+  // Huỷ có thể cộng lại tồn kho; khôi phục trừ lại tồn kho.
+  if (tt.data.loai === "admin_huy" || tt.data.loai === "khoi_phuc") updateTag(TAG.danhMucHang);
+  // nhan_tien của admin trả suKien "nhan_tien_tay" (email "đã nhận thanh toán", không Telegram).
   const suKien = kq.suKien;
   if (suKien) after(() => notify(suKien, donId, { db, env: getEnv() }));
-  return { ok: true };
+  return { ok: true, canhBao: kq.canhBao };
 }
 
 const nguoiNhanSchema = z.object({

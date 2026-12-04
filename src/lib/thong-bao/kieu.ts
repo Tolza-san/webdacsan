@@ -78,3 +78,12 @@ export type DuLieuEmailDaHuy = {
   /** Link "Đặt lại" (huỷ do quá hạn thanh toán); null thì không hiện nút. */
   nutDatLai: string | null;
 };
+
+export type DuLieuEmailDaNhanThanhToan = {
+  cuaHang: ThongTinCuaHang;
+  maDon: string;
+  /** Link tuyệt đối tới /don-hang/<token>. */
+  linkDon: string;
+  /** Số tiền đã nhận, VND. */
+  soTien: number;
+};

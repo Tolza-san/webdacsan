@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Toaster } from "@/components/ui/sonner";
 import { devToolsEnabled, getEnv } from "@/lib/env";
 import { yeuCauAdmin } from "@/lib/quyen";
 
@@ -14,6 +15,7 @@ export default function DevLayout({ children }: LayoutProps<"/dev">) {
       <Suspense fallback={<p>Đang kiểm tra đăng nhập…</p>}>
         <CanAdmin>{children}</CanAdmin>
       </Suspense>
+      <Toaster richColors position="top-center" />
     </div>
   );
 }

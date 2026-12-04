@@ -238,6 +238,12 @@ export const cauHinhCuaHang = sqliteTable("cau_hinh_cua_hang", {
   gioiHanCanNangGram: integer("gioi_han_can_nang_gram").notNull().default(20_000),
   // Tồn kho
   nguongSapHet: integer("nguong_sap_het").notNull().default(5),
+  // Thanh toán VietQR (mục 6). Mã BIN theo danh sách ngân hàng của NAPAS/VietQR.
+  nganHangBin: text("ngan_hang_bin").notNull().default(""),
+  nganHangTen: text("ngan_hang_ten").notNull().default(""),
+  soTaiKhoan: text("so_tai_khoan").notNull().default(""),
+  tenChuTaiKhoan: text("ten_chu_tai_khoan").notNull().default(""),
+  hanThanhToanGio: integer("han_thanh_toan_gio").notNull().default(24),
   capNhatLuc: capNhatLuc(),
 });
 
@@ -462,4 +468,29 @@ export const verification = sqliteTable(
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+// ---------------------------------------------------------------------------
+// Giao dịch chuyển khoản (mục 3.2, 6.2): mỗi giao dịch SePay báo về, kể cả không khớp đơn nào.
+// ---------------------------------------------------------------------------
+
+export type KetQuaDoiSoat = "tu_xac_nhan" | "can_kiem_tra" | "chua_khop" | "trung";
+
+export const giaoDichChuyenKhoan = sqliteTable(
+  "giao_dich_chuyen_khoan",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** id giao dịch của SePay: UNIQUE để webhook gửi lại không bị ghi trùng. */
+    idGiaoDich: text("id_giao_dich").notNull().unique(),
+    soTien: integer("so_tien").notNull(),
+    noiDung: text("noi_dung").notNull(),
+    thoiDiem: integer("thoi_diem", { mode: "timestamp" }).notNull(),
+    duLieuTho: text("du_lieu_tho", { mode: "json" }).notNull(),
+    donId: integer("don_id").references(() => donHang.id),
+    ketQua: text("ket_qua").$type<KetQuaDoiSoat>().notNull(),
+    /** Ghi chú đối soát (vd. "thiếu 20.000đ", "đơn đã huỷ"). */
+    ghiChu: text("ghi_chu"),
+    taoLuc: taoLuc(),
+  },
+  (t) => [index("giao_dich_don_idx").on(t.donId), index("giao_dich_ket_qua_idx").on(t.ketQua)],
 );

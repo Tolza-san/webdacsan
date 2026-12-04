@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 export const MUC_MENU = [
   { href: "/admin", chu: "Tổng quan", dung: (p: string) => p === "/admin" },
   { href: "/admin/don-hang", chu: "Đơn hàng", dung: (p: string) => p.startsWith("/admin/don-hang") },
+  { href: "/admin/giao-dich", chu: "Giao dịch", dung: (p: string) => p.startsWith("/admin/giao-dich") },
   { href: "/admin/dac-san", chu: "Đặc sản", dung: (p: string) => p.startsWith("/admin/dac-san") },
   { href: "/admin/hop-qua", chu: "Hộp quà", dung: (p: string) => p.startsWith("/admin/hop-qua") },
   { href: "/admin/danh-muc", chu: "Danh mục", dung: (p: string) => p.startsWith("/admin/danh-muc") },

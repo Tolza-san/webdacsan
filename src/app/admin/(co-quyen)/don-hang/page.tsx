@@ -8,6 +8,7 @@ import { getDb } from "@/db";
 import { locDon, SO_DON_MOI_TRANG, TAB_DON, type TabDon } from "@/lib/don-hang/danh-sach";
 import { TEN_TRANG_THAI_DON, TEN_TRANG_THAI_THANH_TOAN } from "@/lib/don-hang/nhan";
 import { dinhDangTien } from "@/lib/dinh-dang";
+import { quetDonQuaHanVaThongBao } from "@/lib/quan-tri/quet-qua-han";
 import { yeuCauAdmin } from "@/lib/quyen";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +33,8 @@ async function DanhSach({ searchParams }: Pick<PageProps<"/admin/don-hang">, "se
   const mot = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
   const tab = (TAB_DON.some((t) => t.ma === mot("tab")) ? mot("tab") : "cho_xac_nhan") as TabDon;
   const boLoc = { tab, q: mot("q"), tu: mot("tu"), den: mot("den"), trang: Number(mot("trang") ?? 1) || 1 };
+  // Quét trước khi dùng (mục 5.4): huỷ đơn VietQR quá hạn trước khi đếm và liệt kê.
+  await quetDonQuaHanVaThongBao();
   const kq = await locDon(getDb(), boLoc);
   const link = (sua: Record<string, string | number | undefined>) => {
     const p = new URLSearchParams();

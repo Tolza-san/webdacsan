@@ -55,6 +55,13 @@ async function NoiDung() {
         nguongMienPhi: c.nguongMienPhi === null ? "" : String(c.nguongMienPhi),
         gioiHanCanNangGram: String(c.gioiHanCanNangGram),
       }}
+      thanhToan={{
+        nganHangBin: c.nganHangBin,
+        nganHangTen: c.nganHangTen,
+        soTaiKhoan: c.soTaiKhoan,
+        tenChuTaiKhoan: c.tenChuTaiKhoan,
+        hanThanhToanGio: String(c.hanThanhToanGio),
+      }}
     />
   );
 }

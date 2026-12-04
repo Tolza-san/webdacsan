@@ -20,5 +20,12 @@ export default async function TrangThanhToan() {
       </div>
     );
   }
-  return <FormThanhToan danhSachTinh={danhSachTinh()} nguongMienPhi={cauHinh.nguongMienPhi} />;
+  return (
+    <FormThanhToan
+      danhSachTinh={danhSachTinh()}
+      nguongMienPhi={cauHinh.nguongMienPhi}
+      coVietQr={/^\d{6}$/.test(cauHinh.nganHangBin) && cauHinh.soTaiKhoan !== ""}
+      hanThanhToanGio={cauHinh.hanThanhToanGio}
+    />
+  );
 }

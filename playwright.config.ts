@@ -6,6 +6,9 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const PORT = 3100;
 const URL_GOC = `http://localhost:${PORT}`;
+// Khoá dùng chung cho server và test (worker nạp lại file này nên thấy cùng giá trị).
+process.env.SEPAY_WEBHOOK_KEY ??= "khoa-e2e";
+process.env.CRON_SECRET ??= "bi-mat-cron-e2e";
 
 export default defineConfig({
   testDir: "e2e",
@@ -28,10 +31,10 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
     },
     {
-      // Luồng 1 (và 2 từ bước 6) chạy thêm ở kích thước điện thoại.
+      // Luồng 1 và 2 chạy thêm ở kích thước điện thoại.
       name: "mobile",
       use: { ...devices["Pixel 7"] },
-      testMatch: /luong-1-.*\.spec\.ts/,
+      testMatch: /luong-[12]-.*\.spec\.ts/,
     },
   ],
   webServer: {
@@ -46,6 +49,8 @@ export default defineConfig({
       APP_ENV: "local",
       DATABASE_URL: "file:e2e.db",
       APP_URL: URL_GOC,
+      SEPAY_WEBHOOK_KEY: process.env.SEPAY_WEBHOOK_KEY as string,
+      CRON_SECRET: process.env.CRON_SECRET as string,
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

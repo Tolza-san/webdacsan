@@ -31,8 +31,8 @@ describe("thaoTacHopLe", () => {
   it("Đã hoàn tiền: không còn thao tác", () => {
     expect(thaoTacHopLe(don({ trangThaiDon: "da_huy", trangThaiThanhToan: "da_hoan_tien" }), "admin")).toEqual([]);
   });
-  it("VietQR Chờ xác nhận: admin không 'xác nhận' như COD (bước 6 thêm xác nhận nhận tiền)", () => {
-    expect(thaoTacHopLe(don({ phuongThuc: "vietqr" }), "admin")).toEqual(["admin_huy"]);
+  it("VietQR Chờ xác nhận: admin không 'xác nhận' như COD mà xác nhận đã nhận tiền", () => {
+    expect(thaoTacHopLe(don({ phuongThuc: "vietqr" }), "admin")).toEqual(["nhan_tien", "admin_huy"]);
   });
 });
 
@@ -43,6 +43,7 @@ describe("apDungThaoTac", () => {
       capNhat: { trangThaiDon: "dang_chuan_bi" },
       nhatKy: { loai: "xac_nhan", tu: "cho_xac_nhan", den: "dang_chuan_bi", lyDo: null },
       congLaiTonKho: false,
+      truLaiTonKho: false,
       suKien: null,
     });
   });
@@ -111,5 +112,50 @@ describe("linkTraCuu", () => {
   });
   it("mã vận đơn được mã hoá trong URL", () => {
     expect(linkTraCuu("GHTK", "a/b?c")).toContain(encodeURIComponent("a/b?c"));
+  });
+});
+
+describe("VietQR (dòng 2, 6, 9)", () => {
+  const qr = (sua: Partial<DonTrangThai> = {}) => don({ phuongThuc: "vietqr", ...sua });
+
+  it("2. nhận tiền: hệ thống (webhook khớp) hoặc admin xác nhận tay", () => {
+    expect(thaoTacHopLe(qr(), "he_thong")).toEqual(["nhan_tien", "huy_qua_han"]);
+    expect(thaoTacHopLe(qr(), "admin")).toEqual(["nhan_tien", "admin_huy"]);
+    expect(apDungThaoTac(qr(), { loai: "nhan_tien" }, "he_thong", bayGio)).toMatchObject({
+      ok: true,
+      capNhat: { trangThaiDon: "dang_chuan_bi", trangThaiThanhToan: "da_thanh_toan", ngayThanhToan: bayGio, canKiemTra: false },
+      suKien: "nhan_tien_tu_dong",
+    });
+    expect(apDungThaoTac(qr(), { loai: "nhan_tien" }, "admin", bayGio)).toMatchObject({ ok: true, suKien: "nhan_tien_tay" });
+  });
+
+  it("6. huỷ quá hạn: chỉ hệ thống, chỉ khi đã quá hạn; cộng lại tồn kho", () => {
+    const quaHan = qr({ hanThanhToan: new Date(bayGio.getTime() - 1) });
+    expect(apDungThaoTac(qr({ hanThanhToan: new Date(bayGio.getTime() + 1) }), { loai: "huy_qua_han" }, "he_thong", bayGio)).toMatchObject({ ok: false });
+    expect(apDungThaoTac(quaHan, { loai: "huy_qua_han" }, "he_thong", bayGio)).toMatchObject({
+      ok: true,
+      capNhat: { trangThaiDon: "da_huy" },
+      congLaiTonKho: true,
+      suKien: "huy_qua_han",
+      nhatKy: { lyDo: "Quá hạn thanh toán" },
+    });
+    expect(thaoTacHopLe(quaHan, "admin")).not.toContain("huy_qua_han");
+  });
+
+  it("9. khôi phục: VietQR đã huỷ, Cần kiểm tra → Đang chuẩn bị + Đã thanh toán, trừ lại tồn kho, gỡ cờ", () => {
+    const d = qr({ trangThaiDon: "da_huy", canKiemTra: true });
+    expect(thaoTacHopLe(d, "admin")).toContain("khoi_phuc");
+    expect(apDungThaoTac(d, { loai: "khoi_phuc" }, "admin", bayGio)).toMatchObject({
+      ok: true,
+      capNhat: { trangThaiDon: "dang_chuan_bi", trangThaiThanhToan: "da_thanh_toan", canKiemTra: false, ngayThanhToan: bayGio },
+      truLaiTonKho: true,
+    });
+    expect(thaoTacHopLe(qr({ trangThaiDon: "da_huy" }), "admin")).not.toContain("khoi_phuc");
+  });
+
+  it("gỡ cờ Cần kiểm tra khi admin đã xử lý xong", () => {
+    const d = qr({ trangThaiDon: "dang_chuan_bi", trangThaiThanhToan: "da_thanh_toan", canKiemTra: true });
+    expect(thaoTacHopLe(d, "admin")).toContain("go_co");
+    expect(apDungThaoTac(d, { loai: "go_co" }, "admin", bayGio)).toMatchObject({ ok: true, capNhat: { canKiemTra: false } });
   });
 });

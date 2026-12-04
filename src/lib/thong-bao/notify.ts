@@ -13,12 +13,20 @@ import {
 import { TRANG_CHINH_SACH } from "@/lib/chinh-sach";
 import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
 import { guiThat, type Env } from "@/lib/env";
-import { emailDaHuy, emailDangGiao, emailXacNhanDon } from "./email";
+import { emailDaHuy, emailDaNhanThanhToan, emailDangGiao, emailXacNhanDon } from "./email";
 import { linkTraCuu } from "@/lib/don-hang/may-trang-thai";
 import { escapeHtml, guiEmailResend, guiTelegram } from "./kenh";
 import type { DuLieuEmailDon } from "./kieu";
 
-export type SuKien = "don_moi" | "dang_giao" | "da_huy" | "khach_huy";
+export type SuKien =
+  | "don_moi"
+  | "dang_giao"
+  | "da_huy"
+  | "khach_huy"
+  | "huy_qua_han"
+  | "nhan_tien_tu_dong"
+  | "nhan_tien_tay"
+  | "can_kiem_tra";
 
 const TEN_VUNG_GIAO = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" } as const;
 
@@ -82,7 +90,18 @@ export async function duLieuEmailDon(db: Db, donId: number, appUrl: string): Pro
         diaChi: `${don.diaChiChiTiet}, ${don.xaTen}, ${don.tinhTen}`,
         ghiChu: don.ghiChu,
       },
-      vietqr: null, // bước 6
+      vietqr:
+        don.phuongThuc === "vietqr" && don.trangThaiThanhToan === "chua_thanh_toan" && don.taiKhoanNhan && don.hanThanhToan
+          ? {
+              anhQrUrl: `${appUrl}/api/qr/${don.token}.png`,
+              soTien: don.tongTien,
+              noiDung: don.maDon,
+              soTaiKhoan: don.taiKhoanNhan.soTaiKhoan,
+              tenNganHang: don.taiKhoanNhan.tenNganHang,
+              chuTaiKhoan: don.taiKhoanNhan.tenChuTaiKhoan,
+              hanThanhToan: don.hanThanhToan,
+            }
+          : null,
     },
     chinhSach: phienBan.map((p) => ({
       tieuDe: TRANG_CHINH_SACH.find((t) => t.trang === p.trang)?.tieuDe ?? p.trang,
@@ -92,6 +111,8 @@ export async function duLieuEmailDon(db: Db, donId: number, appUrl: string): Pro
     linkKhieuNai: `${appUrl}/chinh-sach/khieu-nai`,
   };
 }
+
+type EnvThongBao = Pick<Env, "APP_ENV" | "APP_URL" | "DEV_SEND_REAL" | "RESEND_API_KEY" | "EMAIL_FROM" | "TELEGRAM_BOT_TOKEN" | "TELEGRAM_CHAT_ID">;
 
 type Thu = {
   kenh: KenhThongBao;
@@ -111,7 +132,7 @@ type Thu = {
 export async function notify(
   suKien: SuKien,
   donId: number,
-  ngu: { db: Db; env: Pick<Env, "APP_ENV" | "APP_URL" | "DEV_SEND_REAL" | "RESEND_API_KEY" | "EMAIL_FROM" | "TELEGRAM_BOT_TOKEN" | "TELEGRAM_CHAT_ID"> },
+  ngu: { db: Db; env: EnvThongBao; soTienNhan?: number },
 ): Promise<void> {
   const { db, env } = ngu;
   try {
@@ -154,7 +175,32 @@ export async function notify(
       );
     }
 
-    if (suKien === "da_huy" || suKien === "khach_huy") {
+    if (suKien === "nhan_tien_tu_dong" || suKien === "nhan_tien_tay") {
+      thuGui.push(
+        thuEmail(
+          await emailDaNhanThanhToan({
+            cuaHang: duLieu.cuaHang,
+            maDon: duLieu.don.maDon,
+            linkDon: duLieu.don.linkDon,
+            soTien: ngu.soTienNhan ?? duLieu.don.tongTien,
+          }),
+        ),
+      );
+      // Telegram chỉ báo khi tự xác nhận (mục 9.1).
+      if (suKien === "nhan_tien_tu_dong") {
+        thuGui.push(thuTelegram(`✅ Đã nhận tiền <b>${duLieu.don.maDon}</b> · ${dinhDangTien(ngu.soTienNhan ?? duLieu.don.tongTien)} (tự xác nhận)`));
+      }
+    }
+
+    if (suKien === "can_kiem_tra") {
+      thuGui.push(
+        thuTelegram(
+          `⚠️ Cần kiểm tra <b>${duLieu.don.maDon}</b> · nhận ${dinhDangTien(ngu.soTienNhan ?? 0)} / cần ${dinhDangTien(duLieu.don.tongTien)}`,
+        ),
+      );
+    }
+
+    if (suKien === "da_huy" || suKien === "khach_huy" || suKien === "huy_qua_han") {
       const [nk] = await db
         .select({ lyDo: nhatKyDon.lyDo })
         .from(nhatKyDon)
@@ -169,7 +215,8 @@ export async function notify(
             linkDon: duLieu.don.linkDon,
             lyDo: suKien === "khach_huy" ? "Bạn đã tự huỷ đơn." : (nk?.lyDo ?? "Không rõ"),
             daThanhToan: don.trangThaiThanhToan === "da_thanh_toan",
-            nutDatLai: null, // huỷ do quá hạn (VietQR): bước 6
+            // Huỷ do quá hạn: nút "Đặt lại" dẫn về cửa hàng để đặt lại đơn (mục 9.2).
+            nutDatLai: suKien === "huy_qua_han" ? `${env.APP_URL}/` : null,
           }),
         ),
       );
@@ -246,5 +293,25 @@ export async function notify(
     }
   } catch (e) {
     console.error(JSON.stringify({ su_kien: "notify_loi", donId, loi: String(e) }));
+  }
+}
+
+/** Telegram ❓ cho giao dịch không khớp đơn nào (mục 9.1). Không có đơn nên không có nút admin đơn. */
+export async function notifyChuaKhop(db: Db, env: EnvThongBao, gd: { soTien: number; noiDung: string }): Promise<void> {
+  try {
+    const html = `❓ Giao dịch chưa khớp · nhận ${dinhDangTien(gd.soTien)} · nội dung "${escapeHtml(gd.noiDung.slice(0, 100))}"`;
+    const coTheGui = guiThat(env) && Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID);
+    const [log] = await db
+      .insert(logThongBao)
+      .values({ suKien: "chua_khop", kenh: "telegram", nguoiNhan: env.TELEGRAM_CHAT_ID ?? "(chưa cấu hình)", trangThai: "da_luu", noiDung: html })
+      .returning({ id: logThongBao.id });
+    if (!coTheGui) {
+      if (env.APP_ENV === "local") console.info(`[hộp thư dev] telegram: ${html}`);
+      return;
+    }
+    await guiTelegram(env, { html, nut: { chu: "Mở trong admin", url: `${env.APP_URL}/admin/giao-dich` } });
+    await db.update(logThongBao).set({ trangThai: "da_gui" }).where(eq(logThongBao.id, log.id));
+  } catch (e) {
+    console.error(JSON.stringify({ su_kien: "notify_loi", loai: "chua_khop", loi: String(e) }));
   }
 }

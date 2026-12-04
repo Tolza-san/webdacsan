@@ -60,3 +60,15 @@ Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ 
 - Ở **preview**, mã OTP không cố định và hộp thư dev cũng yêu cầu đăng nhập admin, nên lần đăng nhập đầu cần nhận OTP qua email thật: đặt `DEV_SEND_REAL=1` cùng `RESEND_API_KEY`/`EMAIL_FROM`.
 - Đơn hàng: `/admin/don-hang` (tab, tìm kiếm, lọc ngày) → chi tiết đơn: chỉ hiện các thao tác hợp lệ (Xác nhận → Giao cho hãng vận chuyển → Đã giao; Huỷ có lý do; Đã hoàn tiền), nhật ký, "Sao chép thông tin giao", sửa người nhận (cảnh báo khi đổi Vùng giao).
 - Khách tự huỷ: trên trang đơn, khi đơn còn Chờ xác nhận và chưa thanh toán. Tồn kho được cộng lại; email + Telegram nằm trong `/dev/hop-thu`.
+
+## VietQR + SePay (bước 6)
+
+**Thử ở local (không cần SePay thật):**
+
+1. `pnpm db:reset` (seed có tài khoản ngân hàng giả), đặt `SEPAY_WEBHOOK_KEY` trong `.env.local` (mặc định `khoa-webhook-dev`), `pnpm dev`.
+2. Đặt đơn, chọn **Chuyển khoản VietQR** → trang đơn hiện QR (`/api/qr/<token>.png`), hạn thanh toán, nút Chép.
+3. Vào admin → chi tiết đơn → thẻ **Giả lập SePay**: "Nhận đủ" → đơn tự sang Đang chuẩn bị + Đã thanh toán; "Nhận thiếu"/"Nhận thừa"/"Gửi lại" để thử Cần kiểm tra và chống trùng. Các nút gọi đúng endpoint webhook thật với khoá hợp lệ.
+4. `/dev`: giao dịch không khớp mã đơn nào (→ `/admin/giao-dich` để gán tay), "Chạy ngay" quét đơn quá hạn, "Lùi thời điểm đặt 25 giờ" cho một đơn rồi mở lại trang đơn → đơn tự huỷ, tồn kho được cộng lại.
+5. Thông báo (email "Đã nhận thanh toán", Telegram ✅ ⚠️ ❓) nằm trong `/dev/hop-thu`.
+
+**Khi nối SePay thật [P2]:** tạo webhook trỏ tới `https://<tên miền>/api/webhook/sepay`, kiểu xác thực **API Key** = `SEPAY_WEBHOOK_KEY`, bật "Tự động gửi lại khi server trả lỗi". Trong "Cấu trúc mã thanh toán" đặt tiền tố `DS`, hậu tố 6 ký tự, loại "Số và chữ". Quét thử QR bằng nhiều app ngân hàng. Cron `/api/cron/huy-qua-han` chạy hằng ngày (vercel.json) với `CRON_SECRET`.

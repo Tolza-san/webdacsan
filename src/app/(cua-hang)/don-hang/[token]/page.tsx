@@ -3,7 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
+import { KhoiVietQr } from "@/components/cua-hang/khoi-vietqr";
 import { NutHuyDon } from "@/components/cua-hang/nut-huy-don";
+import { after } from "next/server";
+import { getDb } from "@/db";
+import { quetDonQuaHan } from "@/lib/don-hang/thao-tac";
+import { getEnv } from "@/lib/env";
+import { notify } from "@/lib/thong-bao/notify";
 import { linkTraCuu, thaoTacHopLe } from "@/lib/don-hang/may-trang-thai";
 import { layDonTheoToken } from "@/lib/don-hang/doc-don";
 import { TEN_PHUONG_THUC, TEN_TRANG_THAI_DON, TEN_TRANG_THAI_THANH_TOAN } from "@/lib/don-hang/nhan";
@@ -13,7 +19,7 @@ export const metadata: Metadata = { title: "Đơn hàng", robots: { index: false
 
 const TEN_VUNG = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" } as const;
 
-/** Trang đơn (mục 5.5). VietQR: bước 6; lưu vào tài khoản: bước 8. */
+/** Trang đơn (mục 5.5). Lưu đơn vào tài khoản: bước 8. */
 export default function TrangDon({ params }: PageProps<"/don-hang/[token]">) {
   return (
     <Suspense fallback={<div className="mx-auto min-h-[60vh] max-w-3xl" />}>
@@ -24,6 +30,10 @@ export default function TrangDon({ params }: PageProps<"/don-hang/[token]">) {
 
 async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params">) {
   const { token } = await params;
+  // Quét trước khi dùng (mục 5.4): đơn VietQR quá hạn được huỷ trước khi hiển thị.
+  const db = getDb();
+  const daHuy = await quetDonQuaHan(db, new Date());
+  if (daHuy.length > 0) after(async () => { for (const id of daHuy) await notify("huy_qua_han", id, { db, env: getEnv() }); });
   const don = await layDonTheoToken(token);
   if (!don) notFound();
 
@@ -41,6 +51,18 @@ async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params"
         <p className="mt-6 border-l-4 border-gold bg-cream-deep p-4">
           Cảm ơn bạn đã đặt hàng. Chúng tôi sẽ gọi cho bạn để xác nhận đơn. Bạn thanh toán khi nhận hàng.
         </p>
+      )}
+
+      {don.phuongThuc === "vietqr" &&
+        don.trangThaiDon === "cho_xac_nhan" &&
+        don.trangThaiThanhToan === "chua_thanh_toan" &&
+        don.taiKhoanNhan &&
+        don.hanThanhToan && (
+          <KhoiVietQr token={token} maDon={don.maDon} tongTien={don.tongTien} hanThanhToan={don.hanThanhToan} taiKhoan={don.taiKhoanNhan} />
+        )}
+
+      {don.phuongThuc === "vietqr" && don.trangThaiThanhToan === "da_thanh_toan" && don.trangThaiDon === "dang_chuan_bi" && (
+        <p className="mt-6 border-l-4 border-gold bg-cream-deep p-4">Chúng tôi đã nhận thanh toán. Đơn đang được chuẩn bị.</p>
       )}
 
       {don.trangThaiDon === "dang_giao" && don.maVanDon && (

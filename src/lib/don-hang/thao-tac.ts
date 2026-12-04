@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { cauHinhCuaHang, dongDon, donHang, nhatKyDon, quyCach } from "@/db/schema";
 import { timTinh, timXa } from "@/lib/dia-gioi";
@@ -7,8 +7,8 @@ import { chuanHoaSdt } from "@/lib/sdt";
 import { phiTheoBang, xacDinhVungGiao } from "@/lib/tien/phi-ship";
 import { apDungThaoTac, type SuKienSauThaoTac, type ThaoTac } from "./may-trang-thai";
 
-export type NguoiLam = { nguoi: "admin"; adminId: string } | { nguoi: "khach" };
-const nhanNguoiLam = (n: NguoiLam) => (n.nguoi === "admin" ? `admin:${n.adminId}` : "khach");
+export type NguoiLam = { nguoi: "admin"; adminId: string } | { nguoi: "khach" } | { nguoi: "he_thong" };
+const nhanNguoiLam = (n: NguoiLam) => (n.nguoi === "admin" ? `admin:${n.adminId}` : n.nguoi);
 
 class XungDot extends Error {}
 
@@ -23,7 +23,7 @@ export async function thucHienThaoTac(
   thaoTac: ThaoTac,
   nguoiLam: NguoiLam,
   bayGio: Date,
-): Promise<{ ok: true; suKien: SuKienSauThaoTac } | { ok: false; loi: string }> {
+): Promise<{ ok: true; suKien: SuKienSauThaoTac; canhBao: string | null } | { ok: false; loi: string }> {
   try {
     return await db.transaction(async (tx) => {
       const [don] = await tx.select().from(donHang).where(eq(donHang.id, donId));
@@ -43,21 +43,38 @@ export async function thucHienThaoTac(
         );
       if (capNhat.rowsAffected !== 1) throw new XungDot();
 
-      if (kq.congLaiTonKho) {
+      let canhBao: string | null = null;
+      if (kq.congLaiTonKho || kq.truLaiTonKho) {
         const dong = await tx.select().from(dongDon).where(eq(dongDon.donId, donId));
-        const cong = new Map<number, number>();
+        const soLuong = new Map<number, number>();
         for (const d of dong) {
-          if (d.loai === "quy_cach" && d.quyCachId) cong.set(d.quyCachId, (cong.get(d.quyCachId) ?? 0) + d.soLuong);
-          for (const tp of d.thanhPhan ?? []) cong.set(tp.quyCachId, (cong.get(tp.quyCachId) ?? 0) + tp.soLuong * d.soLuong);
+          if (d.loai === "quy_cach" && d.quyCachId) soLuong.set(d.quyCachId, (soLuong.get(d.quyCachId) ?? 0) + d.soLuong);
+          for (const tp of d.thanhPhan ?? []) soLuong.set(tp.quyCachId, (soLuong.get(tp.quyCachId) ?? 0) + tp.soLuong * d.soLuong);
         }
-        for (const [id, sl] of cong) {
-          await tx.update(quyCach).set({ tonKho: sql`${quyCach.tonKho} + ${sl}` }).where(eq(quyCach.id, id));
+        let thieu = 0;
+        for (const [id, sl] of soLuong) {
+          if (kq.congLaiTonKho) {
+            await tx.update(quyCach).set({ tonKho: sql`${quyCach.tonKho} + ${sl}` }).where(eq(quyCach.id, id));
+          } else {
+            // Khôi phục (dòng 9): trừ lại, tối đa xuống 0; phần thiếu báo cho admin.
+            const [q] = await tx.select({ tonKho: quyCach.tonKho }).from(quyCach).where(eq(quyCach.id, id));
+            const tru = Math.min(sl, q?.tonKho ?? 0);
+            thieu += sl - tru;
+            await tx.update(quyCach).set({ tonKho: sql`${quyCach.tonKho} - ${tru}` }).where(eq(quyCach.id, id));
+          }
         }
+        if (thieu > 0) canhBao = `Thiếu ${thieu} sản phẩm trong kho: hãy liên hệ khách để giao thiếu hoặc hoàn tiền.`;
       }
       // Hoàn lượt Mã giảm giá: bước 7.
 
-      await tx.insert(nhatKyDon).values({ donId, thoiDiem: bayGio, nguoiLam: nhanNguoiLam(nguoiLam), ...kq.nhatKy });
-      return { ok: true as const, suKien: kq.suKien };
+      await tx.insert(nhatKyDon).values({
+        donId,
+        thoiDiem: bayGio,
+        nguoiLam: nhanNguoiLam(nguoiLam),
+        ...kq.nhatKy,
+        lyDo: canhBao ? [kq.nhatKy.lyDo, canhBao].filter(Boolean).join(" · ") : kq.nhatKy.lyDo,
+      });
+      return { ok: true as const, suKien: kq.suKien, canhBao };
     });
   } catch (e) {
     if (e instanceof XungDot) return { ok: false, loi: "Đơn vừa được cập nhật ở nơi khác. Vui lòng tải lại trang." };
@@ -137,4 +154,29 @@ export async function suaNguoiNhan(
     });
   });
   return { ok: true, canhBao };
+}
+
+/**
+ * Quét trước khi dùng (mục 5.4): huỷ mọi đơn VietQR chưa thanh toán đã quá hạn (dòng 6).
+ * Idempotent và nhẹ: chỉ đọc các đơn thoả điều kiện. Trả về id các đơn vừa huỷ để gửi thông báo.
+ */
+export async function quetDonQuaHan(db: Db, bayGio: Date): Promise<number[]> {
+  const quaHan = await db
+    .select({ id: donHang.id })
+    .from(donHang)
+    .where(
+      and(
+        eq(donHang.phuongThuc, "vietqr"),
+        eq(donHang.trangThaiDon, "cho_xac_nhan"),
+        eq(donHang.trangThaiThanhToan, "chua_thanh_toan"),
+        lt(donHang.hanThanhToan, bayGio),
+      ),
+    );
+  const daHuy: number[] = [];
+  for (const { id } of quaHan) {
+    const kq = await thucHienThaoTac(db, id, { loai: "huy_qua_han" }, { nguoi: "he_thong" }, bayGio);
+    if (kq.ok) daHuy.push(id);
+  }
+  if (daHuy.length > 0) console.info(JSON.stringify({ su_kien: "huy_qua_han", soDon: daHuy.length }));
+  return daHuy;
 }

@@ -14,17 +14,19 @@ test("COD: khách đặt, admin xác nhận, giao hàng, đã giao và đã than
   await moDonTrongAdmin(page, maDon);
 
   await page.getByRole("button", { name: "Xác nhận đơn" }).click();
-  await expect(page.getByText("Đang chuẩn bị", { exact: true })).toBeVisible();
+  await expect(page.getByText("Đang chuẩn bị", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Giao cho hãng vận chuyển" }).click();
   const hop = page.getByRole("dialog", { name: "Giao cho hãng vận chuyển" });
   await hop.getByLabel("Mã vận đơn").fill(`E2E${Date.now()}`);
   await hop.getByRole("button", { name: "Xác nhận đang giao" }).click();
-  await expect(page.getByText("Đang giao", { exact: true })).toBeVisible();
+  await expect(page.getByText("Đang giao", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Đã giao", exact: true }).click();
-  await expect(page.getByText("Đã giao", { exact: true })).toBeVisible();
-  await expect(page.getByText("Đã thanh toán", { exact: true })).toBeVisible();
+  // Nút "Đã giao" biến mất khi đơn đã sang Đã giao; nhật ký cũng có chữ này nên lấy phần tử đầu (huy hiệu).
+  await expect(page.getByRole("button", { name: "Đã giao", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Đã giao", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Đã thanh toán", { exact: true }).first()).toBeVisible();
 
   // Khách thấy trạng thái mới trên trang đơn.
   await page.goto(url);

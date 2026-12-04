@@ -12,6 +12,7 @@ import { tinhXemLai, type XemLai } from "@/lib/dat-don/xem-lai";
 import { layCauHinh, layDanhMucHang, TAG } from "@/lib/doc-du-lieu";
 import { getEnv } from "@/lib/env";
 import { notify } from "@/lib/thong-bao/notify";
+import { quetDonQuaHan } from "@/lib/don-hang/thao-tac";
 
 /** Định giá giỏ (và phí ship nếu đã chọn tỉnh) cho ngăn kéo giỏ, trang giỏ, trang thanh toán. */
 export async function xemGio(gioTho: unknown, tinhMa: string | null): Promise<XemLai> {
@@ -39,9 +40,17 @@ function ipTinCay(h: Headers): string | null {
   return ip ? ip.slice(0, 45) : null;
 }
 
-export async function datDonCod(input: DatDonInput): Promise<KetQuaDatDon> {
+export async function datDonHang(input: DatDonInput): Promise<KetQuaDatDon> {
   const h = await headers();
   const db = getDb();
+  // Quét đơn quá hạn trước (mục 5.4) để gửi được email "Đã huỷ" cho các đơn đó.
+  const daHuy = await quetDonQuaHan(db, new Date());
+  if (daHuy.length > 0) {
+    revalidateTag(TAG.danhMucHang, "max");
+    after(async () => {
+      for (const id of daHuy) await notify("huy_qua_han", id, { db, env: getEnv() });
+    });
+  }
   const kq = await datDon(input, {
     db,
     bayGio: new Date(),

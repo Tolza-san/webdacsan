@@ -13,8 +13,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { Tinh } from "@/lib/dia-gioi";
 import type { KetQuaCapNhat, LoiTruong } from "@/lib/quan-tri/cau-hinh";
+import { NGAN_HANG_PHO_BIEN } from "@/lib/quan-tri/ngan-hang";
 import { phiTheoBang, VUNG_GIAO, type VungGiao } from "@/lib/tien/phi-ship";
-import { luuCuaHang, luuPhiShip } from "./hanh-dong";
+import { luuCuaHang, luuPhiShip, luuThanhToan } from "./hanh-dong";
 
 type GiaTriCuaHang = {
   tenCuaHang: string;
@@ -45,10 +46,18 @@ type GiaTriPhiShip = {
   gioiHanCanNangGram: string;
 };
 
+type GiaTriThanhToan = {
+  nganHangBin: string;
+  nganHangTen: string;
+  soTaiKhoan: string;
+  tenChuTaiKhoan: string;
+  hanThanhToanGio: string;
+};
+
 const TEN_VUNG: Record<VungGiao, string> = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" };
 const dinhDangTien = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 
-export function CacTabCaiDat(props: { tinh: Tinh[]; cuaHang: GiaTriCuaHang; phiShip: GiaTriPhiShip }) {
+export function CacTabCaiDat(props: { tinh: Tinh[]; cuaHang: GiaTriCuaHang; phiShip: GiaTriPhiShip; thanhToan: GiaTriThanhToan }) {
   return (
     <Tabs defaultValue="cua-hang" className="mt-6">
       <TabsList>
@@ -63,12 +72,7 @@ export function CacTabCaiDat(props: { tinh: Tinh[]; cuaHang: GiaTriCuaHang; phiS
         <FormPhiShip ban={props.phiShip} tinh={props.tinh} />
       </TabsContent>
       <TabsContent value="thanh-toan">
-        <Card>
-          <CardHeader>
-            <CardTitle>Thanh toán</CardTitle>
-            <CardDescription>Tài khoản nhận tiền và Hạn thanh toán: có ở bước 6 (VietQR).</CardDescription>
-          </CardHeader>
-        </Card>
+        <FormThanhToan ban={props.thanhToan} />
       </TabsContent>
     </Tabs>
   );
@@ -394,6 +398,113 @@ function FormPhiShip({ ban, tinh }: { ban: GiaTriPhiShip; tinh: Tinh[] }) {
       <div>
         <Button type="submit" disabled={dangLuu}>
           {dangLuu ? "Đang lưu…" : "Lưu phí ship"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+// --- Thanh toán -------------------------------------------------------------
+
+const KHAC = "khac";
+
+function FormThanhToan({ ban }: { ban: GiaTriThanhToan }) {
+  const [v, setV] = useState(ban);
+  const { loi, dangLuu, gui } = useGuiForm();
+  const p = useId();
+  const doi = (khoa: keyof GiaTriThanhToan) => (e: React.ChangeEvent<HTMLInputElement>) => setV((cu) => ({ ...cu, [khoa]: e.target.value }));
+  const nganHangItems = [...NGAN_HANG_PHO_BIEN.map((n) => ({ value: n.bin, label: `${n.ten} (${n.bin})` })), { value: KHAC, label: "Ngân hàng khác (tự nhập BIN)" }];
+  const dangChon = NGAN_HANG_PHO_BIEN.some((n) => n.bin === v.nganHangBin) ? v.nganHangBin : KHAC;
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        gui(() => luuThanhToan(v));
+      }}
+      className="grid gap-6"
+    >
+      <Card>
+        <CardHeader>
+          <CardTitle>Tài khoản nhận tiền (VietQR)</CardTitle>
+          <CardDescription>
+            Dùng để sinh mã VietQR cho đơn mới. Đổi tài khoản không ảnh hưởng các đơn đang chờ thanh toán: mỗi đơn giữ bản sao tài khoản tại lúc
+            đặt.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Truong id={`${p}-ngan-hang`} nhan="Ngân hàng" goiY="Chọn để điền sẵn mã BIN và tên ngân hàng.">
+              {(a) => (
+                <Select
+                  items={nganHangItems}
+                  value={dangChon}
+                  onValueChange={(bin) => {
+                    if (!bin || bin === KHAC) return;
+                    const n = NGAN_HANG_PHO_BIEN.find((x) => x.bin === bin);
+                    if (n) setV((cu) => ({ ...cu, nganHangBin: n.bin, nganHangTen: n.ten }));
+                  }}
+                >
+                  <SelectTrigger {...a} className="w-full max-w-80">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {nganHangItems.map((n) => (
+                      <SelectItem key={n.value} value={n.value}>
+                        {n.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Truong>
+          </div>
+          <Truong id={`${p}-bin`} nhan="Mã BIN ngân hàng" goiY="6 chữ số theo NAPAS." loi={loi.nganHangBin}>
+            {(a) => <Input {...a} inputMode="numeric" maxLength={6} className="font-mono" value={v.nganHangBin} onChange={doi("nganHangBin")} />}
+          </Truong>
+          <Truong id={`${p}-ten-ngan-hang`} nhan="Tên ngân hàng" goiY="Hiện cho khách cạnh mã QR." loi={loi.nganHangTen}>
+            {(a) => <Input {...a} maxLength={100} value={v.nganHangTen} onChange={doi("nganHangTen")} />}
+          </Truong>
+          <Truong id={`${p}-so-tk`} nhan="Số tài khoản" goiY="Chữ số hoặc chữ cái, tối đa 19 ký tự." loi={loi.soTaiKhoan}>
+            {(a) => <Input {...a} maxLength={25} autoComplete="off" className="font-mono" value={v.soTaiKhoan} onChange={doi("soTaiKhoan")} />}
+          </Truong>
+          <Truong
+            id={`${p}-chu-tk`}
+            nhan="Tên chủ tài khoản"
+            goiY="Viết in hoa không dấu, đúng như trong app ngân hàng (ví dụ NGUYEN VAN A)."
+            loi={loi.tenChuTaiKhoan}
+          >
+            {(a) => (
+              <Input
+                {...a}
+                maxLength={100}
+                autoComplete="off"
+                value={v.tenChuTaiKhoan}
+                onChange={(e) => setV((cu) => ({ ...cu, tenChuTaiKhoan: e.target.value.toUpperCase() }))}
+              />
+            )}
+          </Truong>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Hạn thanh toán</CardTitle>
+          <CardDescription>Đơn VietQR chưa thanh toán sau ngần này giờ kể từ lúc đặt sẽ tự huỷ. Chỉ áp dụng cho đơn mới.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Truong id={`${p}-han`} nhan="Hạn thanh toán (giờ)" goiY="Số nguyên từ 1 đến 168 (7 ngày). Mặc định 24." loi={loi.hanThanhToanGio}>
+            {(a) => (
+              <Input {...a} type="number" inputMode="numeric" min={1} max={168} step={1} className="max-w-40" value={v.hanThanhToanGio} onChange={doi("hanThanhToanGio")} />
+            )}
+          </Truong>
+        </CardContent>
+      </Card>
+
+      <div>
+        <Button type="submit" disabled={dangLuu}>
+          {dangLuu ? "Đang lưu…" : "Lưu thanh toán"}
         </Button>
       </div>
     </form>

@@ -4,13 +4,17 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BangThaoTac, NutSaoChepThongTinGiao } from "@/components/admin/don-hang/bang-thao-tac";
 import { FormNguoiNhan } from "@/components/admin/don-hang/form-nguoi-nhan";
+import { GiaLapSePay } from "@/components/admin/don-hang/gia-lap-sepay";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { danhSachTinh } from "@/lib/dia-gioi";
 import { layDonAdmin, type DonAdmin } from "@/lib/don-hang/doc-don";
 import { linkTraCuu, thaoTacHopLe } from "@/lib/don-hang/may-trang-thai";
-import { TEN_PHUONG_THUC, TEN_TRANG_THAI_DON, TEN_TRANG_THAI_THANH_TOAN } from "@/lib/don-hang/nhan";
+import { TEN_KET_QUA_DOI_SOAT, TEN_PHUONG_THUC, TEN_TRANG_THAI_DON, TEN_TRANG_THAI_THANH_TOAN } from "@/lib/don-hang/nhan";
 import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
+import { devToolsEnabled, getEnv } from "@/lib/env";
+import { quetDonQuaHanVaThongBao } from "@/lib/quan-tri/quet-qua-han";
 import { yeuCauAdmin } from "@/lib/quyen";
 
 export const metadata: Metadata = { title: "Chi tiết đơn" };
@@ -43,8 +47,13 @@ export default function TrangChiTietDon({ params }: PageProps<"/admin/don-hang/[
 
 async function NoiDung({ params }: Pick<PageProps<"/admin/don-hang/[maDon]">, "params">) {
   await yeuCauAdmin();
-  const d = await layDonAdmin((await params).maDon);
+  const { maDon } = await params;
+  // Quét trước khi dùng (mục 5.4): đơn này có thể vừa quá hạn.
+  await quetDonQuaHanVaThongBao();
+  const d = await layDonAdmin(maDon);
   if (!d) notFound();
+  const env = getEnv();
+  const choChuyenKhoan = d.phuongThuc === "vietqr" && d.trangThaiDon === "cho_xac_nhan" && d.trangThaiThanhToan === "chua_thanh_toan";
   const suaDuoc = d.trangThaiDon === "cho_xac_nhan" || d.trangThaiDon === "dang_chuan_bi";
   const link = d.hangVanChuyen && d.maVanDon ? linkTraCuu(d.hangVanChuyen, d.maVanDon) : null;
 
@@ -59,8 +68,23 @@ async function NoiDung({ params }: Pick<PageProps<"/admin/don-hang/[maDon]">, "p
           <Badge variant="secondary">{TEN_PHUONG_THUC[d.phuongThuc]}</Badge>
           {d.canKiemTra && <Badge variant="destructive">Cần kiểm tra</Badge>}
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">Đặt lúc {GIO_VN.format(d.taoLuc)}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Đặt lúc {GIO_VN.format(d.taoLuc)}
+          {choChuyenKhoan && d.hanThanhToan && (
+            <> · Hạn thanh toán <strong className="text-foreground">{GIO_VN.format(d.hanThanhToan)}</strong> (quá hạn đơn tự huỷ)</>
+          )}
+        </p>
       </div>
+
+      {d.canKiemTra && (
+        <Alert variant="destructive">
+          <AlertTitle>Cần kiểm tra: có khoản chuyển khoản không tự xác nhận được</AlertTitle>
+          <AlertDescription>
+            Xem mục Giao dịch bên dưới (thiếu tiền, tiền về sau khi huỷ, đơn đã trả…). Xử lý bằng: xác nhận đã nhận tiền, khôi phục đơn đã huỷ,
+            hoặc hoàn tiền ngoài web; xong thì bấm “Đã xử lý” để gỡ cờ.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Card>
         <CardHeader><CardTitle>Thao tác</CardTitle></CardHeader>
@@ -75,6 +99,42 @@ async function NoiDung({ params }: Pick<PageProps<"/admin/don-hang/[maDon]">, "p
           {d.soTienHoan !== null && <p className="text-sm">Đã hoàn {dinhDangTien(d.soTienHoan)}{d.ghiChuHoan ? ` · ${d.ghiChuHoan}` : ""}</p>}
         </CardContent>
       </Card>
+
+      {(d.phuongThuc === "vietqr" || d.giaoDich.length > 0) && (
+        <Card>
+          <CardHeader><CardTitle>Giao dịch</CardTitle></CardHeader>
+          <CardContent>
+            {d.giaoDich.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Chưa có giao dịch chuyển khoản nào gắn với đơn.</p>
+            ) : (
+              <ul className="divide-y text-sm">
+                {d.giaoDich.map((g) => (
+                  <li key={g.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                    <div className="min-w-0">
+                      <span className="text-muted-foreground">{GIO_VN.format(g.thoiDiem)}</span> ·{" "}
+                      <span className="break-all">“{g.noiDung}”</span>
+                      {g.ghiChu && <span className="block text-muted-foreground">{g.ghiChu}</span>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{dinhDangTien(g.soTien)}</span>
+                      <Badge variant={g.ketQua === "can_kiem_tra" ? "destructive" : "outline"}>{TEN_KET_QUA_DOI_SOAT[g.ketQua]}</Badge>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {devToolsEnabled(env) && d.phuongThuc === "vietqr" && (
+        <Card className="border-dashed">
+          <CardHeader><CardTitle>Giả lập SePay (dev)</CardTitle></CardHeader>
+          <CardContent>
+            <GiaLapSePay maDon={d.maDon} tongTien={d.tongTien} coKhoa={Boolean(env.SEPAY_WEBHOOK_KEY)} coGiaoDich={d.giaoDich.some((g) => g.idGiaoDich.startsWith("sepay:"))} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle>Hàng</CardTitle></CardHeader>

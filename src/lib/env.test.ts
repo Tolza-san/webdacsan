@@ -67,6 +67,8 @@ describe("parseEnv", () => {
         EMAIL_FROM: "Shop <a@b.c>",
         BETTER_AUTH_SECRET: "x".repeat(32),
         BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x",
+        SEPAY_WEBHOOK_KEY: "k",
+        CRON_SECRET: "c",
       }),
     ).not.toThrow();
     expect(() => parseEnv({ APP_ENV: "local", DATABASE_URL: "file:local.db" })).not.toThrow();

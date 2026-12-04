@@ -25,7 +25,7 @@ const urlTuyChon = z
   .transform((s) => (s === "" ? null : s));
 
 /** Số nguyên ≥ min, từ chuỗi ô nhập hoặc số. */
-const soNguyen = (opts: { min: number; boiSo?: number; toiDa?: number }) =>
+const soNguyen = (opts: { min: number; boiSo?: number; toiDa?: number; thongBaoToiDa?: string }) =>
   z
     .union([z.number(), z.string()])
     .transform((v, ctx) => {
@@ -41,7 +41,7 @@ const soNguyen = (opts: { min: number; boiSo?: number; toiDa?: number }) =>
         .number()
         .int()
         .min(opts.min, opts.min === 0 ? "Không được âm." : `Phải lớn hơn hoặc bằng ${opts.min}.`)
-        .max(opts.toiDa ?? 1_000_000_000, "Số quá lớn.")
+        .max(opts.toiDa ?? 1_000_000_000, opts.thongBaoToiDa ?? "Số quá lớn.")
         .refine((n) => !opts.boiSo || n % opts.boiSo === 0, {
           message: `Phải là bội số của ${(opts.boiSo ?? 1).toLocaleString("vi-VN")}.`,
         }),
@@ -98,10 +98,36 @@ export const schemaPhiShip = z
     return conLai;
   });
 
+// --- Phần "Thanh toán" (mục 6.1) -------------------------------------------------
+
+/**
+ * Tài khoản nhận tiền VietQR và Hạn thanh toán. Đơn đang chờ giữ bản sao tài khoản riêng,
+ * nên đổi ở đây không ảnh hưởng QR của các đơn đã đặt.
+ */
+export const schemaThanhToan = z.object({
+  nganHangBin: z.string().trim().regex(/^\d{6}$/, "Mã BIN gồm đúng 6 chữ số."),
+  nganHangTen: chuBatBuoc(100),
+  soTaiKhoan: z
+    .string()
+    .transform((s) => s.replace(/\s+/g, ""))
+    .pipe(
+      z
+        .string()
+        .min(1, "Không được để trống.")
+        .max(19, "Tối đa 19 ký tự.")
+        .regex(/^[A-Za-z0-9]+$/, "Chỉ gồm chữ số và chữ cái, không dấu cách hay ký tự khác."),
+    ),
+  tenChuTaiKhoan: chuBatBuoc(100).transform((s) => s.replace(/\s+/g, " ").toLocaleUpperCase("vi-VN")),
+  hanThanhToanGio: soNguyen({ min: 1, toiDa: 168, thongBaoToiDa: "Tối đa 168 giờ (7 ngày)." }),
+});
+
 export type NhapCuaHang = z.input<typeof schemaCuaHang>;
 export type NhapPhiShip = z.input<typeof schemaPhiShip>;
-export type PhanCauHinh = "cua_hang" | "phi_ship";
-export type NhapTheoPhan = { cua_hang: NhapCuaHang; phi_ship: NhapPhiShip };
+export type NhapThanhToan = z.input<typeof schemaThanhToan>;
+export type PhanCauHinh = "cua_hang" | "phi_ship" | "thanh_toan";
+export type NhapTheoPhan = { cua_hang: NhapCuaHang; phi_ship: NhapPhiShip; thanh_toan: NhapThanhToan };
+
+const SCHEMA_THEO_PHAN = { cua_hang: schemaCuaHang, phi_ship: schemaPhiShip, thanh_toan: schemaThanhToan } as const;
 
 /** Lỗi theo đường dẫn trường ("bangPhiShip.noi_tinh.giaNen"), mỗi trường một thông báo. */
 export type LoiTruong = Record<string, string>;
@@ -121,7 +147,7 @@ export async function capNhatCauHinh<P extends PhanCauHinh>(
   phan: P,
   input: NhapTheoPhan[P],
 ): Promise<KetQuaCapNhat> {
-  const kq = phan === "cua_hang" ? schemaCuaHang.safeParse(input) : schemaPhiShip.safeParse(input);
+  const kq = SCHEMA_THEO_PHAN[phan].safeParse(input);
   if (!kq.success) return { ok: false, loi: gomLoi(kq.error) };
 
   // TODO(§10.1 P2): khi vận hành thật, không cho bật Nhận đơn nếu thiếu trường pháp lý bắt buộc,

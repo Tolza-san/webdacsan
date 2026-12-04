@@ -25,7 +25,8 @@ export async function themVaoGio(page: Page) {
 }
 
 /** Điền Người nhận + Địa chỉ ở trang thanh toán rồi tới bước Xem lại (cả máy tính và điện thoại). */
-export async function dienThongTinToiXemLai(page: Page) {
+export async function dienThongTinToiXemLai(page: Page, phuongThuc: "cod" | "vietqr" = "cod") {
+  const chonVietQr = () => page.getByRole("radio", { name: /Chuyển khoản VietQR/ }).check();
   await page.goto("/thanh-toan");
   const homay = page.getByLabel("Họ tên");
   await expect(homay).toBeVisible();
@@ -51,8 +52,10 @@ export async function dienThongTinToiXemLai(page: Page) {
   const desktop = await page.getByRole("button", { name: "Tiếp tục" }).isVisible();
   if (desktop) {
     await page.getByRole("button", { name: "Tiếp tục" }).click(); // 2 → 3
+    if (phuongThuc === "vietqr") await chonVietQr();
     await page.getByRole("button", { name: "Xem lại đơn" }).click(); // 3 → 4
   } else {
+    if (phuongThuc === "vietqr") await chonVietQr(); // điện thoại: cùng bước với địa chỉ
     await page.getByRole("button", { name: "Tiếp: Xem lại" }).click(); // 2 → Xem lại
   }
 }
@@ -68,8 +71,8 @@ export async function datHangCod(page: Page): Promise<{ maDon: string; url: stri
 }
 
 /** Trọn luồng khách: giỏ → thanh toán → đơn COD. */
-export async function khachDatDon(page: Page) {
+export async function khachDatDon(page: Page, phuongThuc: "cod" | "vietqr" = "cod") {
   await themVaoGio(page);
-  await dienThongTinToiXemLai(page);
+  await dienThongTinToiXemLai(page, phuongThuc);
   return datHangCod(page);
 }

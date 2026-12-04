@@ -25,7 +25,7 @@ export function FormDangNhap() {
     setLoi(null);
     const { error } = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" });
     setDangXuLy(false);
-    if (error) setLoi("Không gửi được mã. Vui lòng thử lại.");
+    if (error) setLoi(error.status === 429 ? "Bạn yêu cầu mã quá nhanh. Vui lòng chờ khoảng 1 phút rồi thử lại." : "Không gửi được mã. Vui lòng thử lại.");
     else setDaGui(true);
   }
 

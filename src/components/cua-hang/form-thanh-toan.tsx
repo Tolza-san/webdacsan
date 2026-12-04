@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { datDonCod, layXa } from "@/app/(cua-hang)/hanh-dong";
+import { datDonHang, layXa } from "@/app/(cua-hang)/hanh-dong";
 import { diaChiSchema, nguoiNhanSchema } from "@/lib/dat-don/dau-vao";
 import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/gio";
 import type { XemLai } from "@/lib/dat-don/xem-lai";
@@ -28,14 +28,26 @@ const loiTheoTruong = (issues: { path: PropertyKey[]; message: string }[]) => {
 /**
  * Trang thanh toán (mục 11.2). Máy tính: 4 mục mở lần lượt + cột tóm tắt dính.
  * Điện thoại: 3 bước (Người nhận → Địa chỉ + thanh toán + tổng → Xem lại), nút "Tiếp" dính đáy.
- * Ô Mã giảm giá có từ bước 7; VietQR từ bước 6.
+ * Ô Mã giảm giá có từ bước 7.
  */
-export function FormThanhToan({ danhSachTinh, nguongMienPhi }: { danhSachTinh: Tinh[]; nguongMienPhi: number | null }) {
+export function FormThanhToan({
+  danhSachTinh,
+  nguongMienPhi,
+  coVietQr,
+  hanThanhToanGio,
+}: {
+  danhSachTinh: Tinh[];
+  nguongMienPhi: number | null;
+  /** Cửa hàng đã cấu hình tài khoản nhận tiền. */
+  coVietQr: boolean;
+  hanThanhToanGio: number;
+}) {
   const router = useRouter();
   const [buoc, setBuoc] = useState<Buoc>(1);
   const [nguoiNhan, setNguoiNhan] = useState({ hoTen: "", sdt: "", email: "" });
   const [diaChi, setDiaChi] = useState({ tinhMa: "", xaMa: "", diaChiChiTiet: "", ghiChu: "" });
   const [dongY, setDongY] = useState({ dieuKhoan: false, duLieu: false, khuyenMai: false });
+  const [phuongThuc, setPhuongThuc] = useState<"cod" | "vietqr">("cod");
   const [loi, setLoi] = useState<Record<string, string>>({});
   const [thongBao, setThongBao] = useState<string[]>([]);
   const [dongCua, setDongCua] = useState<string | null>(null);
@@ -64,12 +76,12 @@ export function FormThanhToan({ danhSachTinh, nguongMienPhi }: { danhSachTinh: T
     maYeuCau.current ??= crypto.randomUUID();
     const khoa = maYeuCau.current;
     batDauDat(async () => {
-      const kq = await datDonCod({
+      const kq = await datDonHang({
         maYeuCau: khoa,
         gio,
         nguoiNhan,
         diaChi: { ...diaChi, ghiChu: diaChi.ghiChu || undefined },
-        phuongThuc: "cod",
+        phuongThuc,
         dongY: dongY as { dieuKhoan: true; duLieu: true; khuyenMai: boolean },
         daThay: {
           tongTien: tien.tongTien,
@@ -231,11 +243,26 @@ export function FormThanhToan({ danhSachTinh, nguongMienPhi }: { danhSachTinh: T
           <>
             <fieldset>
               <legend className="mb-2 text-sm font-medium md:sr-only">Hình thức thanh toán</legend>
-              <label className="flex items-center gap-3 border border-navy p-3">
-                <input type="radio" name="phuong-thuc" checked readOnly />
-                Thanh toán khi nhận hàng (COD)
-              </label>
-              <p className="mt-2 text-xs text-stone-600">Chuyển khoản VietQR sẽ có sau. COD không thu phụ phí.</p>
+              <div className="space-y-2">
+                <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "cod" ? "border-navy" : "border-stone-300")}>
+                  <input type="radio" name="phuong-thuc" checked={phuongThuc === "cod"} onChange={() => setPhuongThuc("cod")} className="mt-1" />
+                  <span>
+                    Thanh toán khi nhận hàng (COD)
+                    <span className="block text-xs text-stone-600">Không thu phụ phí.</span>
+                  </span>
+                </label>
+                {coVietQr && (
+                  <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "vietqr" ? "border-navy" : "border-stone-300")}>
+                    <input type="radio" name="phuong-thuc" checked={phuongThuc === "vietqr"} onChange={() => setPhuongThuc("vietqr")} className="mt-1" />
+                    <span>
+                      Chuyển khoản VietQR
+                      <span className="block text-xs text-stone-600">
+                        Quét mã QR sau khi đặt. Chuyển trong {hanThanhToanGio} giờ, quá hạn đơn sẽ tự huỷ. Đơn được xác nhận tự động khi tiền về.
+                      </span>
+                    </span>
+                  </label>
+                )}
+              </div>
             </fieldset>
             <div className="md:hidden">
               <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} />
@@ -276,7 +303,7 @@ export function FormThanhToan({ danhSachTinh, nguongMienPhi }: { danhSachTinh: T
                 {diaChi.diaChiChiTiet}, {danhSachTinh.find((t) => t.ma === diaChi.tinhMa)?.ten}
               </dd>
               <dt className="text-stone-600">Thanh toán</dt>
-              <dd>COD</dd>
+              <dd>{phuongThuc === "cod" ? "COD" : "Chuyển khoản VietQR"}</dd>
             </dl>
             <div className="md:hidden">
               <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} />

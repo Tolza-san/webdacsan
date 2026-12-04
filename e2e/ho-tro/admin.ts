@@ -1,10 +1,27 @@
-import { expect, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 export const EMAIL_ADMIN = "admin@local.test";
 /** APP_ENV=local: mã OTP luôn là 000000 (mục 15.2). */
 export const OTP_LOCAL = "000000";
 
-export async function dangNhapAdmin(page: Page) {
+type Cookie = Parameters<BrowserContext["addCookies"]>[0][number];
+// Better Auth giới hạn tần suất gửi OTP (khoảng 3 lần/phút), nên chỉ đăng nhập bằng form một lần
+// cho cả lần chạy rồi dùng lại cookie phiên (module-level + file, vì worker có thể khởi động lại sau lỗi).
+const FILE_PHIEN = path.join(process.cwd(), "test-results", ".phien-admin.json");
+let cookiePhien: Cookie[] | null = null;
+
+function docPhien(): Cookie[] | null {
+  if (cookiePhien) return cookiePhien;
+  try {
+    return (cookiePhien = JSON.parse(fs.readFileSync(FILE_PHIEN, "utf8")) as Cookie[]);
+  } catch {
+    return null;
+  }
+}
+
+async function dangNhapBangForm(page: Page) {
   await page.goto("/admin/dang-nhap");
   // Gửi lại nếu form chưa hydrate (submit gốc làm tải lại trang).
   await expect(async () => {
@@ -16,11 +33,29 @@ export async function dangNhapAdmin(page: Page) {
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await page.waitForURL(/\/admin$/);
   await expect(page.getByText(EMAIL_ADMIN, { exact: true })).toBeVisible();
+  cookiePhien = (await page.context().cookies()).filter((c) => c.name.includes("session"));
+  fs.mkdirSync(path.dirname(FILE_PHIEN), { recursive: true });
+  fs.writeFileSync(FILE_PHIEN, JSON.stringify(cookiePhien));
+}
+
+/** Đăng nhập admin: dùng lại phiên đã có nếu còn hiệu lực, không thì đăng nhập bằng OTP qua form. */
+export async function dangNhapAdmin(page: Page) {
+  const cu = docPhien();
+  if (cu && cu.length > 0) {
+    await page.context().addCookies(cu);
+    await page.goto("/admin");
+    const daDangNhap = page.getByText(EMAIL_ADMIN, { exact: true });
+    // Hoặc thấy email admin (phiên còn hiệu lực), hoặc bị chuyển về form đăng nhập (phiên hết hạn / DB đã reset).
+    await expect(daDangNhap.or(page.getByLabel("Email"))).toBeVisible();
+    if (await daDangNhap.isVisible()) return;
+    await page.context().clearCookies();
+  }
+  await dangNhapBangForm(page);
 }
 
 /** Mở chi tiết đơn từ danh sách (tìm theo Mã đơn). */
 export async function moDonTrongAdmin(page: Page, maDon: string) {
-  await page.goto(`/admin/don-hang?q=${encodeURIComponent(maDon)}`);
+  await page.goto(`/admin/don-hang?tab=tat_ca&q=${encodeURIComponent(maDon)}`);
   await page.getByRole("link", { name: maDon, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: maDon })).toBeVisible();
 }

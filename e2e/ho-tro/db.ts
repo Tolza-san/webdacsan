@@ -6,6 +6,10 @@ const URL_DB = process.env.DATABASE_URL ?? "file:e2e.db";
 async function voiDb<T>(f: (db: ReturnType<typeof createClient>) => Promise<T>): Promise<T> {
   const db = createClient({ url: URL_DB });
   try {
+    // Server ghi cùng lúc (vd. email gửi sau phản hồi): chờ khoá thay vì lỗi SQLITE_BUSY.
+    await db.execute("PRAGMA busy_timeout = 10000");
+    // WAL (lưu trong file): test đọc DB không chặn lệnh ghi của server (notify chạy sau phản hồi), tránh mất email vì SQLITE_BUSY.
+    await db.execute("PRAGMA journal_mode = WAL");
     return await f(db);
   } finally {
     db.close();
@@ -44,4 +48,32 @@ export function trangThaiDon(maDon: string): Promise<{ trangThaiDon: string; tra
 
 export function demDon(): Promise<number> {
   return voiDb(async (db) => Number((await db.execute("SELECT COUNT(*) AS n FROM don_hang")).rows[0].n));
+}
+
+export function taiKhoanNhan(): Promise<{ soTaiKhoan: string; nganHang: string }> {
+  return voiDb(async (db) => {
+    const r = (await db.execute("SELECT so_tai_khoan AS s, ngan_hang_ten AS n FROM cau_hinh_cua_hang WHERE id = 1")).rows[0];
+    return { soTaiKhoan: String(r.s), nganHang: String(r.n) };
+  });
+}
+
+export function demGiaoDich(idGiaoDich: string): Promise<number> {
+  return voiDb(async (db) =>
+    Number((await db.execute({ sql: "SELECT COUNT(*) AS n FROM giao_dich_chuyen_khoan WHERE id_giao_dich = ?", args: [idGiaoDich] })).rows[0].n),
+  );
+}
+
+export function tongTienDon(maDon: string): Promise<number> {
+  return voiDb(async (db) => Number((await db.execute({ sql: "SELECT tong_tien AS n FROM don_hang WHERE ma_don = ?", args: [maDon] })).rows[0].n));
+}
+
+/** id giao dịch (dạng "sepay:<id>") đã ghi cho đơn. */
+export function giaoDichCuaDon(maDon: string): Promise<string[]> {
+  return voiDb(async (db) => {
+    const r = await db.execute({
+      sql: "SELECT id_giao_dich AS g FROM giao_dich_chuyen_khoan WHERE don_id = (SELECT id FROM don_hang WHERE ma_don = ?)",
+      args: [maDon],
+    });
+    return r.rows.map((x) => String(x.g));
+  });
 }

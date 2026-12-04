@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@/db";
 import { cauHinhCuaHang } from "@/db/schema";
 import { applyMigrations } from "@/db/tasks";
-import { capNhatCauHinh, type NhapCuaHang, type NhapPhiShip } from "./cau-hinh";
+import { capNhatCauHinh, type NhapCuaHang, type NhapPhiShip, type NhapThanhToan } from "./cau-hinh";
 
 let db: Db;
 const layCauHinh = async () => (await db.select().from(cauHinhCuaHang).where(eq(cauHinhCuaHang.id, 1)))[0];
@@ -122,5 +122,56 @@ describe("capNhatCauHinh: phí ship", () => {
     expect(kq.ok).toBe(false);
     if (kq.ok) return;
     expect(Object.keys(kq.loi).sort()).toEqual(["gioiHanCanNangGram", "nguongMienPhi", "tinhGuiMa"]);
+  });
+});
+
+describe("capNhatCauHinh: thanh toán", () => {
+  const thanhToanHopLe: NhapThanhToan = {
+    nganHangBin: "970436",
+    nganHangTen: "Vietcombank",
+    soTaiKhoan: " 0123 456 789 ",
+    tenChuTaiKhoan: "  nguyen van a ",
+    hanThanhToanGio: "24",
+  };
+
+  it("lưu tài khoản nhận tiền: bỏ khoảng trắng trong số tài khoản, tên chủ tài khoản in hoa", async () => {
+    expect(await capNhatCauHinh(db, "thanh_toan", thanhToanHopLe)).toEqual({ ok: true });
+    expect(await layCauHinh()).toMatchObject({
+      nganHangBin: "970436",
+      nganHangTen: "Vietcombank",
+      soTaiKhoan: "0123456789",
+      tenChuTaiKhoan: "NGUYEN VAN A",
+      hanThanhToanGio: 24,
+    });
+  });
+
+  it("nhận hạn thanh toán ở hai biên 1 và 168 giờ", async () => {
+    expect(await capNhatCauHinh(db, "thanh_toan", { ...thanhToanHopLe, hanThanhToanGio: 1 })).toEqual({ ok: true });
+    expect(await capNhatCauHinh(db, "thanh_toan", { ...thanhToanHopLe, hanThanhToanGio: "168" })).toEqual({ ok: true });
+    expect((await layCauHinh()).hanThanhToanGio).toBe(168);
+  });
+
+  it("từ chối BIN sai, số tài khoản có ký tự lạ hoặc quá 19 ký tự, tên trống, hạn ngoài 1–168", async () => {
+    const kq = await capNhatCauHinh(db, "thanh_toan", {
+      nganHangBin: "97043",
+      nganHangTen: "",
+      soTaiKhoan: "0123-456",
+      tenChuTaiKhoan: " ",
+      hanThanhToanGio: "169",
+    });
+    expect(kq.ok).toBe(false);
+    if (kq.ok) return;
+    expect(Object.keys(kq.loi).sort()).toEqual(["hanThanhToanGio", "nganHangBin", "nganHangTen", "soTaiKhoan", "tenChuTaiKhoan"]);
+    expect((await layCauHinh()).nganHangBin).toBe("");
+
+    const kq2 = await capNhatCauHinh(db, "thanh_toan", { ...thanhToanHopLe, soTaiKhoan: "1".repeat(20), hanThanhToanGio: "0" });
+    expect(kq2.ok).toBe(false);
+    if (kq2.ok) return;
+    expect(Object.keys(kq2.loi).sort()).toEqual(["hanThanhToanGio", "soTaiKhoan"]);
+  });
+
+  it("hạn thanh toán phải là số nguyên", async () => {
+    const kq = await capNhatCauHinh(db, "thanh_toan", { ...thanhToanHopLe, hanThanhToanGio: "1.5" });
+    expect(kq.ok).toBe(false);
   });
 });

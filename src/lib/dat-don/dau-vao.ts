@@ -32,7 +32,7 @@ export const datDonSchema = z.object({
   gio: gioSchema.min(1),
   nguoiNhan: nguoiNhanSchema,
   diaChi: diaChiSchema,
-  phuongThuc: z.literal("cod"), // VietQR có từ bước 6
+  phuongThuc: z.enum(["cod", "vietqr"]),
   dongY: z.object({
     dieuKhoan: z.literal(true, { error: "Bạn cần đồng ý Điều khoản giao dịch chung và Chính sách đổi trả." }),
     duLieu: z.literal(true, { error: "Bạn cần đồng ý cho xử lý dữ liệu cá nhân để giao đơn." }),

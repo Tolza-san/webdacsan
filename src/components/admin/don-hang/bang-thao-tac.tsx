@@ -11,6 +11,25 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { HANG_VAN_CHUYEN, TEN_THAO_TAC, type HangVanChuyen, type LoaiThaoTac, type ThaoTac } from "@/lib/don-hang/may-trang-thai";
 
+/** Thao tác chỉ cần một bước xác nhận (không nhập gì thêm): tiêu đề, mô tả, chữ trên nút xác nhận. */
+const XAC_NHAN: Partial<Record<LoaiThaoTac, { tieuDe: string; moTa: string; nut: string }>> = {
+  nhan_tien: {
+    tieuDe: "Xác nhận đã nhận tiền?",
+    moTa: "Chỉ xác nhận khi đã thấy tiền về tài khoản. Đơn chuyển sang Đang chuẩn bị · Đã thanh toán và khách nhận email “Đã nhận thanh toán”.",
+    nut: "Đã nhận tiền",
+  },
+  khoi_phuc: {
+    tieuDe: "Khôi phục đơn đã huỷ?",
+    moTa: "Dùng khi tiền về sau khi đơn bị huỷ. Đơn quay lại Đang chuẩn bị · Đã thanh toán, tồn kho được trừ lại (tối đa xuống 0) và gỡ cờ Cần kiểm tra.",
+    nut: "Khôi phục đơn",
+  },
+  go_co: {
+    tieuDe: "Gỡ cờ Cần kiểm tra?",
+    moTa: "Đánh dấu đã xử lý xong khoản chuyển khoản lệch (ví dụ đã hoàn tiền ngoài web hoặc đã liên hệ khách). Trạng thái đơn không đổi.",
+    nut: "Đã xử lý",
+  },
+};
+
 /** Các nút thao tác hợp lệ với trạng thái hiện tại (mục 5.3). Dùng được trên điện thoại. */
 export function BangThaoTac({ maDon, thaoTac, tongTien }: { maDon: string; thaoTac: LoaiThaoTac[]; tongTien: number }) {
   const router = useRouter();
@@ -28,11 +47,14 @@ export function BangThaoTac({ maDon, thaoTac, tongTien }: { maDon: string; thaoT
       const kq = await thaoTacDon(maDon, t);
       if (kq.ok) {
         toast.success(`Đã thực hiện: ${TEN_THAO_TAC[t.loai]}`);
+        if (kq.canhBao) toast.warning(kq.canhBao, { duration: 15_000 });
         setMo(null);
         router.refresh();
       } else toast.error(kq.loi);
     });
   }
+
+  const xacNhan = mo ? XAC_NHAN[mo] : undefined;
 
   if (thaoTac.length === 0) return <p className="text-sm text-muted-foreground">Không còn thao tác nào cho đơn này.</p>;
 
@@ -41,7 +63,7 @@ export function BangThaoTac({ maDon, thaoTac, tongTien }: { maDon: string; thaoT
       {thaoTac.map((t) => (
         <Button
           key={t}
-          variant={t === "admin_huy" ? "destructive" : "default"}
+          variant={t === "admin_huy" ? "destructive" : t === "go_co" ? "outline" : "default"}
           size="lg"
           disabled={dangChay}
           onClick={() => (t === "xac_nhan" || t === "da_giao" ? chay({ loai: t }) : setMo(t))}
@@ -49,6 +71,28 @@ export function BangThaoTac({ maDon, thaoTac, tongTien }: { maDon: string; thaoT
           {TEN_THAO_TAC[t]}
         </Button>
       ))}
+
+      {xacNhan && (
+        <Dialog open onOpenChange={(v) => !v && setMo(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{xacNhan.tieuDe}</DialogTitle>
+              <DialogDescription>{xacNhan.moTa}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" disabled={dangChay} onClick={() => setMo(null)}>
+                Thôi
+              </Button>
+              <Button
+                disabled={dangChay}
+                onClick={() => (mo === "nhan_tien" || mo === "khoi_phuc" || mo === "go_co") && chay({ loai: mo })}
+              >
+                {dangChay ? "Đang xử lý…" : xacNhan.nut}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
 
       <Dialog open={mo === "giao_hang"} onOpenChange={(v) => !v && setMo(null)}>
         <DialogContent>

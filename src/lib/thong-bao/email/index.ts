@@ -102,3 +102,4 @@ export async function emailXacNhanDon(d: DuLieuEmailDon): Promise<EmailDaDung> {
 
 export { emailDangGiao } from "./dang-giao";
 export { emailDaHuy } from "./da-huy";
+export { emailDaNhanThanhToan } from "./da-nhan-thanh-toan";

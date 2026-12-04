@@ -1,4 +1,4 @@
-import type { TrangThaiDon, TrangThaiThanhToan } from "@/db/schema";
+import type { KetQuaDoiSoat, TrangThaiDon, TrangThaiThanhToan } from "@/db/schema";
 
 /** Nhãn tiếng Việt của trạng thái (theo GLOSSARY.md). */
 export const TEN_TRANG_THAI_DON: Record<TrangThaiDon, string> = {
@@ -16,3 +16,11 @@ export const TEN_TRANG_THAI_THANH_TOAN: Record<TrangThaiThanhToan, string> = {
 };
 
 export const TEN_PHUONG_THUC = { cod: "Thanh toán khi nhận hàng (COD)", vietqr: "Chuyển khoản VietQR" } as const;
+
+/** Kết quả đối soát của Giao dịch chuyển khoản (mục 6.2). */
+export const TEN_KET_QUA_DOI_SOAT: Record<KetQuaDoiSoat, string> = {
+  tu_xac_nhan: "Đã xác nhận",
+  can_kiem_tra: "Cần kiểm tra",
+  chua_khop: "Chưa khớp",
+  trung: "Trùng",
+};

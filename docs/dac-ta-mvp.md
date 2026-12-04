@@ -658,3 +658,6 @@ Mỗi bước là một hoặc vài PR, có test đi kèm.
 - Danh sách fair use của Vercel (trang render bằng JS); giới hạn của "Schedules" (tính năng thay Cron) trên Hobby; điều khoản dùng thương mại và giới hạn branching của Turso Free.
 - Thời hạn lưu chứng từ kế toán của hộ kinh doanh.
 - Giới hạn tần suất của deeplink VietQR (tài liệu ghi 5/phút, điều khoản ghi 10/phút); chưa thử trên điện thoại.
+- Danh sách mã BIN ngân hàng trong Cài đặt → Thanh toán (`src/lib/quan-tri/ngan-hang.ts`): đối chiếu lại với danh sách của NAPAS/VietQR.
+- Mẫu link tra cứu vận đơn của Viettel Post và J&T (`src/lib/don-hang/may-trang-thai.ts`): kiểm chứng trên trang của hãng.
+- Danh sách IP gửi webhook của SePay (developer.sepay.vn/vi/dia-chi-ip) nếu muốn chặn theo IP; hiện chỉ xác thực bằng API Key.

@@ -50,6 +50,11 @@ export async function seed(db: Db): Promise<void> {
       phapLyMst: "0000000000",
       phapLySdt: "0900 000 000",
       phapLyEmail: "lienhe@example.com",
+      // Tài khoản ngân hàng giả (mục 15.2) để thử VietQR; [P2] thay bằng tài khoản thật.
+      nganHangBin: "970436",
+      nganHangTen: "Vietcombank",
+      soTaiKhoan: "1234567890",
+      tenChuTaiKhoan: "NGUYEN VAN MAU",
     })
     .onConflictDoNothing({ target: cauHinhCuaHang.id });
 

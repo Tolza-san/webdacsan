@@ -13,6 +13,7 @@ import type { TrangChinhSach } from "@/lib/chinh-sach";
 import { taiDanhMucHang } from "@/lib/danh-muc-hang/tai";
 import { timTinh, timXa } from "@/lib/dia-gioi";
 import { taoMaDon, taoToken } from "@/lib/don-hang/ma-don";
+import { quetDonQuaHan } from "@/lib/don-hang/thao-tac";
 import { dinhDangTien } from "@/lib/dinh-dang";
 import { datDonSchema, type DatDonInput } from "./dau-vao";
 import { nhuCauCuaDong, THONG_BAO_LOI_DONG } from "./gio";
@@ -67,7 +68,14 @@ export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<Ke
   if (!cauHinh) throw new Error("Chưa có Cấu hình cửa hàng");
   if (!cauHinh.nhanDon) return { ok: false, loi: "tat_nhan_don", thongBao: cauHinh.thongBaoTatNhanDon };
 
-  // 2. Quét đơn quá hạn: chỉ có đơn VietQR mới quá hạn, nên được thêm ở bước 6.
+  // 2. Quét đơn quá hạn (mục 5.4): tồn kho của đơn quá hạn được trả lại trước khi tính.
+  await quetDonQuaHan(db, bayGio);
+
+  // VietQR cần tài khoản nhận tiền đã cấu hình; bản sao lưu trên đơn để đổi cấu hình không làm hỏng QR cũ.
+  const coTaiKhoan = /^\d{6}$/.test(cauHinh.nganHangBin) && cauHinh.soTaiKhoan !== "";
+  if (d.phuongThuc === "vietqr" && !coTaiKhoan) {
+    return { ok: false, loi: "du_lieu", truong: { phuongThuc: "Cửa hàng chưa bật chuyển khoản VietQR. Vui lòng chọn COD." } };
+  }
 
   // Địa chỉ phải đúng danh mục 2 cấp và Phường/Xã thuộc Tỉnh đã chọn.
   const tinh = timTinh(d.diaChi.tinhMa);
@@ -137,6 +145,17 @@ export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<Ke
             diaChiChiTiet: d.diaChi.diaChiChiTiet,
             ghiChu: d.diaChi.ghiChu || null,
             phuongThuc: d.phuongThuc,
+            ...(d.phuongThuc === "vietqr"
+              ? {
+                  taiKhoanNhan: {
+                    bin: cauHinh.nganHangBin,
+                    tenNganHang: cauHinh.nganHangTen,
+                    soTaiKhoan: cauHinh.soTaiKhoan,
+                    tenChuTaiKhoan: cauHinh.tenChuTaiKhoan,
+                  },
+                  hanThanhToan: new Date(bayGio.getTime() + cauHinh.hanThanhToanGio * 3_600_000),
+                }
+              : {}),
             tienHang: tien.tienHang,
             tienGiam: tien.tienGiam,
             phiShip: tien.phiShip,
