@@ -193,7 +193,7 @@ Quy tắc khác:
 
 - Mã áp lên toàn bộ tiền hàng, kể cả Hộp quà và Quy cách đang có giá gốc.
 - Mỗi đơn tối đa 1 mã.
-- Lỗi phải nêu lý do cụ thể: không tồn tại, hết hạn, chưa đạt đơn tối thiểu, hết lượt, SĐT này đã dùng.
+- Lỗi phải nêu lý do cụ thể: không tồn tại (kể cả mã đang Tắt), chưa đến thời gian áp dụng, hết hạn, chưa đạt đơn tối thiểu, hết lượt, SĐT này đã dùng.
 
 ### 4.4 Tổng đơn
 

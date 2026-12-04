@@ -28,6 +28,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm db:seed` | thêm dữ liệu mẫu (không chạy ở production) |
 | `pnpm db:reset` | xoá sạch → migrate → seed (không chạy ở production) |
 | `pnpm db:studio` | xem DB bằng Drizzle Studio |
+| `pnpm data:dia-gioi` | tải lại danh mục 34 tỉnh / phường-xã từ NSO vào `src/data/dia-gioi.json` (commit tệp này) |
 
 Các lệnh `db:*` in ra DB đích trước khi chạy, và từ chối nếu `APP_ENV` lệch với DB. Ví dụ: preview mà trỏ vào DB có đoạn `-prod` trong tên.
 
