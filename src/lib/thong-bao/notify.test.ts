@@ -1,0 +1,74 @@
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createDb, type Db } from "@/db";
+import { cauHinhCuaHang, logThongBao } from "@/db/schema";
+import { chenChinhSachV1, chenDanhMucHang } from "@/db/seed/chen";
+import { applyMigrations } from "@/db/tasks";
+import { DU_LIEU_TEST } from "@/lib/danh-muc-hang/fixture.test-data";
+import { datDon } from "@/lib/dat-don/dat-don";
+import { notify } from "./notify";
+
+const bayGio = new Date("2026-12-04T05:00:00Z");
+const env = { APP_ENV: "local" as const, APP_URL: "http://localhost:3000" };
+let db: Db;
+let donId: number;
+let maDon: string;
+
+beforeEach(async () => {
+  db = createDb({ DATABASE_URL: ":memory:" });
+  await applyMigrations(db);
+  await db.insert(cauHinhCuaHang).values({ id: 1, tenCuaHang: "Shop Test", khauHieu: "k", phapLyMst: "0101" });
+  await chenDanhMucHang(db, DU_LIEU_TEST);
+  const md = "x";
+  await chenChinhSachV1(db, { gioi_thieu: md, dieu_khoan: md, bao_mat: md, van_chuyen: md, thanh_toan: md, doi_tra: md, khieu_nai: md }, bayGio);
+  const kq = await datDon(
+    {
+      maYeuCau: crypto.randomUUID(),
+      gio: [{ loai: "quy_cach", dacSan: "pia", quyCach: "hop-8", soLuong: 1 }],
+      nguoiNhan: { hoTen: "Nguyễn <An>", sdt: "0912345678", email: "an@example.com" },
+      diaChi: { tinhMa: "79", xaMa: "25747", diaChiChiTiet: "1 Đường Mẫu" },
+      phuongThuc: "cod",
+      dongY: { dieuKhoan: true, duLieu: true, khuyenMai: false },
+      daThay: { tongTien: 173_000, dong: [{ khoa: "qc:pia/hop-8", donGia: 150_000, soLuong: 1 }] },
+    },
+    { db, bayGio, ip: null, userAgent: null, userId: null },
+  );
+  if (!kq.ok) throw new Error(`đặt đơn thất bại: ${JSON.stringify(kq)}`);
+  donId = kq.donId;
+  maDon = kq.maDon;
+});
+
+describe("notify don_moi", () => {
+  it("ở local: lưu email + Telegram vào hộp thư dev, không gửi thật", async () => {
+    const fetchGia = vi.spyOn(globalThis, "fetch");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await notify("don_moi", donId, { db, env });
+    expect(fetchGia).not.toHaveBeenCalled();
+
+    const log = await db.select().from(logThongBao).where(eq(logThongBao.donId, donId));
+    const email = log.find((l) => l.kenh === "email")!;
+    expect(email).toMatchObject({ trangThai: "da_luu", nguoiNhan: "an@example.com", tieuDe: `[${maDon}] Đã nhận đơn hàng của bạn` });
+    expect(email.noiDung).toContain("/chinh-sach/dieu-khoan/phien-ban/1");
+    expect(email.noiDungText).toContain(maDon);
+
+    const tele = log.find((l) => l.kenh === "telegram")!;
+    expect(tele.noiDung).toContain(maDon);
+    expect(tele.noiDung).toContain("Nguyễn &lt;An&gt;"); // escape cho parse_mode HTML
+    expect(tele.noiDung).not.toContain("0912345678"); // không có SĐT trên Telegram
+    vi.restoreAllMocks();
+  });
+
+  it("gọi lại không gửi trùng", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await notify("don_moi", donId, { db, env });
+    await notify("don_moi", donId, { db, env });
+    expect(await db.select().from(logThongBao)).toHaveLength(2);
+    vi.restoreAllMocks();
+  });
+
+  it("lỗi bất kỳ không ném ra ngoài", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(notify("don_moi", 9999, { db, env })).resolves.toBeUndefined();
+    vi.restoreAllMocks();
+  });
+});

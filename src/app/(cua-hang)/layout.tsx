@@ -1,7 +1,9 @@
 import { DaiThongBao } from "@/components/cua-hang/dai-thong-bao";
 import { Footer } from "@/components/cua-hang/footer";
 import { Header } from "@/components/cua-hang/header";
-import { ThanhTab } from "@/components/cua-hang/thanh-tab";
+import { NganKeoGio } from "@/components/cua-hang/ngan-keo-gio";
+import { KhungThanhTab, ThanhTab } from "@/components/cua-hang/thanh-tab";
+import { Suspense } from "react";
 import { slugDanhMucHien } from "@/lib/danh-muc-hang/xem";
 import { layCauHinh, layDanhMucHang } from "@/lib/doc-du-lieu";
 
@@ -12,10 +14,17 @@ export default async function CuaHangLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-cream text-navy">
       {!cauHinh.nhanDon && <DaiThongBao chu={cauHinh.thongBaoTatNhanDon} />}
-      <Header tenCuaHang={cauHinh.tenCuaHang} linkMuaLe={danhMucDau ? `/danh-muc/${danhMucDau}` : "/"} />
+      <div className="contents print:hidden">
+        <Header tenCuaHang={cauHinh.tenCuaHang} linkMuaLe={danhMucDau ? `/danh-muc/${danhMucDau}` : "/"} />
+      </div>
       <main className="flex-1">{children}</main>
-      <Footer cauHinh={cauHinh} />
-      <ThanhTab />
+      <div className="contents print:hidden">
+        <Footer cauHinh={cauHinh} />
+      </div>
+      <Suspense fallback={<KhungThanhTab duongDan="" />}>
+        <ThanhTab />
+      </Suspense>
+      <NganKeoGio nguongMienPhi={cauHinh.nguongMienPhi} />
     </div>
   );
 }

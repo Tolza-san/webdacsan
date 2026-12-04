@@ -9,10 +9,12 @@ import { dinhDangTien } from "@/lib/dinh-dang";
 import { SO_LUONG_TOI_DA } from "@/lib/tien/tinh-tien-don";
 import { cn } from "@/lib/utils";
 import { NhanNho } from "./nhan-nho";
+import { NutThemVaoGio } from "./nut-them-vao-gio";
 
 /** Chỉ những gì cột mua cần; dựng tường minh ở trang để không gửi thừa dữ liệu xuống trình duyệt. */
 export type KhuMuaProps = {
   dacSan: {
+    slug: string;
     ten: string;
     cauChuyen: string;
     nhan: ChiTietDacSan["nhan"];
@@ -40,7 +42,7 @@ export function KhuMuaTheoUrl(props: KhuMuaProps) {
 /**
  * Cột mua. Máy tính (C): dính bên phải, chọn Quy cách bằng ô chọn. Điện thoại (M2): chip
  * Quy cách (radio gốc của trình duyệt, dùng được phím mũi tên), nút ngay trong trang.
- * Thông tin chi tiết dùng mục mở rộng ở cả hai kích thước. Thêm vào giỏ: bước 4.
+ * Thông tin chi tiết dùng mục mở rộng ở cả hai kích thước.
  */
 export function KhuMua({
   dacSan,
@@ -169,14 +171,13 @@ export function KhuMua({
             +
           </button>
         </div>
-        {/* Bước 4 nối nút này với giỏ hàng. */}
-        <button
-          type="button"
+        <NutThemVaoGio
+          dong={{ loai: "quy_cach", dacSan: dacSan.slug, quyCach: qc.slug, soLuong }}
           disabled={!nhanDon || hetHang}
-          className="flex-1 rounded-full bg-navy tracking-wide text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800 md:rounded-none"
+          className="flex-1 rounded-full md:rounded-none"
         >
           {!nhanDon ? "Sắp mở bán" : hetHang ? "Hết hàng" : <span className="md:uppercase">Thêm vào giỏ</span>}
-        </button>
+        </NutThemVaoGio>
       </div>
 
       <p className="mt-3 hidden text-xs text-stone-600 md:block">

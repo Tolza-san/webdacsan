@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dinhDangCanNang, dinhDangNgay, dinhDangTien } from "./dinh-dang";
+import { dinhDangCanNang, dinhDangGio, dinhDangNgay, dinhDangTien } from "./dinh-dang";
 
 describe("dinhDangTien", () => {
   it("dùng dấu chấm phân cách nghìn và hậu tố đ", () => {
@@ -21,5 +21,13 @@ describe("dinhDangNgay", () => {
   it("đổi từ UTC sang giờ Việt Nam", () => {
     // 2026-12-03 18:30 UTC là 01:30 sáng 04/12 ở Việt Nam
     expect(dinhDangNgay(new Date("2026-12-03T18:30:00Z"))).toBe("04/12/2026");
+  });
+});
+
+describe("dinhDangGio", () => {
+  it("đổi từ UTC sang giờ Việt Nam, dạng HH:mm 24 giờ", () => {
+    expect(dinhDangGio(new Date("2026-12-03T18:30:00Z"))).toBe("01:30");
+    expect(dinhDangGio(new Date("2026-12-04T09:05:00Z"))).toBe("16:05");
+    expect(dinhDangGio(new Date("2026-12-04T17:00:00Z"))).toBe("00:00");
   });
 });

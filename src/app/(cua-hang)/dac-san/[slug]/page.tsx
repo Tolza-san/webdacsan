@@ -48,6 +48,7 @@ async function NoiDung({ params }: Pick<PageProps<"/dac-san/[slug]">, "params">)
   const [anhChinh, ...anhPhu] = ct.anh;
   const props: KhuMuaProps = {
     dacSan: {
+      slug: ct.slug,
       ten: ct.ten,
       cauChuyen: ct.cauChuyen,
       nhan: ct.nhan,

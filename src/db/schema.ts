@@ -240,3 +240,156 @@ export const cauHinhCuaHang = sqliteTable("cau_hinh_cua_hang", {
   nguongSapHet: integer("nguong_sap_het").notNull().default(5),
   capNhatLuc: capNhatLuc(),
 });
+
+// ---------------------------------------------------------------------------
+// 3.2 Đơn hàng
+// ---------------------------------------------------------------------------
+
+export type TrangThaiDon = "cho_xac_nhan" | "dang_chuan_bi" | "dang_giao" | "da_giao" | "da_huy";
+export type TrangThaiThanhToan = "chua_thanh_toan" | "da_thanh_toan" | "da_hoan_tien";
+export type PhuongThuc = "cod" | "vietqr";
+export type VungGiaoDb = "noi_tinh" | "noi_mien" | "lien_mien";
+
+/** Bản sao Mã giảm giá tại lúc đặt (bước 7). */
+export type BanSaoMaGiamGia = { ma: string; loai: "phan_tram" | "so_tien" | "mien_ship"; giaTri: number };
+/** Bản sao tài khoản nhận tiền tại lúc đặt (VietQR, bước 6). */
+export type BanSaoTaiKhoanNhan = { bin: string; tenNganHang: string; soTaiKhoan: string; tenChuTaiKhoan: string };
+
+export const donHang = sqliteTable(
+  "don_hang",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    maDon: text("ma_don").notNull().unique(),
+    /** Bí mật: dùng cho link /don-hang/<token>. */
+    token: text("token").notNull().unique(),
+    /** Khoá chống đặt trùng do trình duyệt tạo (bấm hai lần, gửi lại yêu cầu). */
+    maYeuCau: text("ma_yeu_cau").unique(),
+    userId: text("user_id"),
+    // Người đặt
+    hoTen: text("ho_ten").notNull(),
+    sdt: text("sdt").notNull(),
+    email: text("email").notNull(),
+    // Địa chỉ
+    tinhMa: text("tinh_ma").notNull(),
+    tinhTen: text("tinh_ten").notNull(),
+    xaMa: text("xa_ma").notNull(),
+    xaTen: text("xa_ten").notNull(),
+    diaChiChiTiet: text("dia_chi_chi_tiet").notNull(),
+    ghiChu: text("ghi_chu"),
+    // Trạng thái
+    phuongThuc: text("phuong_thuc").$type<PhuongThuc>().notNull(),
+    trangThaiDon: text("trang_thai_don").$type<TrangThaiDon>().notNull().default("cho_xac_nhan"),
+    trangThaiThanhToan: text("trang_thai_thanh_toan")
+      .$type<TrangThaiThanhToan>()
+      .notNull()
+      .default("chua_thanh_toan"),
+    canKiemTra: integer("can_kiem_tra", { mode: "boolean" }).notNull().default(false),
+    // Tiền (không bao giờ đổi sau khi đặt, mục 4.4)
+    tienHang: integer("tien_hang").notNull(),
+    maGiamGia: text("ma_giam_gia", { mode: "json" }).$type<BanSaoMaGiamGia>(),
+    tienGiam: integer("tien_giam").notNull().default(0),
+    phiShip: integer("phi_ship").notNull(),
+    vungGiao: text("vung_giao").$type<VungGiaoDb>().notNull(),
+    canNangTinhPhiGram: integer("can_nang_tinh_phi_gram").notNull(),
+    tongTien: integer("tong_tien").notNull(),
+    // Thanh toán
+    taiKhoanNhan: text("tai_khoan_nhan", { mode: "json" }).$type<BanSaoTaiKhoanNhan>(),
+    hanThanhToan: integer("han_thanh_toan", { mode: "timestamp" }),
+    ngayThanhToan: integer("ngay_thanh_toan", { mode: "timestamp" }),
+    // Giao hàng
+    hangVanChuyen: text("hang_van_chuyen"),
+    maVanDon: text("ma_van_don"),
+    // Hoàn tiền
+    soTienHoan: integer("so_tien_hoan"),
+    ghiChuHoan: text("ghi_chu_hoan"),
+    taoLuc: taoLuc(),
+    capNhatLuc: capNhatLuc(),
+  },
+  (t) => [index("don_hang_sdt_idx").on(t.sdt), index("don_hang_email_idx").on(t.email)],
+);
+
+/** Thành phần của Hộp quà tại lúc đặt, để cộng lại tồn kho khi huỷ. */
+export type ThanhPhanDong = { dacSan: string; quyCach: string; quyCachId: number; soLuong: number };
+
+export const dongDon = sqliteTable(
+  "dong_don",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    donId: integer("don_id")
+      .notNull()
+      .references(() => donHang.id, { onDelete: "cascade" }),
+    loai: text("loai").$type<"quy_cach" | "hop_qua">().notNull(),
+    quyCachId: integer("quy_cach_id").references(() => quyCach.id),
+    hopQuaId: integer("hop_qua_id").references(() => hopQua.id),
+    ten: text("ten").notNull(),
+    tenQuyCach: text("ten_quy_cach"),
+    donGia: integer("don_gia").notNull(),
+    soLuong: integer("so_luong").notNull(),
+    canNangGram: integer("can_nang_gram").notNull(),
+    thanhPhan: text("thanh_phan", { mode: "json" }).$type<ThanhPhanDong[]>(),
+  },
+  (t) => [index("dong_don_idx").on(t.donId)],
+);
+
+export const nhatKyDon = sqliteTable(
+  "nhat_ky_don",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    donId: integer("don_id")
+      .notNull()
+      .references(() => donHang.id, { onDelete: "cascade" }),
+    thoiDiem: integer("thoi_diem", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+    /** `admin:<id>` | `khach` | `he_thong` */
+    nguoiLam: text("nguoi_lam").notNull(),
+    loai: text("loai").notNull(),
+    tu: text("tu"),
+    den: text("den"),
+    lyDo: text("ly_do"),
+  },
+  (t) => [index("nhat_ky_don_idx").on(t.donId)],
+);
+
+// ---------------------------------------------------------------------------
+// 3.3 Tuân thủ, thông báo
+// ---------------------------------------------------------------------------
+
+export type LoaiDongY = "dieu_khoan_doi_tra" | "du_lieu_ca_nhan" | "khuyen_mai";
+
+export const banGhiDongY = sqliteTable("ban_ghi_dong_y", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  loai: text("loai").$type<LoaiDongY>().notNull(),
+  /** Với dieu_khoan_doi_tra: phiên bản Điều khoản; trang đổi trả ghi ở bản ghi riêng nếu cần. */
+  phienBanChinhSachId: integer("phien_ban_chinh_sach_id").references(() => phienBanChinhSach.id),
+  dongY: integer("dong_y", { mode: "boolean" }).notNull(),
+  donId: integer("don_id").references(() => donHang.id),
+  userId: text("user_id"),
+  email: text("email").notNull(),
+  sdt: text("sdt").notNull(),
+  thoiDiem: integer("thoi_diem", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  ip: text("ip"),
+  userAgent: text("user_agent"),
+});
+
+export type KenhThongBao = "email" | "telegram";
+export type TrangThaiGui = "da_luu" | "da_gui" | "loi";
+
+/** Log thông báo; ở dev đây chính là hộp thư dev (mục 15.2). */
+export const logThongBao = sqliteTable(
+  "log_thong_bao",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    suKien: text("su_kien").notNull(),
+    kenh: text("kenh").$type<KenhThongBao>().notNull(),
+    nguoiNhan: text("nguoi_nhan").notNull(),
+    donId: integer("don_id").references(() => donHang.id),
+    trangThai: text("trang_thai").$type<TrangThaiGui>().notNull(),
+    tieuDe: text("tieu_de"),
+    /** Email: HTML; Telegram: văn bản. */
+    noiDung: text("noi_dung").notNull(),
+    noiDungText: text("noi_dung_text"),
+    loi: text("loi"),
+    taoLuc: taoLuc(),
+  },
+  // Không gửi trùng: mỗi (sự kiện, kênh, đơn) chỉ một bản ghi.
+  (t) => [uniqueIndex("log_thong_bao_uq").on(t.suKien, t.kenh, t.donId)],
+);

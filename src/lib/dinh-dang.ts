@@ -22,3 +22,15 @@ const NGAY_VN = new Intl.DateTimeFormat("vi-VN", {
 export function dinhDangNgay(thoiDiem: Date): string {
   return NGAY_VN.format(thoiDiem);
 }
+
+const GIO_VN = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Giờ theo giờ Việt Nam, dạng HH:mm (24 giờ). */
+export function dinhDangGio(thoiDiem: Date): string {
+  return GIO_VN.format(thoiDiem);
+}

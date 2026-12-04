@@ -1,0 +1,466 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { datDonCod, layXa } from "@/app/(cua-hang)/hanh-dong";
+import { diaChiSchema, nguoiNhanSchema } from "@/lib/dat-don/dau-vao";
+import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/gio";
+import type { XemLai } from "@/lib/dat-don/xem-lai";
+import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
+import { xoaGio } from "@/lib/gio/kho-gio";
+import { cn } from "@/lib/utils";
+import { Anh } from "./anh";
+import { ThanhMienPhiShip, useXemGio } from "./noi-dung-gio";
+
+type Tinh = { ma: string; ten: string };
+type Buoc = 1 | 2 | 3 | 4;
+const TEN_VUNG = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" } as const;
+/** Điện thoại: 3 bước gộp từ 4 mục của máy tính. */
+const BUOC_DIEN_THOAI: Record<Buoc, 1 | 2 | 3> = { 1: 1, 2: 2, 3: 2, 4: 3 };
+
+const loiTheoTruong = (issues: { path: PropertyKey[]; message: string }[]) => {
+  const loi: Record<string, string> = {};
+  for (const i of issues) loi[i.path.join(".")] ??= i.message;
+  return loi;
+};
+
+/**
+ * Trang thanh toán (mục 11.2). Máy tính: 4 mục mở lần lượt + cột tóm tắt dính.
+ * Điện thoại: 3 bước (Người nhận → Địa chỉ + thanh toán + tổng → Xem lại), nút "Tiếp" dính đáy.
+ * Ô Mã giảm giá có từ bước 7; VietQR từ bước 6.
+ */
+export function FormThanhToan({ danhSachTinh, nguongMienPhi }: { danhSachTinh: Tinh[]; nguongMienPhi: number | null }) {
+  const router = useRouter();
+  const [buoc, setBuoc] = useState<Buoc>(1);
+  const [nguoiNhan, setNguoiNhan] = useState({ hoTen: "", sdt: "", email: "" });
+  const [diaChi, setDiaChi] = useState({ tinhMa: "", xaMa: "", diaChiChiTiet: "", ghiChu: "" });
+  const [dongY, setDongY] = useState({ dieuKhoan: false, duLieu: false, khuyenMai: false });
+  const [loi, setLoi] = useState<Record<string, string>>({});
+  const [thongBao, setThongBao] = useState<string[]>([]);
+  const [dangDat, batDauDat] = useTransition();
+  // Một khoá cho cả lần thanh toán này: bấm hai lần hay gửi lại cũng chỉ tạo một đơn.
+  // Tạo ở lần bấm đầu (không tạo lúc render vì trang được prerender).
+  const maYeuCau = useRef<string | null>(null);
+  const { gio, xemLai } = useXemGio(diaChi.tinhMa || null);
+
+  const ktNguoiNhan = nguoiNhanSchema.safeParse(nguoiNhan);
+  const ktDiaChi = diaChiSchema.safeParse(diaChi);
+  const tien = xemLai?.tien?.ok ? xemLai.tien : null;
+  const quaCan = xemLai?.tien && !xemLai.tien.ok && xemLai.tien.loi === "qua_can";
+  const xongBuoc = { 1: ktNguoiNhan.success, 2: ktDiaChi.success && !!tien, 3: true, 4: false };
+
+  function tiep(tu: Buoc) {
+    if (tu === 1 && !ktNguoiNhan.success) return setLoi(loiTheoTruong(ktNguoiNhan.error.issues));
+    if (tu === 2 && !ktDiaChi.success) return setLoi(loiTheoTruong(ktDiaChi.error.issues));
+    setLoi({});
+    setBuoc((Math.min(4, tu + 1) as Buoc));
+  }
+
+  function datHang() {
+    if (!xemLai || !tien) return;
+    setThongBao([]);
+    maYeuCau.current ??= crypto.randomUUID();
+    const khoa = maYeuCau.current;
+    batDauDat(async () => {
+      const kq = await datDonCod({
+        maYeuCau: khoa,
+        gio,
+        nguoiNhan,
+        diaChi: { ...diaChi, ghiChu: diaChi.ghiChu || undefined },
+        phuongThuc: "cod",
+        dongY: dongY as { dieuKhoan: true; duLieu: true; khuyenMai: boolean },
+        daThay: {
+          tongTien: tien.tongTien,
+          dong: xemLai.dong.map(({ khoa, donGia, soLuong }) => ({ khoa, donGia, soLuong })),
+        },
+      });
+      if (kq.ok) {
+        xoaGio();
+        router.push(`/don-hang/${kq.token}`);
+        return;
+      }
+      if (kq.loi === "du_lieu") {
+        setLoi(Object.fromEntries(Object.entries(kq.truong).map(([k, v]) => [k.replace(/^(nguoiNhan|diaChi)\./, ""), v])));
+        const truong = Object.keys(kq.truong)[0] ?? "";
+        setBuoc(truong.startsWith("nguoiNhan") ? 1 : truong.startsWith("diaChi") ? 2 : 4);
+      } else if (kq.loi === "tat_nhan_don") {
+        setThongBao([kq.thongBao]);
+      } else {
+        // Có thay đổi so với lúc xem lại: ở lại bước Xem lại với số liệu mới.
+        setThongBao(kq.thongBao);
+        router.refresh();
+      }
+    });
+  }
+
+  if (gio.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        Giỏ đang trống.{" "}
+        <Link href="/hop-qua" className="underline">
+          Xem hộp quà
+        </Link>
+      </div>
+    );
+  }
+
+  const buocDt = BUOC_DIEN_THOAI[buoc];
+  const tieuDe = { 1: "Người nhận", 2: "Địa chỉ giao", 3: "Thanh toán", 4: "Xem lại & đặt hàng" } as const;
+  const tieuDeDt = { 1: "Ai nhận quà?", 2: "Giao tới đâu, trả thế nào?", 3: "Kiểm tra lần cuối" } as const;
+
+  const muc = (k: Buoc, noiDung: React.ReactNode) => {
+    const mo = buoc === k;
+    // Điện thoại: chỉ hiện các mục thuộc bước hiện tại, không có tiêu đề mục.
+    const hienDt = BUOC_DIEN_THOAI[k] === buocDt;
+    return (
+      <section className={cn("md:border-b md:border-stone-300", !hienDt && "hidden md:block")}>
+        <h2 className="hidden md:block">
+          <button
+            type="button"
+            aria-expanded={mo}
+            disabled={k > buoc && !xongBuoc[(k - 1) as Buoc]}
+            onClick={() => setBuoc(k)}
+            className="flex w-full justify-between py-5 text-left disabled:cursor-default"
+          >
+            <span className="font-heading text-2xl">
+              {k}. {tieuDe[k]}
+            </span>
+            {k < buoc && xongBuoc[k] && <span className="text-sm text-emerald-700">✓ Xong</span>}
+          </button>
+        </h2>
+        <div className={cn("space-y-4 pb-6", !mo && "md:hidden", !hienDt && "hidden")}>{noiDung}</div>
+      </section>
+    );
+  };
+
+  const nutTiep = (k: Buoc, chu = "Tiếp tục") => (
+    <button type="button" onClick={() => tiep(k)} className="hidden bg-navy px-6 py-2.5 text-[#f1e3c6] md:inline-block">
+      {chu}
+    </button>
+  );
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-12 px-4 pt-4 pb-28 md:grid-cols-[1fr_380px] md:py-10">
+      <div>
+        {/* Điện thoại: thanh tiến độ + nút ✕ về giỏ. */}
+        <div className="md:hidden">
+          <div className="flex items-center gap-3">
+            <div className="flex flex-1 gap-1" aria-hidden>
+              {[1, 2, 3].map((k) => (
+                <div key={k} className={cn("h-1 flex-1 rounded", k <= buocDt ? "bg-gold" : "bg-stone-200")} />
+              ))}
+            </div>
+            <Link href="/gio-hang" aria-label="Về giỏ hàng" className="text-lg">
+              ✕
+            </Link>
+          </div>
+          <p className="mt-2 text-xs text-stone-600">Bước {buocDt}/3</p>
+          <h1 className="mt-2 mb-4 font-heading text-2xl">{tieuDeDt[buocDt]}</h1>
+        </div>
+        <h1 className="mb-4 hidden font-heading text-4xl md:block">Thanh toán</h1>
+
+        {xemLai && xemLai.loi.length > 0 && (
+          <div role="alert" className="mb-4 border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            {xemLai.loi.map((l) => (
+              <p key={l.khoa}>{THONG_BAO_LOI_DONG[l.loai](l)}</p>
+            ))}
+            <Link href="/gio-hang" className="mt-2 inline-block underline">
+              Sửa giỏ hàng
+            </Link>
+          </div>
+        )}
+
+        {muc(
+          1,
+          <>
+            <O nhan="Họ tên" loi={loi.hoTen}>
+              {(id, mo) => <input id={id} aria-describedby={mo} autoComplete="name" value={nguoiNhan.hoTen} onChange={(e) => setNguoiNhan({ ...nguoiNhan, hoTen: e.target.value })} className="o-nhap" />}
+            </O>
+            <O nhan="Số điện thoại" loi={loi.sdt}>
+              {(id, mo) => <input id={id} aria-describedby={mo} type="tel" inputMode="tel" autoComplete="tel" value={nguoiNhan.sdt} onChange={(e) => setNguoiNhan({ ...nguoiNhan, sdt: e.target.value })} className="o-nhap" />}
+            </O>
+            <O nhan="Email (nhận xác nhận đơn)" loi={loi.email}>
+              {(id, mo) => <input id={id} aria-describedby={mo} type="email" autoComplete="email" value={nguoiNhan.email} onChange={(e) => setNguoiNhan({ ...nguoiNhan, email: e.target.value })} className="o-nhap" />}
+            </O>
+            <p className="text-xs text-stone-600">Không cần tài khoản.</p>
+            {nutTiep(1)}
+          </>,
+        )}
+
+        {muc(
+          2,
+          <>
+            <O nhan="Tỉnh/Thành" loi={loi.tinhMa}>
+              {(id, mo) => (
+                <select
+                  id={id}
+                  aria-describedby={mo}
+                  value={diaChi.tinhMa}
+                  onChange={(e) => setDiaChi({ ...diaChi, tinhMa: e.target.value, xaMa: "" })}
+                  className="o-nhap"
+                >
+                  <option value="">Chọn Tỉnh/Thành</option>
+                  {danhSachTinh.map((t) => (
+                    <option key={t.ma} value={t.ma}>
+                      {t.ten}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </O>
+            <OXa key={diaChi.tinhMa} tinhMa={diaChi.tinhMa} xaMa={diaChi.xaMa} loi={loi.xaMa} onChon={(xaMa) => setDiaChi((d) => ({ ...d, xaMa }))} />
+            <O nhan="Số nhà, tên đường" loi={loi.diaChiChiTiet}>
+              {(id, mo) => <input id={id} aria-describedby={mo} autoComplete="street-address" value={diaChi.diaChiChiTiet} onChange={(e) => setDiaChi({ ...diaChi, diaChiChiTiet: e.target.value })} className="o-nhap" />}
+            </O>
+            <O nhan="Ghi chú (không bắt buộc)">
+              {(id) => <textarea id={id} rows={2} value={diaChi.ghiChu} onChange={(e) => setDiaChi({ ...diaChi, ghiChu: e.target.value })} className="o-nhap" />}
+            </O>
+            {quaCan && (
+              <p role="alert" className="text-sm text-red-700">
+                Đơn vượt giới hạn cân nặng giao hàng. Vui lòng bớt hàng hoặc liên hệ cửa hàng.
+              </p>
+            )}
+            {nutTiep(2)}
+          </>,
+        )}
+
+        {muc(
+          3,
+          <>
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium md:sr-only">Hình thức thanh toán</legend>
+              <label className="flex items-center gap-3 border border-navy p-3">
+                <input type="radio" name="phuong-thuc" checked readOnly />
+                Thanh toán khi nhận hàng (COD)
+              </label>
+              <p className="mt-2 text-xs text-stone-600">Chuyển khoản VietQR sẽ có sau. COD không thu phụ phí.</p>
+            </fieldset>
+            <div className="md:hidden">
+              <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} />
+            </div>
+            {nutTiep(3, "Xem lại đơn")}
+          </>,
+        )}
+
+        {muc(
+          4,
+          <>
+            {thongBao.length > 0 && (
+              <div role="alert" className="border border-amber-300 bg-amber-50 p-3 text-sm">
+                <p className="font-medium">Đơn chưa được đặt vì có thay đổi:</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {thongBao.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+                <p className="mt-1">Vui lòng xem lại số liệu mới rồi đặt lại.</p>
+              </div>
+            )}
+            <dl className="grid grid-cols-[120px_1fr] gap-y-1 text-sm">
+              <dt className="text-stone-600">Người nhận</dt>
+              <dd>
+                {nguoiNhan.hoTen} · {nguoiNhan.sdt}
+              </dd>
+              <dt className="text-stone-600">Email</dt>
+              <dd>{nguoiNhan.email}</dd>
+              <dt className="text-stone-600">Địa chỉ</dt>
+              <dd>
+                {diaChi.diaChiChiTiet}, {danhSachTinh.find((t) => t.ma === diaChi.tinhMa)?.ten}
+              </dd>
+              <dt className="text-stone-600">Thanh toán</dt>
+              <dd>COD</dd>
+            </dl>
+            <div className="md:hidden">
+              <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} />
+            </div>
+            <fieldset className="space-y-3 text-sm">
+              <legend className="sr-only">Đồng ý</legend>
+              <OTick checked={dongY.dieuKhoan} onChange={(v) => setDongY({ ...dongY, dieuKhoan: v })} loi={loi["dongY.dieuKhoan"]}>
+                Tôi đồng ý với{" "}
+                <Link href="/chinh-sach/dieu-khoan" target="_blank" className="underline">
+                  Điều khoản giao dịch chung
+                </Link>{" "}
+                và{" "}
+                <Link href="/chinh-sach/doi-tra" target="_blank" className="underline">
+                  Chính sách đổi trả
+                </Link>
+                .
+              </OTick>
+              <OTick checked={dongY.duLieu} onChange={(v) => setDongY({ ...dongY, duLieu: v })} loi={loi["dongY.duLieu"]}>
+                Tôi đồng ý cho Cửa hàng xử lý dữ liệu cá nhân để giao đơn này, theo{" "}
+                <Link href="/chinh-sach/bao-mat" target="_blank" className="underline">
+                  Chính sách bảo mật
+                </Link>
+                . Thông tin giao hàng được chia sẻ cho đơn vị vận chuyển và các bên cung cấp dịch vụ nêu trong chính sách.
+              </OTick>
+              <OTick checked={dongY.khuyenMai} onChange={(v) => setDongY({ ...dongY, khuyenMai: v })}>
+                Nhận email khuyến mãi (không bắt buộc).
+              </OTick>
+            </fieldset>
+            <button
+              type="button"
+              onClick={datHang}
+              disabled={!tien || !dongY.dieuKhoan || !dongY.duLieu || dangDat || (xemLai?.loi.length ?? 0) > 0}
+              className="w-full bg-navy py-3 tracking-wide text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800 md:w-auto md:px-10"
+            >
+              {dangDat ? "Đang đặt hàng…" : `Đặt hàng · ${tien ? dinhDangTien(tien.tongTien) : "…"}`}
+            </button>
+          </>,
+        )}
+      </div>
+
+      <aside className="hidden h-fit space-y-4 bg-cream-deep p-6 md:sticky md:top-20 md:block">
+        <h2 className="font-heading text-xl">Tóm tắt</h2>
+        {xemLai?.dong.map((d) => (
+          <div key={d.khoa} className="flex gap-3 text-sm">
+            <Anh src={d.anh.url} alt="" co="nho" className="h-14 w-12 shrink-0" />
+            <div className="flex-1">
+              {d.ten}
+              <p className="text-xs text-stone-600">
+                {d.tenQuyCach ? `${d.tenQuyCach} × ` : "× "}
+                {d.soLuong}
+              </p>
+            </div>
+            {dinhDangTien(d.donGia * d.soLuong)}
+          </div>
+        ))}
+        <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} />
+      </aside>
+
+      {/* Điện thoại: nút "Tiếp" dính đáy, chỉ bấm được khi bước hợp lệ. */}
+      {buocDt < 3 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-stone-200 bg-cream px-4 py-3 md:hidden">
+          {buocDt > 1 && (
+            <button type="button" onClick={() => setBuoc(1)} aria-label="Quay lại" className="rounded-full border border-stone-400 px-5">
+              ‹
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (buocDt === 1 ? tiep(1) : ktDiaChi.success && tien ? setBuoc(4) : tiep(2))}
+            aria-disabled={buocDt === 1 ? !ktNguoiNhan.success : !(ktDiaChi.success && tien)}
+            className="flex-1 rounded-full bg-navy py-3 text-[#f1e3c6] aria-disabled:bg-stone-300 aria-disabled:text-stone-800"
+          >
+            {buocDt === 1 ? "Tiếp: Giao hàng" : "Tiếp: Xem lại"}
+          </button>
+        </div>
+      )}
+      {buocDt === 3 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-cream px-4 py-3 md:hidden">
+          <button type="button" onClick={() => setBuoc(2)} className="text-sm underline">
+            ‹ Quay lại
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TomTatTien({ xemLai, nguongMienPhi }: { xemLai: XemLai | null; nguongMienPhi: number | null }) {
+  if (!xemLai) return <p className="text-sm text-stone-600">Đang tính…</p>;
+  const tien = xemLai.tien?.ok ? xemLai.tien : null;
+  return (
+    <div className="space-y-3 text-sm">
+      <ThanhMienPhiShip tienHang={xemLai.tienHang} nguong={nguongMienPhi} />
+      <dl className="space-y-1">
+        <div className="flex justify-between">
+          <dt>Tiền hàng</dt>
+          <dd>{dinhDangTien(xemLai.tienHang)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt>
+            Phí ship
+            {tien && (
+              <span className="block text-xs text-stone-600">
+                {TEN_VUNG[tien.vungGiao]} · {dinhDangCanNang(tien.canNangTinhPhiGram)}
+              </span>
+            )}
+          </dt>
+          <dd>{tien ? (tien.phiShip === 0 ? "Miễn phí" : dinhDangTien(tien.phiShip)) : "Chọn tỉnh để tính"}</dd>
+        </div>
+        <div className="flex justify-between border-t border-stone-300 pt-2 text-base font-semibold">
+          <dt>Tổng</dt>
+          <dd>{tien ? dinhDangTien(tien.tongTien) : "—"}</dd>
+        </div>
+      </dl>
+      <p className="text-xs text-stone-600">Giá đã gồm thuế.</p>
+    </div>
+  );
+}
+
+/** Một ô nhập có nhãn và lỗi gắn bằng aria-describedby. */
+function O({ nhan, loi, children }: { nhan: string; loi?: string; children: (id: string, moTa?: string) => React.ReactNode }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm">
+        {nhan}
+      </label>
+      {children(id, loi ? `${id}-loi` : undefined)}
+      {loi && (
+        <p id={`${id}-loi`} className="mt-1 text-sm text-red-700">
+          {loi}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function OTick({ checked, onChange, loi, children }: { checked: boolean; onChange: (v: boolean) => void; loi?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="flex items-start gap-3">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-4 shrink-0" />
+        <span>{children}</span>
+      </label>
+      {loi && <p className="mt-1 text-red-700">{loi}</p>}
+    </div>
+  );
+}
+
+/** Phường/Xã: chỉ mở sau khi chọn tỉnh; tìm kiếm bằng datalist gốc (dùng được bàn phím, trình đọc màn hình). */
+function OXa({ tinhMa, xaMa, loi, onChon }: { tinhMa: string; xaMa: string; loi?: string; onChon: (ma: string) => void }) {
+  const [ds, setDs] = useState<{ ma: string; ten: string }[]>([]);
+  const [chu, setChu] = useState("");
+  const idDs = useId();
+
+  // Đổi tỉnh thì ô này được dựng lại (key), nên chỉ cần tải danh sách.
+  useEffect(() => {
+    if (!tinhMa) return;
+    let conHieuLuc = true;
+    layXa(tinhMa).then((x) => conHieuLuc && setDs(x));
+    return () => {
+      conHieuLuc = false;
+    };
+  }, [tinhMa]);
+
+  return (
+    <O nhan="Phường/Xã" loi={loi}>
+      {(id, mo) => (
+        <>
+          <input
+            id={id}
+            aria-describedby={mo}
+            list={idDs}
+            disabled={!tinhMa}
+            placeholder={tinhMa ? "Gõ để tìm Phường/Xã" : "Chọn Tỉnh/Thành trước"}
+            value={chu}
+            onChange={(e) => {
+              setChu(e.target.value);
+              onChon(ds.find((x) => x.ten === e.target.value)?.ma ?? "");
+            }}
+            className="o-nhap disabled:bg-stone-100"
+            autoComplete="off"
+          />
+          <datalist id={idDs}>
+            {ds.map((x) => (
+              <option key={x.ma} value={x.ten} />
+            ))}
+          </datalist>
+          {chu && !xaMa && <p className="mt-1 text-xs text-stone-600">Chọn một Phường/Xã trong danh sách gợi ý.</p>}
+        </>
+      )}
+    </O>
+  );
+}

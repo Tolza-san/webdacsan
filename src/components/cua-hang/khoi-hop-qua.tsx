@@ -3,18 +3,19 @@ import { nhanTonKho, type TheHopQua } from "@/lib/danh-muc-hang/xem";
 import { dinhDangTien } from "@/lib/dinh-dang";
 import { cn } from "@/lib/utils";
 import { Anh } from "./anh";
+import { NutThemVaoGio } from "./nut-them-vao-gio";
 
-/** Nút mua Hộp quà. Bước 4 nối với giỏ hàng. */
+/** Nút mua Hộp quà. */
 export function NutMuaHopQua({ hop, nhanDon, className }: { hop: TheHopQua; nhanDon: boolean; className?: string }) {
   const hetHang = hop.soHopConBan <= 0;
   return (
-    <button
-      type="button"
+    <NutThemVaoGio
+      dong={{ loai: "hop_qua", hopQua: hop.slug, soLuong: 1 }}
       disabled={!nhanDon || hetHang || !hop.dangBan}
-      className={cn("bg-navy px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800", className)}
+      className={cn("min-h-12", className)}
     >
       {!hop.dangBan ? "Tạm ngừng bán" : !nhanDon ? "Sắp mở bán" : hetHang ? "Hết hàng" : "Thêm vào giỏ"}
-    </button>
+    </NutThemVaoGio>
   );
 }
 

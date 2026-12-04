@@ -1,0 +1,223 @@
+import { and, desc, eq, gte, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import {
+  banGhiDongY,
+  cauHinhCuaHang,
+  dongDon,
+  donHang,
+  nhatKyDon,
+  phienBanChinhSach,
+  quyCach,
+} from "@/db/schema";
+import type { TrangChinhSach } from "@/lib/chinh-sach";
+import { taiDanhMucHang } from "@/lib/danh-muc-hang/tai";
+import { timTinh, timXa } from "@/lib/dia-gioi";
+import { taoMaDon, taoToken } from "@/lib/don-hang/ma-don";
+import { dinhDangTien } from "@/lib/dinh-dang";
+import { datDonSchema, type DatDonInput } from "./dau-vao";
+import { nhuCauCuaDong, THONG_BAO_LOI_DONG } from "./gio";
+import { tinhXemLai, type XemLai } from "./xem-lai";
+
+export type KetQuaDatDon =
+  | { ok: true; donId: number; maDon: string; token: string }
+  /** Dữ liệu không hợp lệ (lỗi theo trường). */
+  | { ok: false; loi: "du_lieu"; truong: Record<string, string> }
+  | { ok: false; loi: "tat_nhan_don"; thongBao: string }
+  /** Có gì đó khác với lúc khách xem lại: đưa về bước Xem lại kèm thông báo cụ thể. */
+  | { ok: false; loi: "can_xem_lai"; thongBao: string[]; xemLai: XemLai | null };
+
+export type NguCanhDatDon = {
+  db: Db;
+  bayGio: Date;
+  ip: string | null;
+  userAgent: string | null;
+  userId: string | null;
+};
+
+class HetHangKhiGhi extends Error {}
+
+/**
+ * Đặt đơn COD (mục 5.2). Không phụ thuộc Next.js để test được bằng SQLite trong bộ nhớ;
+ * server action bọc hàm này, rồi gọi notify trong after() và chuyển hướng.
+ */
+export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<KetQuaDatDon> {
+  const { db, bayGio } = ngu;
+
+  const kt = datDonSchema.safeParse(input);
+  if (!kt.success) {
+    const truong: Record<string, string> = {};
+    for (const issue of kt.error.issues) truong[issue.path.join(".")] ??= issue.message;
+    return { ok: false, loi: "du_lieu", truong };
+  }
+  const d = kt.data;
+
+  // Đã có đơn cho đúng yêu cầu này (bấm hai lần, mạng gửi lại): trả về đơn cũ, không tạo thêm.
+  const daDat = async () =>
+    (
+      await db
+        .select({ donId: donHang.id, maDon: donHang.maDon, token: donHang.token })
+        .from(donHang)
+        .where(eq(donHang.maYeuCau, d.maYeuCau))
+    )[0];
+  const cu = await daDat();
+  if (cu) return { ok: true, ...cu };
+
+  // 1. Nhận đơn
+  const [cauHinh] = await db.select().from(cauHinhCuaHang).where(eq(cauHinhCuaHang.id, 1));
+  if (!cauHinh) throw new Error("Chưa có Cấu hình cửa hàng");
+  if (!cauHinh.nhanDon) return { ok: false, loi: "tat_nhan_don", thongBao: cauHinh.thongBaoTatNhanDon };
+
+  // 2. Quét đơn quá hạn: chỉ có đơn VietQR mới quá hạn, nên được thêm ở bước 6.
+
+  // Địa chỉ phải đúng danh mục 2 cấp và Phường/Xã thuộc Tỉnh đã chọn.
+  const tinh = timTinh(d.diaChi.tinhMa);
+  const xa = timXa(d.diaChi.xaMa);
+  if (!tinh) return { ok: false, loi: "du_lieu", truong: { "diaChi.tinhMa": "Tỉnh/Thành không hợp lệ." } };
+  if (!xa || xa.tinhMa !== tinh.ma) {
+    return { ok: false, loi: "du_lieu", truong: { "diaChi.xaMa": "Phường/Xã không thuộc Tỉnh/Thành đã chọn." } };
+  }
+
+  // 3. Tính lại toàn bộ từ DB mới nhất (không qua cache).
+  const dm = await taiDanhMucHang(db);
+  const xemLai = tinhXemLai(dm, cauHinh, d.gio, tinh.ma, bayGio);
+  const thongBao = xemLai.loi.map((l) => THONG_BAO_LOI_DONG[l.loai](l));
+  if (xemLai.tien && !xemLai.tien.ok) {
+    if (xemLai.tien.loi === "qua_can") {
+      thongBao.push("Đơn vượt giới hạn cân nặng giao hàng. Vui lòng bớt hàng hoặc liên hệ cửa hàng.");
+    }
+  }
+  for (const dong of xemLai.dong) {
+    const cu = d.daThay.dong.find((x) => x.khoa === dong.khoa);
+    if (cu && cu.donGia !== dong.donGia) {
+      thongBao.push(`${dong.ten}: giá đã đổi từ ${dinhDangTien(cu.donGia)} thành ${dinhDangTien(dong.donGia)}.`);
+    }
+  }
+  const tien = xemLai.tien;
+  if (thongBao.length === 0 && tien?.ok && tien.tongTien !== d.daThay.tongTien) {
+    thongBao.push(`Tổng đơn đã đổi thành ${dinhDangTien(tien.tongTien)}.`);
+  }
+  if (thongBao.length > 0 || !tien?.ok) return { ok: false, loi: "can_xem_lai", thongBao, xemLai };
+
+  // 4. Đồng ý bắt buộc: đã bảo đảm bởi datDonSchema. Lấy phiên bản chính sách hiện hành.
+  const phienBan = async (trang: TrangChinhSach) =>
+    (
+      await db
+        .select({ id: phienBanChinhSach.id })
+        .from(phienBanChinhSach)
+        .where(eq(phienBanChinhSach.trang, trang))
+        .orderBy(desc(phienBanChinhSach.soPhienBan))
+        .limit(1)
+    )[0]?.id ?? null;
+  const [pbDieuKhoan, pbDoiTra, pbBaoMat] = await Promise.all([
+    phienBan("dieu_khoan"),
+    phienBan("doi_tra"),
+    phienBan("bao_mat"),
+  ]);
+
+  // 5. Một transaction. Mã đơn trùng (rất hiếm) thì thử lại với mã mới.
+  for (let lan = 0; lan < 3; lan++) {
+    const maDon = taoMaDon();
+    const token = taoToken();
+    try {
+      const donId = await db.transaction(async (tx) => {
+        const [don] = await tx
+          .insert(donHang)
+          .values({
+            maDon,
+            token,
+            maYeuCau: d.maYeuCau,
+            userId: ngu.userId,
+            hoTen: d.nguoiNhan.hoTen,
+            sdt: d.nguoiNhan.sdt,
+            email: d.nguoiNhan.email,
+            tinhMa: tinh.ma,
+            tinhTen: tinh.ten,
+            xaMa: xa.ma,
+            xaTen: xa.ten,
+            diaChiChiTiet: d.diaChi.diaChiChiTiet,
+            ghiChu: d.diaChi.ghiChu || null,
+            phuongThuc: d.phuongThuc,
+            tienHang: tien.tienHang,
+            tienGiam: tien.tienGiam,
+            phiShip: tien.phiShip,
+            vungGiao: tien.vungGiao,
+            canNangTinhPhiGram: tien.canNangTinhPhiGram,
+            tongTien: tien.tongTien,
+            taoLuc: bayGio,
+            capNhatLuc: bayGio,
+          })
+          .returning({ id: donHang.id });
+
+        await tx.insert(dongDon).values(
+          xemLai.dong.map((dong) => ({
+            donId: don.id,
+            loai: dong.loai,
+            quyCachId: dong.quyCachId,
+            hopQuaId: dong.hopQuaId,
+            ten: dong.ten,
+            tenQuyCach: dong.tenQuyCach,
+            donGia: dong.donGia,
+            soLuong: dong.soLuong,
+            canNangGram: dong.canNangGram,
+            thanhPhan: dong.thanhPhan,
+          })),
+        );
+
+        // Trừ tồn kho có điều kiện: hai đơn đặt cùng lúc không thể bán vượt số còn.
+        const can = new Map<number, number>();
+        for (const [id, sl] of xemLai.dong.flatMap(nhuCauCuaDong)) can.set(id, (can.get(id) ?? 0) + sl);
+        for (const [id, sl] of can) {
+          const kq = await tx
+            .update(quyCach)
+            .set({ tonKho: sql`${quyCach.tonKho} - ${sl}` })
+            .where(and(eq(quyCach.id, id), gte(quyCach.tonKho, sl)));
+          if (kq.rowsAffected !== 1) throw new HetHangKhiGhi();
+        }
+
+        const chung = {
+          dongY: true,
+          donId: don.id,
+          userId: ngu.userId,
+          email: d.nguoiNhan.email,
+          sdt: d.nguoiNhan.sdt,
+          thoiDiem: bayGio,
+          ip: ngu.ip,
+          userAgent: ngu.userAgent,
+        };
+        await tx.insert(banGhiDongY).values([
+          // Ô 1 gồm hai chính sách: mỗi chính sách một bản ghi, trỏ đúng phiên bản.
+          { ...chung, loai: "dieu_khoan_doi_tra" as const, phienBanChinhSachId: pbDieuKhoan },
+          { ...chung, loai: "dieu_khoan_doi_tra" as const, phienBanChinhSachId: pbDoiTra },
+          { ...chung, loai: "du_lieu_ca_nhan" as const, phienBanChinhSachId: pbBaoMat },
+          ...(d.dongY.khuyenMai ? [{ ...chung, loai: "khuyen_mai" as const, phienBanChinhSachId: pbBaoMat }] : []),
+        ]);
+
+        await tx.insert(nhatKyDon).values({
+          donId: don.id,
+          thoiDiem: bayGio,
+          nguoiLam: "khach",
+          loai: "tao_don",
+          den: "cho_xac_nhan/chua_thanh_toan",
+        });
+        return don.id;
+      });
+      return { ok: true, donId, maDon, token };
+    } catch (e) {
+      if (e instanceof HetHangKhiGhi) {
+        return {
+          ok: false,
+          loi: "can_xem_lai",
+          thongBao: ["Một số sản phẩm vừa hết hàng trong lúc bạn đặt. Vui lòng xem lại giỏ."],
+          xemLai: null,
+        };
+      }
+      if (String(e).includes("UNIQUE") && String(e).includes("ma_yeu_cau")) {
+        const trung = await daDat(); // hai yêu cầu trùng chạy song song: yêu cầu sau nhận đơn của yêu cầu trước
+        if (trung) return { ok: true, ...trung };
+      }
+      if (String(e).includes("UNIQUE") && String(e).includes("ma_don")) continue;
+      throw e;
+    }
+  }
+  throw new Error("Không tạo được Mã đơn duy nhất sau 3 lần thử");
+}

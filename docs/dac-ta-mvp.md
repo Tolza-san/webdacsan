@@ -626,7 +626,8 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
 4. Soạn nội dung thật cho 8 trang chính sách, xuất bản phiên bản.
 5. Bật các mục từng chuyển sang P2 vì cản trở test:
    - giới hạn tần suất OTP;
-   - chống đơn ảo theo SĐT/IP;
+   - chống đơn ảo theo SĐT/IP (kể cả giới hạn số đơn Chờ xác nhận mỗi SĐT, để không ai giữ hết tồn kho bằng đơn COD giả);
+   - giới hạn tần suất tra cứu đơn (theo IP và SĐT) và số email gửi tới một địa chỉ mỗi giờ;
    - Nhận đơn mặc định tắt và chặn bật khi thiếu thông tin pháp lý;
    - 2FA cho admin.
 6. Tài khoản ngân hàng thật + tài khoản SePay thật (cân nhắc gói trả phí nếu vượt 50 giao dịch/tháng); thử quét QR bằng nhiều app.

@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { NutGioHeader } from "./so-gio";
 
 /**
  * Máy tính (C): header dính nền xanh than; trái Hộp quà (đồng) · Mua lẻ · Địa danh,
  * giữa tên cửa hàng, phải Tra cứu đơn · Đăng nhập · Giỏ.
  * Điện thoại (M2): header mảnh nền kem, tên cửa hàng + tìm kiếm.
- * Số lượng trong giỏ có từ bước 4.
  */
 export function Header({ tenCuaHang, linkMuaLe }: { tenCuaHang: string; linkMuaLe: string }) {
   return (
@@ -32,9 +32,7 @@ export function Header({ tenCuaHang, linkMuaLe }: { tenCuaHang: string; linkMuaL
             <Link href="/tai-khoan" className="hover:underline">
               Đăng nhập
             </Link>
-            <Link href="/gio-hang" className="hover:underline">
-              Giỏ
-            </Link>
+            <NutGioHeader />
           </div>
         </div>
       </header>

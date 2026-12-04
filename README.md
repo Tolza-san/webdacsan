@@ -42,3 +42,13 @@ Các lệnh `db:*` in ra DB đích trước khi chạy, và từ chối nếu `A
 `src/db/seed/du-lieu-mau.ts` cố ý có sẵn các trường hợp biên (danh sách ở đầu tệp): đặc sản Ẩn (`/dac-san/mac-khen-tay-bac`), quy cách hết hàng, đặc sản hết hàng toàn bộ (`/dac-san/mam-tom-chua-hue`), hàng "Chỉ còn N", giá gốc gạch ngang, hộp quà Ẩn (`/hop-qua/hop-qua-da-lat`), hộp quà chỉ còn 2.
 
 Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ `pnpm db:studio`): ở `pnpm dev`, bấm Ctrl+Shift+R (tải lại cứng, bỏ qua cache server); với `pnpm build && pnpm start` thì phải build lại. Từ bước 5, admin sửa sẽ tự làm mới cache.
+
+## Thử luồng đặt đơn COD (bước 4)
+
+1. `pnpm db:reset` rồi `pnpm dev`.
+2. Thêm hàng vào giỏ (máy tính: ngăn kéo tự mở; điện thoại: tab Giỏ) → Thanh toán → điền người nhận, chọn tỉnh (phí ship tính ngay), Phường/Xã, tick 2 ô đồng ý → Đặt hàng.
+3. Bạn được chuyển tới `/don-hang/<token>`; "In / Lưu PDF" mở bản hợp đồng.
+4. Email xác nhận và tin Telegram không gửi thật mà nằm ở **`/dev/hop-thu`** (và in ra console). Đặt `DEV_SEND_REAL=1` + `RESEND_API_KEY`/`EMAIL_FROM` (+ biến Telegram) để gửi thật.
+5. `/tra-cuu-don`: nhập Mã đơn + SĐT để mở lại trang đơn.
+6. Thử "giá đổi giữa chừng": ở bước Xem lại, sửa `gia_ban` của món trong giỏ bằng `pnpm db:studio`, rồi bấm Đặt hàng → đơn không được tạo, form báo cụ thể giá cũ/mới.
+7. Thử tắt Nhận đơn (`nhan_don` = 0 trong `pnpm db:studio`, rồi Ctrl+Shift+R): nút mua thành "Sắp mở bán", `/thanh-toan` bị chặn.

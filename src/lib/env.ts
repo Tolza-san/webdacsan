@@ -20,6 +20,16 @@ const envSchema = z
     APP_ENV: z.enum(APP_ENVS, { error: "APP_ENV phải là local, preview hoặc production" }),
     DATABASE_URL: z.string({ error: "Thiếu DATABASE_URL" }).min(1, "Thiếu DATABASE_URL"),
     DATABASE_AUTH_TOKEN: optionalString,
+    /** URL gốc của web, dùng cho link tuyệt đối trong email. Mặc định là máy local. */
+    APP_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().default("http://localhost:3000")),
+    // Email (Resend). Chỉ bắt buộc ở production; thiếu thì email chỉ lưu vào hộp thư dev.
+    RESEND_API_KEY: optionalString,
+    EMAIL_FROM: optionalString,
+    // Telegram (tùy chọn ở mọi môi trường).
+    TELEGRAM_BOT_TOKEN: optionalString,
+    TELEGRAM_CHAT_ID: optionalString,
+    /** "1": ngoài production vẫn gửi thật (tới địa chỉ/nhóm test). */
+    DEV_SEND_REAL: optionalString,
   })
   .superRefine((env, ctx) => {
     const isFile = env.DATABASE_URL.startsWith("file:");
@@ -36,6 +46,11 @@ const envSchema = z
         path: ["DATABASE_URL"],
         message: "Môi trường production không được dùng file SQLite",
       });
+    }
+    if (env.APP_ENV === "production") {
+      for (const key of ["RESEND_API_KEY", "EMAIL_FROM"] as const) {
+        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} là bắt buộc ở production` });
+      }
     }
   });
 
@@ -58,6 +73,11 @@ let cached: Env | undefined;
 export function getEnv(): Env {
   cached ??= parseEnv(process.env);
   return cached;
+}
+
+/** Có gửi thông báo thật không: production luôn gửi; nơi khác chỉ khi DEV_SEND_REAL=1. */
+export function guiThat(env: Pick<Env, "APP_ENV" | "DEV_SEND_REAL">): boolean {
+  return env.APP_ENV === "production" || env.DEV_SEND_REAL === "1";
 }
 
 /** Công cụ dev (`/dev/*`, giả lập, seed) chỉ bật ngoài production (mục 15.1). */
