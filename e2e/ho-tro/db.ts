@@ -109,3 +109,25 @@ export function datGiaBan(gia: number, dacSan = SLUG_DAC_SAN, quyCach = SLUG_QUY
     });
   });
 }
+
+/** Thư mới nhất trong hộp thư dev (log_thong_bao) gửi tới một email, theo sự kiện. */
+export function thuMoiNhat(nguoiNhan: string, suKien: string): Promise<{ tieuDe: string; noiDungText: string } | null> {
+  return voiDb(async (db) => {
+    const r = (
+      await db.execute({
+        sql: "SELECT tieu_de AS t, noi_dung_text AS n FROM log_thong_bao WHERE nguoi_nhan = ? AND su_kien = ? ORDER BY id DESC LIMIT 1",
+        args: [nguoiNhan, suKien],
+      })
+    ).rows[0];
+    return r ? { tieuDe: String(r.t), noiDungText: String(r.n ?? "") } : null;
+  });
+}
+
+/** Số Bản ghi đồng ý gắn với tài khoản có email này. */
+export function demDongYTaiKhoan(email: string): Promise<number> {
+  return voiDb(async (db) =>
+    Number(
+      (await db.execute({ sql: `SELECT COUNT(*) AS n FROM ban_ghi_dong_y b JOIN "user" u ON u.id = b.user_id WHERE u.email = ?`, args: [email] })).rows[0].n,
+    ),
+  );
+}

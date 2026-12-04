@@ -80,3 +80,11 @@ Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ 
 - Thử "mất miễn phí ship": giỏ khoảng 520.000đ + mã `GIAM30K` → tiền hàng sau giảm dưới 500.000đ.
 - Lượt dùng tăng khi đặt (trong cùng transaction, không vượt tổng lượt), hoàn lại khi đơn bị huỷ.
 - Admin: `/admin/ma-giam-gia` (tạo, sửa, Bật/Tắt, xem lượt đã dùng; mã đã dùng thì không xoá được).
+
+## Tài khoản khách (bước 8)
+
+- `/tai-khoan` → chưa đăng nhập thì sang `/tai-khoan/dang-nhap` (OTP qua email; ở local mã là `000000`, mã cũng nằm trong `/dev/hop-thu`). Đăng nhập cũng là đăng ký.
+- Lần đầu đăng nhập: trang đồng ý (điều khoản + bảo mật bắt buộc, khuyến mãi tùy chọn) → ghi Bản ghi đồng ý.
+- Đơn hàng: mọi đơn có cùng email, kể cả đơn đặt trước khi có tài khoản. Sổ địa chỉ (một mặc định), Hồ sơ (họ tên, SĐT), Xoá tài khoản (xác nhận bằng mã; đơn cũ giữ lại, tách khỏi tài khoản).
+- Thanh toán khi đã đăng nhập: email khoá theo tài khoản, tên/SĐT tự điền, chọn địa chỉ từ sổ hoặc nhập mới kèm "Lưu vào sổ địa chỉ".
+- Google: đặt `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (redirect URI `<APP_URL>/api/auth/callback/google`); thiếu thì chỉ có OTP.

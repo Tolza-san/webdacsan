@@ -6,13 +6,13 @@ import { emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { account, cauHinhCuaHang, logThongBao, session, user, verification } from "@/db/schema";
-import { getEnv, guiThat } from "@/lib/env";
+import { getEnv, googleBat, guiThat } from "@/lib/env";
 import { emailOtp } from "@/lib/thong-bao/email/otp";
 import { guiEmailResend } from "@/lib/thong-bao/kenh";
 
 /**
  * Đăng nhập (mục 8): OTP qua email, phiên nhớ 30 ngày, vai trò khach | admin.
- * Google (tùy chọn) thêm ở bước 8.
+ * Google chỉ bật khi có GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET.
  */
 
 const KHOA_DEV = "khoa-dev-chi-dung-o-may-local-khong-dung-o-production";
@@ -71,8 +71,14 @@ function taoAuth() {
     user: {
       additionalFields: {
         vaiTro: { type: "string", defaultValue: "khach", input: false },
+        hoTen: { type: "string", required: false, input: false },
+        sdt: { type: "string", required: false, input: false },
+        nhanKhuyenMai: { type: "boolean", defaultValue: false, input: false },
       },
     },
+    ...(googleBat(env)
+      ? { socialProviders: { google: { clientId: env.GOOGLE_CLIENT_ID!, clientSecret: env.GOOGLE_CLIENT_SECRET! } } }
+      : {}),
     plugins: [
       emailOTP({
         otpLength: 6,

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { datDonHang, layXa } from "@/app/(cua-hang)/hanh-dong";
+import { datDonHang, layThongTinThanhToan, layXa } from "@/app/(cua-hang)/hanh-dong";
 import { diaChiSchema, nguoiNhanSchema } from "@/lib/dat-don/dau-vao";
 import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/gio";
 import { THONG_BAO_LOI_MA } from "@/lib/tien/ma-giam-gia";
@@ -50,6 +50,33 @@ export function FormThanhToan({
   const [phuongThuc, setPhuongThuc] = useState<"cod" | "vietqr">("cod");
   const [maApDung, setMaApDung] = useState<string | null>(null);
   const [lanTinh, setLanTinh] = useState(0);
+  // Đã đăng nhập: tự điền (mục 8). Lấy bằng server action để trang vẫn prerender được.
+  const [taiKhoan, setTaiKhoan] = useState<Awaited<ReturnType<typeof layThongTinThanhToan>>>(null);
+  const [diaChiChon, setDiaChiChon] = useState<number | "moi">("moi");
+  const [luuVaoSo, setLuuVaoSo] = useState(true);
+  const [tenXaBanDau, setTenXaBanDau] = useState("");
+
+  useEffect(() => {
+    let con = true;
+    layThongTinThanhToan().then((tk) => {
+      if (!con || !tk) return;
+      setTaiKhoan(tk);
+      setNguoiNhan((n) => ({ hoTen: n.hoTen || tk.hoTen, sdt: n.sdt || tk.sdt, email: tk.email }));
+      const macDinh = tk.soDiaChi.find((x) => x.macDinh) ?? tk.soDiaChi[0];
+      if (macDinh) chonTuSo(macDinh);
+    });
+    return () => {
+      con = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy một lần khi mở trang
+  }, []);
+
+  function chonTuSo(dc: NonNullable<typeof taiKhoan>["soDiaChi"][number]) {
+    setDiaChiChon(dc.id);
+    setTenXaBanDau(dc.xaTen);
+    setDiaChi((d) => ({ ...d, tinhMa: dc.tinhMa, xaMa: dc.xaMa, diaChiChiTiet: dc.diaChiChiTiet }));
+    setNguoiNhan((n) => ({ ...n, hoTen: dc.nguoiNhan, sdt: dc.sdt }));
+  }
   const [loi, setLoi] = useState<Record<string, string>>({});
   const [thongBao, setThongBao] = useState<string[]>([]);
   const [dongCua, setDongCua] = useState<string | null>(null);
@@ -85,6 +112,7 @@ export function FormThanhToan({
         diaChi: { ...diaChi, ghiChu: diaChi.ghiChu || undefined },
         phuongThuc,
         maGiamGia: maApDung ?? undefined,
+        luuVaoSo: taiKhoan !== null && diaChiChon === "moi" && luuVaoSo,
         dongY: dongY as { dieuKhoan: true; duLieu: true; khuyenMai: boolean },
         daThay: {
           tongTien: tien.tongTien,
@@ -198,9 +226,29 @@ export function FormThanhToan({
               {(id, mo) => <input id={id} aria-describedby={mo} type="tel" inputMode="tel" autoComplete="tel" value={nguoiNhan.sdt} onChange={(e) => setNguoiNhan({ ...nguoiNhan, sdt: e.target.value })} className="o-nhap" />}
             </O>
             <O nhan="Email (nhận xác nhận đơn)" loi={loi.email}>
-              {(id, mo) => <input id={id} aria-describedby={mo} type="email" autoComplete="email" value={nguoiNhan.email} onChange={(e) => setNguoiNhan({ ...nguoiNhan, email: e.target.value })} className="o-nhap" />}
+              {(id, mo) => (
+                <input
+                  id={id}
+                  aria-describedby={mo}
+                  type="email"
+                  autoComplete="email"
+                  readOnly={taiKhoan !== null}
+                  value={nguoiNhan.email}
+                  onChange={(e) => setNguoiNhan({ ...nguoiNhan, email: e.target.value })}
+                  className="o-nhap read-only:bg-stone-100"
+                />
+              )}
             </O>
-            <p className="text-xs text-stone-600">Không cần tài khoản.</p>
+            {taiKhoan ? (
+              <p className="text-xs text-stone-600">Email của đơn là email tài khoản của bạn.</p>
+            ) : (
+              <p className="text-xs text-stone-600">
+                Không cần tài khoản. Đã có tài khoản?{" "}
+                <Link href="/tai-khoan/dang-nhap?tiep=/thanh-toan" className="underline">
+                  Đăng nhập để tự điền
+                </Link>
+              </p>
+            )}
             {nutTiep(1)}
           </>,
         )}
@@ -208,6 +256,36 @@ export function FormThanhToan({
         {muc(
           2,
           <>
+            {taiKhoan && taiKhoan.soDiaChi.length > 0 && (
+              <fieldset className="space-y-2">
+                <legend className="mb-1 text-sm">Chọn từ sổ địa chỉ</legend>
+                {taiKhoan.soDiaChi.map((dc) => (
+                  <label key={dc.id} className={cn("flex items-start gap-3 border p-3 text-sm", diaChiChon === dc.id ? "border-navy" : "border-stone-300")}>
+                    <input type="radio" name="so-dia-chi" checked={diaChiChon === dc.id} onChange={() => chonTuSo(dc)} className="mt-1" />
+                    <span>
+                      {dc.nguoiNhan} · {dc.sdt}
+                      <span className="block text-stone-600">
+                        {dc.diaChiChiTiet}, {dc.xaTen}, {dc.tinhTen}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+                <label className={cn("flex items-center gap-3 border p-3 text-sm", diaChiChon === "moi" ? "border-navy" : "border-stone-300")}>
+                  <input
+                    type="radio"
+                    name="so-dia-chi"
+                    checked={diaChiChon === "moi"}
+                    onChange={() => {
+                      setDiaChiChon("moi");
+                      setTenXaBanDau("");
+                      setDiaChi((d) => ({ ...d, tinhMa: "", xaMa: "", diaChiChiTiet: "" }));
+                    }}
+                  />
+                  Địa chỉ khác
+                </label>
+              </fieldset>
+            )}
+            <div className={cn("space-y-4", taiKhoan && diaChiChon !== "moi" && "hidden")}>
             <O nhan="Tỉnh/Thành" loi={loi.tinhMa}>
               {(id, mo) => (
                 <select
@@ -226,10 +304,17 @@ export function FormThanhToan({
                 </select>
               )}
             </O>
-            <OXa key={diaChi.tinhMa} tinhMa={diaChi.tinhMa} xaMa={diaChi.xaMa} loi={loi.xaMa} onChon={(xaMa) => setDiaChi((d) => ({ ...d, xaMa }))} />
+            <OXa key={`${diaChi.tinhMa}|${tenXaBanDau}`} tenBanDau={tenXaBanDau} tinhMa={diaChi.tinhMa} xaMa={diaChi.xaMa} loi={loi.xaMa} onChon={(xaMa) => setDiaChi((d) => ({ ...d, xaMa }))} />
             <O nhan="Số nhà, tên đường" loi={loi.diaChiChiTiet}>
               {(id, mo) => <input id={id} aria-describedby={mo} autoComplete="street-address" value={diaChi.diaChiChiTiet} onChange={(e) => setDiaChi({ ...diaChi, diaChiChiTiet: e.target.value })} className="o-nhap" />}
             </O>
+            {taiKhoan && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={luuVaoSo} onChange={(e) => setLuuVaoSo(e.target.checked)} />
+                Lưu vào sổ địa chỉ
+              </label>
+            )}
+            </div>
             <O nhan="Ghi chú (không bắt buộc)">
               {(id) => <textarea id={id} rows={2} value={diaChi.ghiChu} onChange={(e) => setDiaChi({ ...diaChi, ghiChu: e.target.value })} className="o-nhap" />}
             </O>
@@ -481,9 +566,21 @@ function OTick({ checked, onChange, loi, children }: { checked: boolean; onChang
 }
 
 /** Phường/Xã: chỉ mở sau khi chọn tỉnh; tìm kiếm bằng datalist gốc (dùng được bàn phím, trình đọc màn hình). */
-function OXa({ tinhMa, xaMa, loi, onChon }: { tinhMa: string; xaMa: string; loi?: string; onChon: (ma: string) => void }) {
+function OXa({
+  tinhMa,
+  xaMa,
+  loi,
+  onChon,
+  tenBanDau = "",
+}: {
+  tinhMa: string;
+  xaMa: string;
+  loi?: string;
+  onChon: (ma: string) => void;
+  tenBanDau?: string;
+}) {
   const [ds, setDs] = useState<{ ma: string; ten: string }[]>([]);
-  const [chu, setChu] = useState("");
+  const [chu, setChu] = useState(tenBanDau);
   const idDs = useId();
 
   // Đổi tỉnh thì ô này được dựng lại (key), nên chỉ cần tải danh sách.

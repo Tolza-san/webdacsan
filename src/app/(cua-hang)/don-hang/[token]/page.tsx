@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
 import { KhoiVietQr } from "@/components/cua-hang/khoi-vietqr";
 import { NutHuyDon } from "@/components/cua-hang/nut-huy-don";
-import { after } from "next/server";
+import { after, connection } from "next/server";
 import { getDb } from "@/db";
 import { quetDonQuaHan } from "@/lib/don-hang/thao-tac";
 import { getEnv } from "@/lib/env";
@@ -31,6 +31,8 @@ export default function TrangDon({ params }: PageProps<"/don-hang/[token]">) {
 async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params">) {
   const { token } = await params;
   // Quét trước khi dùng (mục 5.4): đơn VietQR quá hạn được huỷ trước khi hiển thị.
+  // connection(): đoạn này dùng thời gian hiện tại nên chỉ chạy lúc có request, không prerender.
+  await connection();
   const db = getDb();
   const daHuy = await quetDonQuaHan(db, new Date());
   if (daHuy.length > 0) after(async () => { for (const id of daHuy) await notify("huy_qua_han", id, { db, env: getEnv() }); });

@@ -402,7 +402,7 @@ export const logThongBao = sqliteTable(
 
 // ---------------------------------------------------------------------------
 // Người dùng (Better Auth, mục 3.3 và 8). Tên bảng/trường theo Better Auth 1.7;
-// thêm `vaiTro`. Các trường của Tài khoản khách (hoTen, sdt, nhanKhuyenMai) thêm ở bước 8.
+// thêm `vaiTro` và các trường của Tài khoản khách.
 // ---------------------------------------------------------------------------
 
 export type VaiTro = "khach" | "admin";
@@ -414,6 +414,10 @@ export const user = sqliteTable("user", {
   emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
   vaiTro: text("vai_tro").$type<VaiTro>().notNull().default("khach"),
+  // Tài khoản khách (mục 3.3, 8)
+  hoTen: text("ho_ten"),
+  sdt: text("sdt"),
+  nhanKhuyenMai: integer("nhan_khuyen_mai", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
 });
@@ -518,3 +522,25 @@ export const maGiamGia = sqliteTable("ma_giam_gia", {
   taoLuc: taoLuc(),
   capNhatLuc: capNhatLuc(),
 });
+
+/** Sổ địa chỉ của Tài khoản khách (mục 3.3): nhiều địa chỉ, đúng một mặc định. */
+export const soDiaChi = sqliteTable(
+  "so_dia_chi",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    nguoiNhan: text("nguoi_nhan").notNull(),
+    sdt: text("sdt").notNull(),
+    tinhMa: text("tinh_ma").notNull(),
+    tinhTen: text("tinh_ten").notNull(),
+    xaMa: text("xa_ma").notNull(),
+    xaTen: text("xa_ten").notNull(),
+    diaChiChiTiet: text("dia_chi_chi_tiet").notNull(),
+    macDinh: integer("mac_dinh", { mode: "boolean" }).notNull().default(false),
+    taoLuc: taoLuc(),
+    capNhatLuc: capNhatLuc(),
+  },
+  (t) => [index("so_dia_chi_user_idx").on(t.userId)],
+);

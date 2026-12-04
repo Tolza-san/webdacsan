@@ -50,6 +50,13 @@
       "when": 1796398917397,
       "tag": "0006_ma_giam_gia",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796400111898,
+      "tag": "0007_tai_khoan_khach",
+      "breakpoints": true
     }
   ]
 }

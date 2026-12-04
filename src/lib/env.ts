@@ -32,6 +32,9 @@ const envSchema = z
     DEV_SEND_REAL: optionalString,
     /** Khoá ký phiên đăng nhập. Bắt buộc ở production (≥ 32 ký tự); local dùng khoá dev cố định. */
     BETTER_AUTH_SECRET: optionalString,
+    /** Đăng nhập Google (tùy chọn): thiếu một trong hai thì chỉ có OTP (mục 8). */
+    GOOGLE_CLIENT_ID: optionalString,
+    GOOGLE_CLIENT_SECRET: optionalString,
     /** Vercel Blob (ảnh admin tải lên). Tùy chọn: thiếu thì ảnh lưu vào public/uploads (chỉ hợp với local). */
     BLOB_READ_WRITE_TOKEN: optionalString,
     /** Khoá xác thực webhook SePay (header `Authorization: Apikey <khoá>`). */
@@ -90,6 +93,11 @@ export function getEnv(): Env {
 /** Có gửi thông báo thật không: production luôn gửi; nơi khác chỉ khi DEV_SEND_REAL=1. */
 export function guiThat(env: Pick<Env, "APP_ENV" | "DEV_SEND_REAL">): boolean {
   return env.APP_ENV === "production" || env.DEV_SEND_REAL === "1";
+}
+
+/** Có bật đăng nhập Google không. */
+export function googleBat(env: Pick<Env, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET">): boolean {
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 }
 
 /** Công cụ dev (`/dev/*`, giả lập, seed) chỉ bật ngoài production (mục 15.1). */
