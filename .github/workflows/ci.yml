@@ -1,5 +1,5 @@
 # CI (mục 15.3 của đặc tả): lint, kiểm tra kiểu, Vitest, build.
-# Playwright sẽ được thêm từ bước 5.
+# Playwright (luồng 1, 5, 6) chạy sau build.
 name: CI
 
 on:
@@ -32,3 +32,16 @@ jobs:
       # Build prerender các trang từ DB, nên cần DB có dữ liệu mẫu.
       - run: pnpm db:migrate && pnpm db:seed
       - run: pnpm build
+
+      # E2E (mục 15.3): Playwright tự reset DB e2e.db, build rồi chạy server production ở cổng 3100
+      # (xem webServer trong playwright.config.ts; ở CI không dùng lại server có sẵn).
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

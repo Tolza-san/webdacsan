@@ -6,6 +6,7 @@ import { chenChinhSachV1, chenDanhMucHang } from "@/db/seed/chen";
 import { applyMigrations } from "@/db/tasks";
 import { DU_LIEU_TEST } from "@/lib/danh-muc-hang/fixture.test-data";
 import { datDon } from "@/lib/dat-don/dat-don";
+import { thucHienThaoTac } from "@/lib/don-hang/thao-tac";
 import { notify } from "./notify";
 
 const bayGio = new Date("2026-12-04T05:00:00Z");
@@ -69,6 +70,42 @@ describe("notify don_moi", () => {
   it("lỗi bất kỳ không ném ra ngoài", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(notify("don_moi", 9999, { db, env })).resolves.toBeUndefined();
+    vi.restoreAllMocks();
+  });
+});
+
+describe("notify sau thao tác", () => {
+  it("khách tự huỷ: email Đã huỷ + Telegram báo admin", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await thucHienThaoTac(db, donId, { loai: "khach_huy" }, { nguoi: "khach" }, bayGio);
+    await notify("khach_huy", donId, { db, env });
+    const log = await db.select().from(logThongBao).where(eq(logThongBao.suKien, "khach_huy"));
+    expect(log.find((l) => l.kenh === "email")?.tieuDe).toBe(`[${maDon}] Đơn hàng đã bị huỷ`);
+    expect(log.find((l) => l.kenh === "telegram")?.noiDung).toContain(`Khách tự huỷ <b>${maDon}</b>`);
+    vi.restoreAllMocks();
+  });
+
+  it("đang giao: chỉ email, có hãng, Mã vận đơn và link tra cứu", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const admin = { nguoi: "admin" as const, adminId: "a" };
+    await thucHienThaoTac(db, donId, { loai: "xac_nhan" }, admin, bayGio);
+    await thucHienThaoTac(db, donId, { loai: "giao_hang", hangVanChuyen: "GHN", maVanDon: "GA99" }, admin, bayGio);
+    await notify("dang_giao", donId, { db, env });
+    const log = await db.select().from(logThongBao).where(eq(logThongBao.suKien, "dang_giao"));
+    expect(log).toHaveLength(1);
+    expect(log[0].tieuDe).toBe(`[${maDon}] Đơn hàng đang trên đường tới bạn`);
+    expect(log[0].noiDung).toContain("GA99");
+    expect(log[0].noiDung).toContain("donhang.ghn.vn");
+    vi.restoreAllMocks();
+  });
+
+  it("admin huỷ: email kèm lý do, không báo Telegram", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await thucHienThaoTac(db, donId, { loai: "admin_huy", lyDo: "Khách không nghe máy", congLaiTonKho: true }, { nguoi: "admin", adminId: "a" }, bayGio);
+    await notify("da_huy", donId, { db, env });
+    const log = await db.select().from(logThongBao).where(eq(logThongBao.suKien, "da_huy"));
+    expect(log.map((l) => l.kenh)).toEqual(["email"]);
+    expect(log[0].noiDung).toContain("Khách không nghe máy");
     vi.restoreAllMocks();
   });
 });

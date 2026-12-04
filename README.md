@@ -28,6 +28,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm db:seed` | thêm dữ liệu mẫu: cấu hình, 20 đặc sản, 4 hộp quà, chính sách v1 (không chạy ở production) |
 | `pnpm db:reset` | xoá sạch → migrate → seed (không chạy ở production) |
 | `pnpm db:studio` | xem DB bằng Drizzle Studio |
+| `pnpm admin:tao <email>` | cấp quyền admin cho một email (chạy được cả ở production để tạo admin đầu tiên) |
 | `pnpm data:dia-gioi` | tải lại danh mục 34 tỉnh / phường-xã từ NSO vào `src/data/dia-gioi.json` (commit tệp này) |
 | `pnpm data:anh-mau` | sinh lại ảnh giữ chỗ SVG trong `public/anh-mau/` từ dữ liệu mẫu (commit thư mục này) |
 
@@ -52,3 +53,10 @@ Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ 
 5. `/tra-cuu-don`: nhập Mã đơn + SĐT để mở lại trang đơn.
 6. Thử "giá đổi giữa chừng": ở bước Xem lại, sửa `gia_ban` của món trong giỏ bằng `pnpm db:studio`, rồi bấm Đặt hàng → đơn không được tạo, form báo cụ thể giá cũ/mới.
 7. Thử tắt Nhận đơn (`nhan_don` = 0 trong `pnpm db:studio`, rồi Ctrl+Shift+R): nút mua thành "Sắp mở bán", `/thanh-toan` bị chặn.
+
+## Trang quản trị (bước 5)
+
+- Đăng nhập: `/admin/dang-nhap`, email `admin@local.test` (có sẵn sau `pnpm db:reset`). Ở **local** mã OTP luôn là `000000`; mã cũng hiện trong `/dev/hop-thu`.
+- Ở **preview**, mã OTP không cố định và hộp thư dev cũng yêu cầu đăng nhập admin, nên lần đăng nhập đầu cần nhận OTP qua email thật: đặt `DEV_SEND_REAL=1` cùng `RESEND_API_KEY`/`EMAIL_FROM`.
+- Đơn hàng: `/admin/don-hang` (tab, tìm kiếm, lọc ngày) → chi tiết đơn: chỉ hiện các thao tác hợp lệ (Xác nhận → Giao cho hãng vận chuyển → Đã giao; Huỷ có lý do; Đã hoàn tiền), nhật ký, "Sao chép thông tin giao", sửa người nhận (cảnh báo khi đổi Vùng giao).
+- Khách tự huỷ: trên trang đơn, khi đơn còn Chờ xác nhận và chưa thanh toán. Tồn kho được cộng lại; email + Telegram nằm trong `/dev/hop-thu`.

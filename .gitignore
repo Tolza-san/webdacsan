@@ -46,3 +46,11 @@ next-env.d.ts
 
 # giữ file mẫu biến môi trường
 !.env.example
+
+# ảnh admin tải lên khi không có BLOB_READ_WRITE_TOKEN
+/public/uploads
+
+# Playwright (e2e)
+/test-results
+/playwright-report
+/e2e.db*

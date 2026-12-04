@@ -38,6 +38,7 @@ export function FormThanhToan({ danhSachTinh, nguongMienPhi }: { danhSachTinh: T
   const [dongY, setDongY] = useState({ dieuKhoan: false, duLieu: false, khuyenMai: false });
   const [loi, setLoi] = useState<Record<string, string>>({});
   const [thongBao, setThongBao] = useState<string[]>([]);
+  const [dongCua, setDongCua] = useState<string | null>(null);
   const [dangDat, batDauDat] = useTransition();
   // Một khoá cho cả lần thanh toán này: bấm hai lần hay gửi lại cũng chỉ tạo một đơn.
   // Tạo ở lần bấm đầu (không tạo lúc render vì trang được prerender).
@@ -85,7 +86,7 @@ export function FormThanhToan({ danhSachTinh, nguongMienPhi }: { danhSachTinh: T
         const truong = Object.keys(kq.truong)[0] ?? "";
         setBuoc(truong.startsWith("nguoiNhan") ? 1 : truong.startsWith("diaChi") ? 2 : 4);
       } else if (kq.loi === "tat_nhan_don") {
-        setThongBao([kq.thongBao]);
+        setDongCua(kq.thongBao);
       } else {
         // Có thay đổi so với lúc xem lại: ở lại bước Xem lại với số liệu mới.
         setThongBao(kq.thongBao);
@@ -246,6 +247,12 @@ export function FormThanhToan({ danhSachTinh, nguongMienPhi }: { danhSachTinh: T
         {muc(
           4,
           <>
+            {dongCua && (
+              <div role="alert" className="border border-amber-300 bg-amber-50 p-3 text-sm">
+                <p className="font-medium">{dongCua}</p>
+                <p className="mt-1">Cửa hàng tạm thời chưa nhận đơn. Giỏ hàng của bạn vẫn được giữ.</p>
+              </div>
+            )}
             {thongBao.length > 0 && (
               <div role="alert" className="border border-amber-300 bg-amber-50 p-3 text-sm">
                 <p className="font-medium">Đơn chưa được đặt vì có thay đổi:</p>

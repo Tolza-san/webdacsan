@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   banGhiDongY,
@@ -6,17 +6,19 @@ import {
   dongDon,
   donHang,
   logThongBao,
+  nhatKyDon,
   phienBanChinhSach,
   type KenhThongBao,
 } from "@/db/schema";
 import { TRANG_CHINH_SACH } from "@/lib/chinh-sach";
 import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
 import { guiThat, type Env } from "@/lib/env";
-import { emailXacNhanDon } from "./email";
+import { emailDaHuy, emailDangGiao, emailXacNhanDon } from "./email";
+import { linkTraCuu } from "@/lib/don-hang/may-trang-thai";
 import { escapeHtml, guiEmailResend, guiTelegram } from "./kenh";
 import type { DuLieuEmailDon } from "./kieu";
 
-export type SuKien = "don_moi";
+export type SuKien = "don_moi" | "dang_giao" | "da_huy" | "khach_huy";
 
 const TEN_VUNG_GIAO = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" } as const;
 
@@ -116,6 +118,66 @@ export async function notify(
     const duLieu = await duLieuEmailDon(db, donId, env.APP_URL);
     const that = guiThat(env);
     const thuGui: Thu[] = [];
+
+    const [don] = await db.select().from(donHang).where(eq(donHang.id, donId));
+    const thuEmail = (email: { tieuDe: string; html: string; text: string }): Thu => ({
+      kenh: "email",
+      nguoiNhan: duLieu.don.nguoiNhan.email,
+      tieuDe: email.tieuDe,
+      noiDung: email.html,
+      noiDungText: email.text,
+      coTheGui: that && Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
+      gui: () => guiEmailResend(env, { den: duLieu.don.nguoiNhan.email, ...email, traLoiVe: duLieu.cuaHang.phapLy.email || undefined }),
+    });
+    const thuTelegram = (html: string): Thu => ({
+      kenh: "telegram",
+      nguoiNhan: env.TELEGRAM_CHAT_ID ?? "(chưa cấu hình)",
+      tieuDe: null,
+      noiDung: html,
+      noiDungText: null,
+      coTheGui: that && Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
+      gui: () => guiTelegram(env, { html, nut: { chu: "Mở trong admin", url: `${env.APP_URL}/admin/don-hang/${duLieu.don.maDon}` } }),
+    });
+
+    if (suKien === "dang_giao") {
+      thuGui.push(
+        thuEmail(
+          await emailDangGiao({
+            cuaHang: duLieu.cuaHang,
+            maDon: duLieu.don.maDon,
+            linkDon: duLieu.don.linkDon,
+            hangVanChuyen: don.hangVanChuyen ?? "",
+            maVanDon: don.maVanDon ?? "",
+            linkTraCuu: don.hangVanChuyen && don.maVanDon ? linkTraCuu(don.hangVanChuyen, don.maVanDon) : null,
+          }),
+        ),
+      );
+    }
+
+    if (suKien === "da_huy" || suKien === "khach_huy") {
+      const [nk] = await db
+        .select({ lyDo: nhatKyDon.lyDo })
+        .from(nhatKyDon)
+        .where(and(eq(nhatKyDon.donId, donId), inArray(nhatKyDon.loai, ["admin_huy", "khach_huy", "huy_qua_han"])))
+        .orderBy(desc(nhatKyDon.id))
+        .limit(1);
+      thuGui.push(
+        thuEmail(
+          await emailDaHuy({
+            cuaHang: duLieu.cuaHang,
+            maDon: duLieu.don.maDon,
+            linkDon: duLieu.don.linkDon,
+            lyDo: suKien === "khach_huy" ? "Bạn đã tự huỷ đơn." : (nk?.lyDo ?? "Không rõ"),
+            daThanhToan: don.trangThaiThanhToan === "da_thanh_toan",
+            nutDatLai: null, // huỷ do quá hạn (VietQR): bước 6
+          }),
+        ),
+      );
+      // Telegram chỉ báo khi khách tự huỷ (mục 9.1).
+      if (suKien === "khach_huy") {
+        thuGui.push(thuTelegram(`↩️ Khách tự huỷ <b>${duLieu.don.maDon}</b> · ${dinhDangTien(duLieu.don.tongTien)}`));
+      }
+    }
 
     if (suKien === "don_moi") {
       const email = await emailXacNhanDon(duLieu);

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
+import { NutHuyDon } from "@/components/cua-hang/nut-huy-don";
+import { linkTraCuu, thaoTacHopLe } from "@/lib/don-hang/may-trang-thai";
 import { layDonTheoToken } from "@/lib/don-hang/doc-don";
 import { TEN_PHUONG_THUC, TEN_TRANG_THAI_DON, TEN_TRANG_THAI_THANH_TOAN } from "@/lib/don-hang/nhan";
 import { dinhDangCanNang, dinhDangNgay, dinhDangTien } from "@/lib/dinh-dang";
@@ -11,7 +13,7 @@ export const metadata: Metadata = { title: "Đơn hàng", robots: { index: false
 
 const TEN_VUNG = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" } as const;
 
-/** Trang đơn (mục 5.5). Huỷ đơn: bước 5; VietQR: bước 6; lưu vào tài khoản: bước 8. */
+/** Trang đơn (mục 5.5). VietQR: bước 6; lưu vào tài khoản: bước 8. */
 export default function TrangDon({ params }: PageProps<"/don-hang/[token]">) {
   return (
     <Suspense fallback={<div className="mx-auto min-h-[60vh] max-w-3xl" />}>
@@ -38,6 +40,20 @@ async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params"
       {don.phuongThuc === "cod" && don.trangThaiDon === "cho_xac_nhan" && (
         <p className="mt-6 border-l-4 border-gold bg-cream-deep p-4">
           Cảm ơn bạn đã đặt hàng. Chúng tôi sẽ gọi cho bạn để xác nhận đơn. Bạn thanh toán khi nhận hàng.
+        </p>
+      )}
+
+      {don.trangThaiDon === "dang_giao" && don.maVanDon && (
+        <p className="mt-6 border-l-4 border-gold bg-cream-deep p-4">
+          Đơn đang được giao bởi {don.hangVanChuyen}. Mã vận đơn:{" "}
+          {linkTraCuu(don.hangVanChuyen ?? "", don.maVanDon) ? (
+            <a href={linkTraCuu(don.hangVanChuyen ?? "", don.maVanDon)!} target="_blank" rel="noopener noreferrer" className="underline">
+              {don.maVanDon}
+            </a>
+          ) : (
+            don.maVanDon
+          )}
+          . Bạn được kiểm hàng khi nhận.
         </p>
       )}
 
@@ -115,6 +131,7 @@ async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params"
         <Link href="/" className="px-6 py-3 underline">
           Tiếp tục mua sắm
         </Link>
+        {thaoTacHopLe(don, "khach").includes("khach_huy") && <NutHuyDon token={token} />}
       </div>
       <p className="mt-6 text-xs text-stone-600">
         Hãy giữ lại đường dẫn trang này hoặc email xác nhận để theo dõi đơn. Bạn cũng có thể tra cứu bằng Mã đơn và số

@@ -30,6 +30,10 @@ const envSchema = z
     TELEGRAM_CHAT_ID: optionalString,
     /** "1": ngoài production vẫn gửi thật (tới địa chỉ/nhóm test). */
     DEV_SEND_REAL: optionalString,
+    /** Khoá ký phiên đăng nhập. Bắt buộc ở production (≥ 32 ký tự); local dùng khoá dev cố định. */
+    BETTER_AUTH_SECRET: optionalString,
+    /** Vercel Blob (ảnh admin tải lên). Tùy chọn: thiếu thì ảnh lưu vào public/uploads (chỉ hợp với local). */
+    BLOB_READ_WRITE_TOKEN: optionalString,
   })
   .superRefine((env, ctx) => {
     const isFile = env.DATABASE_URL.startsWith("file:");
@@ -48,7 +52,11 @@ const envSchema = z
       });
     }
     if (env.APP_ENV === "production") {
-      for (const key of ["RESEND_API_KEY", "EMAIL_FROM"] as const) {
+      if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
+        ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_SECRET"], message: "BETTER_AUTH_SECRET (≥ 32 ký tự) là bắt buộc ở production" });
+      }
+      // Vercel không ghi được vào public/uploads, nên production phải có Blob để tải ảnh.
+      for (const key of ["RESEND_API_KEY", "EMAIL_FROM", "BLOB_READ_WRITE_TOKEN"] as const) {
         if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} là bắt buộc ở production` });
       }
     }

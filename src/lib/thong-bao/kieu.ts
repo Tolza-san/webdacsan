@@ -56,3 +56,25 @@ export type DuLieuEmailDon = {
 };
 
 export type EmailDaDung = { tieuDe: string; html: string; text: string };
+
+export type DuLieuEmailDangGiao = {
+  cuaHang: ThongTinCuaHang;
+  maDon: string;
+  /** Link tuyệt đối tới /don-hang/<token>. */
+  linkDon: string;
+  hangVanChuyen: string;
+  maVanDon: string;
+  /** Link tra cứu của hãng; null khi hãng "Khác" hoặc không có link. */
+  linkTraCuu: string | null;
+};
+
+export type DuLieuEmailDaHuy = {
+  cuaHang: ThongTinCuaHang;
+  maDon: string;
+  /** Link tuyệt đối tới /don-hang/<token>. */
+  linkDon: string;
+  lyDo: string;
+  daThanhToan: boolean;
+  /** Link "Đặt lại" (huỷ do quá hạn thanh toán); null thì không hiện nút. */
+  nutDatLai: string | null;
+};

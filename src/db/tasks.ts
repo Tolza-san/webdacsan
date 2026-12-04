@@ -2,7 +2,7 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import type { Db } from "./index";
-import { cauHinhCuaHang } from "./schema";
+import { cauHinhCuaHang, user } from "./schema";
 import { chenChinhSachV1, chenDanhMucHang } from "./seed/chen";
 import { CHINH_SACH_V1 } from "./seed/chinh-sach";
 import { DU_LIEU_MAU } from "./seed/du-lieu-mau";
@@ -52,6 +52,13 @@ export async function seed(db: Db): Promise<void> {
       phapLyEmail: "lienhe@example.com",
     })
     .onConflictDoNothing({ target: cauHinhCuaHang.id });
+
+  // Tài khoản admin mẫu: đăng nhập bằng OTP, ở local mã là 000000 (mục 15.2).
+  const bayGio = new Date();
+  await db
+    .insert(user)
+    .values({ id: "admin-mau", name: "Admin", email: "admin@local.test", emailVerified: true, vaiTro: "admin", createdAt: bayGio, updatedAt: bayGio })
+    .onConflictDoNothing();
 
   await chenDanhMucHang(db, DU_LIEU_MAU);
   await chenChinhSachV1(db, CHINH_SACH_V1, new Date("2026-12-01T00:00:00Z"));

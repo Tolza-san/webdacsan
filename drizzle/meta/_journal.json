@@ -29,6 +29,13 @@
       "when": 1796389937712,
       "tag": "0003_chong_dat_trung",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796392201533,
+      "tag": "0004_nguoi_dung",
+      "breakpoints": true
     }
   ]
 }

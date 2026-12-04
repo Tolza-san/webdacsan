@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Ảnh admin tải lên Vercel Blob (mục 13); khi không có token, ảnh nằm ở /uploads (cùng origin).
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+  },
   // Header bảo mật: không gửi URL (có token đơn) cho trang khác, không cho nhúng web vào iframe.
   async headers() {
     return [

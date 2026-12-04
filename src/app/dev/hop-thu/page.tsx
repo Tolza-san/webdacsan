@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { logThongBao } from "@/db/schema";
+import { yeuCauAdmin } from "@/lib/quyen";
 
 export const metadata: Metadata = { title: "Hộp thư dev", robots: { index: false } };
 
@@ -24,6 +25,7 @@ export default function HopThuDev() {
 
 async function DanhSach() {
   await connection(); // luôn đọc mới, không prerender
+  await yeuCauAdmin();
   const thu = await getDb().select().from(logThongBao).orderBy(desc(logThongBao.id)).limit(50);
   if (thu.length === 0) return <p className="mt-6">Chưa có thông báo nào. Hãy đặt thử một đơn.</p>;
   return (

@@ -60,9 +60,22 @@ describe("parseEnv", () => {
     const turso = { DATABASE_URL: "libsql://webdacsan-prod-x.turso.io", DATABASE_AUTH_TOKEN: "t" };
     expect(() => parseEnv({ APP_ENV: "production", ...turso })).toThrow(/RESEND_API_KEY/);
     expect(() =>
-      parseEnv({ APP_ENV: "production", ...turso, RESEND_API_KEY: "re_x", EMAIL_FROM: "Shop <a@b.c>" }),
+      parseEnv({
+        APP_ENV: "production",
+        ...turso,
+        RESEND_API_KEY: "re_x",
+        EMAIL_FROM: "Shop <a@b.c>",
+        BETTER_AUTH_SECRET: "x".repeat(32),
+        BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x",
+      }),
     ).not.toThrow();
     expect(() => parseEnv({ APP_ENV: "local", DATABASE_URL: "file:local.db" })).not.toThrow();
+  });
+});
+describe("BLOB_READ_WRITE_TOKEN", () => {
+  it("tùy chọn ở mọi môi trường; chuỗi rỗng coi như thiếu", () => {
+    expect(parseEnv({ APP_ENV: "local", DATABASE_URL: "file:local.db", BLOB_READ_WRITE_TOKEN: "" })).not.toHaveProperty("BLOB_READ_WRITE_TOKEN");
+    expect(parseEnv({ APP_ENV: "local", DATABASE_URL: "file:local.db", BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" }).BLOB_READ_WRITE_TOKEN).toBe("vercel_blob_rw_x");
   });
 });
 describe("guiThat", () => {

@@ -99,3 +99,6 @@ export async function emailXacNhanDon(d: DuLieuEmailDon): Promise<EmailDaDung> {
   const html = await render(createElement(EmailXacNhanDon, { duLieu: d }));
   return { tieuDe: tieuDeXacNhanDon(d), html, text: vanBanXacNhanDon(d) };
 }
+
+export { emailDangGiao } from "./dang-giao";
+export { emailDaHuy } from "./da-huy";

@@ -1,11 +1,24 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { devToolsEnabled, getEnv } from "@/lib/env";
+import { yeuCauAdmin } from "@/lib/quyen";
 
 /**
  * Công cụ dev (mục 15). Lớp chặn thứ hai sau src/proxy.ts: production thì 404.
- * [P1, bước 5] Yêu cầu đăng nhập admin khi đã có Better Auth.
+ * Mọi công cụ dev đều yêu cầu đăng nhập admin (mục 15.1).
  */
 export default function DevLayout({ children }: LayoutProps<"/dev">) {
   if (!devToolsEnabled(getEnv())) notFound();
-  return <div className="mx-auto w-full max-w-5xl p-6 font-sans">{children}</div>;
+  return (
+    <div className="mx-auto w-full max-w-5xl p-6 font-sans">
+      <Suspense fallback={<p>Đang kiểm tra đăng nhập…</p>}>
+        <CanAdmin>{children}</CanAdmin>
+      </Suspense>
+    </div>
+  );
+}
+
+async function CanAdmin({ children }: { children: React.ReactNode }) {
+  await yeuCauAdmin();
+  return children;
 }
