@@ -57,3 +57,21 @@ describe("seed dữ liệu mẫu", () => {
     expect(await db.select().from(phienBanChinhSach)).toHaveLength(7);
   });
 });
+
+describe("seed Mã giảm giá", () => {
+  it("tạo đúng 4 mã mẫu (mục 15.2), chạy lại không trùng", async () => {
+    const { maGiamGia } = await import("./schema");
+    const db = memoryDb();
+    await applyMigrations(db);
+    await seed(db);
+    await seed(db);
+    const ds = await db.select().from(maGiamGia).orderBy(maGiamGia.ma);
+    expect(ds.map((m) => m.ma)).toEqual(["FREESHIP", "GIAM30K", "HETHAN", "TET10"]);
+    const theoMa = Object.fromEntries(ds.map((m) => [m.ma, m]));
+    expect(theoMa.TET10).toMatchObject({ loai: "phan_tram", giaTri: 10, mucTran: 50_000, trangThai: "bat", daDung: 0 });
+    expect(theoMa.GIAM30K).toMatchObject({ loai: "so_tien", giaTri: 30_000, mucTran: null, donToiThieu: 300_000 });
+    expect(theoMa.FREESHIP).toMatchObject({ loai: "mien_ship", giaTri: 0, mucTran: null });
+    expect(theoMa.HETHAN).toMatchObject({ loai: "phan_tram", giaTri: 15, trangThai: "bat" });
+    expect(theoMa.HETHAN.ketThuc!.getTime()).toBeLessThan(Date.now());
+  });
+});

@@ -33,6 +33,8 @@ export const datDonSchema = z.object({
   nguoiNhan: nguoiNhanSchema,
   diaChi: diaChiSchema,
   phuongThuc: z.enum(["cod", "vietqr"]),
+  /** Mã giảm giá khách nhập (mỗi đơn tối đa 1 mã). */
+  maGiamGia: z.string().trim().max(30).optional(),
   dongY: z.object({
     dieuKhoan: z.literal(true, { error: "Bạn cần đồng ý Điều khoản giao dịch chung và Chính sách đổi trả." }),
     duLieu: z.literal(true, { error: "Bạn cần đồng ý cho xử lý dữ liệu cá nhân để giao đơn." }),

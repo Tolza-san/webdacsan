@@ -2,7 +2,7 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import type { Db } from "./index";
-import { cauHinhCuaHang, user } from "./schema";
+import { cauHinhCuaHang, maGiamGia, user } from "./schema";
 import { chenChinhSachV1, chenDanhMucHang } from "./seed/chen";
 import { CHINH_SACH_V1 } from "./seed/chinh-sach";
 import { DU_LIEU_MAU } from "./seed/du-lieu-mau";
@@ -30,7 +30,7 @@ export async function dropAllTables(db: Db): Promise<void> {
 /**
  * Dữ liệu mẫu. Chạy nhiều lần vẫn an toàn (không tạo trùng): Cấu hình cửa hàng,
  * danh mục hàng (bỏ qua nếu đã có Danh mục), Phiên bản chính sách v1 cho trang chưa có.
- * Bước 5 trở đi thêm tài khoản admin, đơn mẫu.
+ * Bước 5 trở đi thêm tài khoản admin, đơn mẫu; bước 7 thêm 4 Mã giảm giá mẫu (bỏ qua mã đã có).
  */
 export async function seed(db: Db): Promise<void> {
   await db
@@ -64,6 +64,17 @@ export async function seed(db: Db): Promise<void> {
     .insert(user)
     .values({ id: "admin-mau", name: "Admin", email: "admin@local.test", emailVerified: true, vaiTro: "admin", createdAt: bayGio, updatedAt: bayGio })
     .onConflictDoNothing();
+
+  // Mã giảm giá mẫu (mục 15.2). HETHAN đã hết hạn để thử thông báo lỗi.
+  await db
+    .insert(maGiamGia)
+    .values([
+      { ma: "TET10", loai: "phan_tram", giaTri: 10, mucTran: 50_000 },
+      { ma: "GIAM30K", loai: "so_tien", giaTri: 30_000, donToiThieu: 300_000 },
+      { ma: "FREESHIP", loai: "mien_ship", giaTri: 0 },
+      { ma: "HETHAN", loai: "phan_tram", giaTri: 15, ketThuc: new Date("2026-01-01T00:00:00+07:00") },
+    ])
+    .onConflictDoNothing({ target: maGiamGia.ma });
 
   await chenDanhMucHang(db, DU_LIEU_MAU);
   await chenChinhSachV1(db, CHINH_SACH_V1, new Date("2026-12-01T00:00:00Z"));

@@ -76,3 +76,15 @@ export async function khachDatDon(page: Page, phuongThuc: "cod" | "vietqr" = "co
   await dienThongTinToiXemLai(page, phuongThuc);
   return datHangCod(page);
 }
+
+/** Đặt giỏ thẳng vào localStorage (giỏ chỉ lưu slug + số lượng), nhanh hơn bấm từng nút. */
+export async function datGio(page: Page, dong: { dacSan: string; quyCach: string; soLuong: number }[]) {
+  await page.goto("/gio-hang");
+  await page.evaluate(
+    ([k, g]) => localStorage.setItem(k as string, JSON.stringify(g)),
+    [KHOA_GIO, dong.map((d) => ({ loai: "quy_cach", ...d }))] as const,
+  );
+}
+
+/** "123.000đ" → 123000 */
+export const soTu = (chu: string) => Number(chu.replace(/\D/g, ""));

@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { datDonHang, layXa } from "@/app/(cua-hang)/hanh-dong";
 import { diaChiSchema, nguoiNhanSchema } from "@/lib/dat-don/dau-vao";
 import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/gio";
+import { THONG_BAO_LOI_MA } from "@/lib/tien/ma-giam-gia";
 import type { XemLai } from "@/lib/dat-don/xem-lai";
 import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
 import { xoaGio } from "@/lib/gio/kho-gio";
@@ -28,7 +29,6 @@ const loiTheoTruong = (issues: { path: PropertyKey[]; message: string }[]) => {
 /**
  * Trang thanh toán (mục 11.2). Máy tính: 4 mục mở lần lượt + cột tóm tắt dính.
  * Điện thoại: 3 bước (Người nhận → Địa chỉ + thanh toán + tổng → Xem lại), nút "Tiếp" dính đáy.
- * Ô Mã giảm giá có từ bước 7.
  */
 export function FormThanhToan({
   danhSachTinh,
@@ -48,6 +48,8 @@ export function FormThanhToan({
   const [diaChi, setDiaChi] = useState({ tinhMa: "", xaMa: "", diaChiChiTiet: "", ghiChu: "" });
   const [dongY, setDongY] = useState({ dieuKhoan: false, duLieu: false, khuyenMai: false });
   const [phuongThuc, setPhuongThuc] = useState<"cod" | "vietqr">("cod");
+  const [maApDung, setMaApDung] = useState<string | null>(null);
+  const [lanTinh, setLanTinh] = useState(0);
   const [loi, setLoi] = useState<Record<string, string>>({});
   const [thongBao, setThongBao] = useState<string[]>([]);
   const [dongCua, setDongCua] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export function FormThanhToan({
   // Một khoá cho cả lần thanh toán này: bấm hai lần hay gửi lại cũng chỉ tạo một đơn.
   // Tạo ở lần bấm đầu (không tạo lúc render vì trang được prerender).
   const maYeuCau = useRef<string | null>(null);
-  const { gio, xemLai } = useXemGio(diaChi.tinhMa || null);
+  const { gio, xemLai } = useXemGio(diaChi.tinhMa || null, maApDung ?? undefined, nguoiNhan.sdt || undefined, lanTinh);
 
   const ktNguoiNhan = nguoiNhanSchema.safeParse(nguoiNhan);
   const ktDiaChi = diaChiSchema.safeParse(diaChi);
@@ -82,6 +84,7 @@ export function FormThanhToan({
         nguoiNhan,
         diaChi: { ...diaChi, ghiChu: diaChi.ghiChu || undefined },
         phuongThuc,
+        maGiamGia: maApDung ?? undefined,
         dongY: dongY as { dieuKhoan: true; duLieu: true; khuyenMai: boolean },
         daThay: {
           tongTien: tien.tongTien,
@@ -100,8 +103,9 @@ export function FormThanhToan({
       } else if (kq.loi === "tat_nhan_don") {
         setDongCua(kq.thongBao);
       } else {
-        // Có thay đổi so với lúc xem lại: ở lại bước Xem lại với số liệu mới.
+        // Có thay đổi so với lúc xem lại: ở lại bước Xem lại, tính lại tóm tắt với số liệu mới.
         setThongBao(kq.thongBao);
+        setLanTinh((n) => n + 1);
         router.refresh();
       }
     });
@@ -265,7 +269,7 @@ export function FormThanhToan({
               </div>
             </fieldset>
             <div className="md:hidden">
-              <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} />
+              <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} maApDung={maApDung} onDoiMa={setMaApDung} />
             </div>
             {nutTiep(3, "Xem lại đơn")}
           </>,
@@ -306,7 +310,7 @@ export function FormThanhToan({
               <dd>{phuongThuc === "cod" ? "COD" : "Chuyển khoản VietQR"}</dd>
             </dl>
             <div className="md:hidden">
-              <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} />
+              <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} maApDung={maApDung} onDoiMa={setMaApDung} />
             </div>
             <fieldset className="space-y-3 text-sm">
               <legend className="sr-only">Đồng ý</legend>
@@ -359,7 +363,7 @@ export function FormThanhToan({
             {dinhDangTien(d.donGia * d.soLuong)}
           </div>
         ))}
-        <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} />
+        <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} maApDung={maApDung} onDoiMa={setMaApDung} />
       </aside>
 
       {/* Điện thoại: nút "Tiếp" dính đáy, chỉ bấm được khi bước hợp lệ. */}
@@ -391,17 +395,40 @@ export function FormThanhToan({
   );
 }
 
-function TomTatTien({ xemLai, nguongMienPhi }: { xemLai: XemLai | null; nguongMienPhi: number | null }) {
+function TomTatTien({
+  xemLai,
+  nguongMienPhi,
+  maApDung,
+  onDoiMa,
+}: {
+  xemLai: XemLai | null;
+  nguongMienPhi: number | null;
+  maApDung: string | null;
+  onDoiMa: (ma: string | null) => void;
+}) {
   if (!xemLai) return <p className="text-sm text-stone-600">Đang tính…</p>;
   const tien = xemLai.tien?.ok ? xemLai.tien : null;
+  const loiMa = xemLai.tien && !xemLai.tien.ok && xemLai.tien.loi === "ma_giam_gia" ? THONG_BAO_LOI_MA[xemLai.tien.lyDo] : null;
   return (
     <div className="space-y-3 text-sm">
-      <ThanhMienPhiShip tienHang={xemLai.tienHang} nguong={nguongMienPhi} />
+      <OMaGiamGia maApDung={maApDung} loi={loiMa} onDoiMa={onDoiMa} />
+      {xemLai.matMienPhiShip && tien && (
+        <p role="status" className="border border-amber-300 bg-amber-50 p-2 text-xs">
+          Lưu ý: sau khi áp mã, tiền hàng dưới ngưỡng miễn phí ship nên đơn có phí ship {dinhDangTien(tien.phiShip)}.
+        </p>
+      )}
+      <ThanhMienPhiShip tienHang={tien ? tien.tienHang - tien.tienGiam : xemLai.tienHang} nguong={nguongMienPhi} />
       <dl className="space-y-1">
         <div className="flex justify-between">
           <dt>Tiền hàng</dt>
           <dd>{dinhDangTien(xemLai.tienHang)}</dd>
         </div>
+        {tien && tien.tienGiam > 0 && (
+          <div className="flex justify-between">
+            <dt>Giảm giá{maApDung ? ` (${maApDung.toUpperCase()})` : ""}</dt>
+            <dd>-{dinhDangTien(tien.tienGiam)}</dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt>
             Phí ship
@@ -496,5 +523,36 @@ function OXa({ tinhMa, xaMa, loi, onChon }: { tinhMa: string; xaMa: string; loi?
         </>
       )}
     </O>
+  );
+}
+
+/** Ô Mã giảm giá (mục 4.3, 11.2): mỗi đơn tối đa 1 mã; lỗi nêu lý do cụ thể. */
+function OMaGiamGia({ maApDung, loi, onDoiMa }: { maApDung: string | null; loi: string | null; onDoiMa: (ma: string | null) => void }) {
+  const [nhap, setNhap] = useState("");
+  const id = useId();
+  if (maApDung) {
+    return (
+      <div className={cn("flex items-center justify-between gap-2 border p-2", loi ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50")}>
+        <p role={loi ? "alert" : "status"} className="text-xs">
+          {loi ? loi : <>Đã áp dụng mã <strong>{maApDung.toUpperCase()}</strong></>}
+        </p>
+        <button type="button" onClick={() => onDoiMa(null)} className="shrink-0 text-xs underline">
+          Bỏ mã
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (nhap.trim()) onDoiMa(nhap.trim());
+      }}
+    >
+      <label htmlFor={id} className="sr-only">Mã giảm giá</label>
+      <input id={id} value={nhap} onChange={(e) => setNhap(e.target.value)} placeholder="Mã giảm giá" autoCapitalize="characters" className="o-nhap uppercase" />
+      <button type="submit" className="shrink-0 border border-navy px-3 text-sm">Áp dụng</button>
+    </form>
   );
 }

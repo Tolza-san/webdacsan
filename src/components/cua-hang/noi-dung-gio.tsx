@@ -24,7 +24,8 @@ export function ThanhMienPhiShip({ tienHang, nguong }: { tienHang: number; nguon
 }
 
 /** Định giá giỏ ở server mỗi khi giỏ (hoặc tỉnh nhận) đổi. */
-export function useXemGio(tinhMa: string | null = null) {
+/** `lanTinh`: tăng lên để buộc tính lại (vd. sau khi đặt đơn bị từ chối vì giá vừa đổi). */
+export function useXemGio(tinhMa: string | null = null, ma?: string, sdt?: string, lanTinh = 0) {
   const gio = useGio();
   const [xemLai, setXemLai] = useState<XemLai | null>(null);
   const [dangTai, batDau] = useTransition();
@@ -33,14 +34,14 @@ export function useXemGio(tinhMa: string | null = null) {
     if (gio.length === 0) return;
     let conHieuLuc = true;
     batDau(async () => {
-      const kq = await xemGio(gio, tinhMa);
+      const kq = await xemGio(gio, tinhMa, ma, sdt);
       if (conHieuLuc) setXemLai(kq);
     });
     return () => {
       conHieuLuc = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- khoa đại diện cho gio
-  }, [khoa, tinhMa]);
+  }, [khoa, tinhMa, ma, sdt, lanTinh]);
   return { gio, xemLai: gio.length === 0 ? null : xemLai, dangTai };
 }
 

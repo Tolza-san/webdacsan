@@ -77,3 +77,35 @@ export function giaoDichCuaDon(maDon: string): Promise<string[]> {
     return r.rows.map((x) => String(x.g));
   });
 }
+
+export function docDon(maDon: string): Promise<{ tienHang: number; tienGiam: number; phiShip: number; tongTien: number; maGiamGia: { ma: string } | null }> {
+  return voiDb(async (db) => {
+    const r = (await db.execute({ sql: "SELECT tien_hang, tien_giam, phi_ship, tong_tien, ma_giam_gia FROM don_hang WHERE ma_don = ?", args: [maDon] })).rows[0];
+    return {
+      tienHang: Number(r.tien_hang),
+      tienGiam: Number(r.tien_giam),
+      phiShip: Number(r.phi_ship),
+      tongTien: Number(r.tong_tien),
+      maGiamGia: r.ma_giam_gia ? JSON.parse(String(r.ma_giam_gia)) : null,
+    };
+  });
+}
+
+export function daDungMa(ma: string): Promise<number> {
+  return voiDb(async (db) => Number((await db.execute({ sql: "SELECT da_dung AS n FROM ma_giam_gia WHERE ma = ?", args: [ma] })).rows[0].n));
+}
+
+export function giaBan(dacSan = SLUG_DAC_SAN, quyCach = SLUG_QUY_CACH): Promise<number> {
+  return voiDb(async (db) =>
+    Number((await db.execute({ sql: "SELECT q.gia_ban AS n FROM quy_cach q JOIN dac_san d ON d.id = q.dac_san_id WHERE d.slug = ? AND q.slug = ?", args: [dacSan, quyCach] })).rows[0].n),
+  );
+}
+
+export function datGiaBan(gia: number, dacSan = SLUG_DAC_SAN, quyCach = SLUG_QUY_CACH): Promise<void> {
+  return voiDb(async (db) => {
+    await db.execute({
+      sql: "UPDATE quy_cach SET gia_ban = ? WHERE slug = ? AND dac_san_id = (SELECT id FROM dac_san WHERE slug = ?)",
+      args: [gia, quyCach, dacSan],
+    });
+  });
+}

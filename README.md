@@ -72,3 +72,11 @@ Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ 
 5. Thông báo (email "Đã nhận thanh toán", Telegram ✅ ⚠️ ❓) nằm trong `/dev/hop-thu`.
 
 **Khi nối SePay thật [P2]:** tạo webhook trỏ tới `https://<tên miền>/api/webhook/sepay`, kiểu xác thực **API Key** = `SEPAY_WEBHOOK_KEY`, bật "Tự động gửi lại khi server trả lỗi". Trong "Cấu trúc mã thanh toán" đặt tiền tố `DS`, hậu tố 6 ký tự, loại "Số và chữ". Quét thử QR bằng nhiều app ngân hàng. Cron `/api/cron/huy-qua-han` chạy hằng ngày (vercel.json) với `CRON_SECRET`.
+
+## Mã giảm giá (bước 7)
+
+- Seed có sẵn: `TET10` (10%, tối đa 50.000đ), `GIAM30K` (30.000đ, đơn từ 300.000đ), `FREESHIP` (miễn phí ship), `HETHAN` (đã hết hạn).
+- Trang thanh toán: ô Mã giảm giá ở cột tóm tắt (máy tính) hoặc bước 2 (điện thoại). Lỗi nêu lý do cụ thể; khi áp mã làm đơn mất miễn phí ship, form báo rõ phí ship mới.
+- Thử "mất miễn phí ship": giỏ khoảng 520.000đ + mã `GIAM30K` → tiền hàng sau giảm dưới 500.000đ.
+- Lượt dùng tăng khi đặt (trong cùng transaction, không vượt tổng lượt), hoàn lại khi đơn bị huỷ.
+- Admin: `/admin/ma-giam-gia` (tạo, sửa, Bật/Tắt, xem lượt đã dùng; mã đã dùng thì không xoá được).

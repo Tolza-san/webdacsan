@@ -494,3 +494,27 @@ export const giaoDichChuyenKhoan = sqliteTable(
   },
   (t) => [index("giao_dich_don_idx").on(t.donId), index("giao_dich_ket_qua_idx").on(t.ketQua)],
 );
+
+// ---------------------------------------------------------------------------
+// Mã giảm giá (mục 3.2, 4.3)
+// ---------------------------------------------------------------------------
+
+export const maGiamGia = sqliteTable("ma_giam_gia", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  /** Chữ in hoa + số; lưu dạng in hoa, so sánh không phân biệt hoa thường. */
+  ma: text("ma").notNull().unique(),
+  loai: text("loai").$type<"phan_tram" | "so_tien" | "mien_ship">().notNull(),
+  /** phan_tram: số %; so_tien: số đồng; mien_ship: 0. */
+  giaTri: integer("gia_tri").notNull().default(0),
+  mucTran: integer("muc_tran"),
+  donToiThieu: integer("don_toi_thieu"),
+  batDau: integer("bat_dau", { mode: "timestamp" }),
+  ketThuc: integer("ket_thuc", { mode: "timestamp" }),
+  tongLuotToiDa: integer("tong_luot_toi_da"),
+  moiSdtMotLan: integer("moi_sdt_mot_lan", { mode: "boolean" }).notNull().default(false),
+  trangThai: text("trang_thai").$type<"bat" | "tat">().notNull().default("bat"),
+  /** Số đơn chưa huỷ đang dùng mã. */
+  daDung: integer("da_dung").notNull().default(0),
+  taoLuc: taoLuc(),
+  capNhatLuc: capNhatLuc(),
+});

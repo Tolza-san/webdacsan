@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   banGhiDongY,
@@ -6,9 +6,12 @@ import {
   dongDon,
   donHang,
   nhatKyDon,
+  maGiamGia as maGiamGiaBang,
   phienBanChinhSach,
   quyCach,
 } from "@/db/schema";
+import { THONG_BAO_LOI_MA } from "@/lib/tien/ma-giam-gia";
+import { sdtDaDungMa, timMaGiamGia } from "./ma-giam-gia";
 import type { TrangChinhSach } from "@/lib/chinh-sach";
 import { taiDanhMucHang } from "@/lib/danh-muc-hang/tai";
 import { timTinh, timXa } from "@/lib/dia-gioi";
@@ -36,6 +39,7 @@ export type NguCanhDatDon = {
 };
 
 class HetHangKhiGhi extends Error {}
+class MaKhongConHopLe extends Error {}
 
 /**
  * Đặt đơn COD (mục 5.2). Không phụ thuộc Next.js để test được bằng SQLite trong bộ nhớ;
@@ -87,8 +91,13 @@ export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<Ke
 
   // 3. Tính lại toàn bộ từ DB mới nhất (không qua cache).
   const dm = await taiDanhMucHang(db);
-  const xemLai = tinhXemLai(dm, cauHinh, d.gio, tinh.ma, bayGio);
+  const ma = d.maGiamGia ? await timMaGiamGia(db, d.maGiamGia) : undefined;
+  const maApDung = d.maGiamGia ? { ma, sdtDaDung: ma ? await sdtDaDungMa(db, d.nguoiNhan.sdt, ma.ma) : false } : null;
+  const xemLai = tinhXemLai(dm, cauHinh, d.gio, tinh.ma, bayGio, maApDung);
   const thongBao = xemLai.loi.map((l) => THONG_BAO_LOI_DONG[l.loai](l));
+  if (xemLai.tien && !xemLai.tien.ok && xemLai.tien.loi === "ma_giam_gia") {
+    thongBao.push(THONG_BAO_LOI_MA[xemLai.tien.lyDo]);
+  }
   if (xemLai.tien && !xemLai.tien.ok) {
     if (xemLai.tien.loi === "qua_can") {
       thongBao.push("Đơn vượt giới hạn cân nặng giao hàng. Vui lòng bớt hàng hoặc liên hệ cửa hàng.");
@@ -157,6 +166,7 @@ export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<Ke
                 }
               : {}),
             tienHang: tien.tienHang,
+            maGiamGia: ma && maApDung ? { ma: ma.ma, loai: ma.loai, giaTri: ma.giaTri } : null,
             tienGiam: tien.tienGiam,
             phiShip: tien.phiShip,
             vungGiao: tien.vungGiao,
@@ -181,6 +191,22 @@ export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<Ke
             thanhPhan: dong.thanhPhan,
           })),
         );
+
+        // Tăng lượt dùng mã có điều kiện (không vượt tổng lượt; mã vẫn Bật), kiểm lại "mỗi SĐT một lần".
+        if (ma && maApDung) {
+          if (ma.moiSdtMotLan && (await sdtDaDungMa(tx, d.nguoiNhan.sdt, ma.ma, don.id))) throw new MaKhongConHopLe();
+          const luot = await tx
+            .update(maGiamGiaBang)
+            .set({ daDung: sql`${maGiamGiaBang.daDung} + 1` })
+            .where(
+              and(
+                eq(maGiamGiaBang.id, ma.id),
+                eq(maGiamGiaBang.trangThai, "bat"),
+                or(isNull(maGiamGiaBang.tongLuotToiDa), lt(maGiamGiaBang.daDung, maGiamGiaBang.tongLuotToiDa)),
+              ),
+            );
+          if (luot.rowsAffected !== 1) throw new MaKhongConHopLe();
+        }
 
         // Trừ tồn kho có điều kiện: hai đơn đặt cùng lúc không thể bán vượt số còn.
         const can = new Map<number, number>();
@@ -222,6 +248,9 @@ export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<Ke
       });
       return { ok: true, donId, maDon, token };
     } catch (e) {
+      if (e instanceof MaKhongConHopLe) {
+        return { ok: false, loi: "can_xem_lai", thongBao: ["Mã giảm giá vừa hết lượt hoặc không còn dùng được. Vui lòng bỏ mã hoặc thử mã khác."], xemLai: null };
+      }
       if (e instanceof HetHangKhiGhi) {
         return {
           ok: false,

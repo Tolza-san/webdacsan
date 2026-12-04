@@ -1,6 +1,6 @@
 import { and, eq, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { cauHinhCuaHang, dongDon, donHang, nhatKyDon, quyCach } from "@/db/schema";
+import { cauHinhCuaHang, dongDon, donHang, maGiamGia, nhatKyDon, quyCach } from "@/db/schema";
 import { timTinh, timXa } from "@/lib/dia-gioi";
 import { dinhDangTien } from "@/lib/dinh-dang";
 import { chuanHoaSdt } from "@/lib/sdt";
@@ -65,7 +65,16 @@ export async function thucHienThaoTac(
         }
         if (thieu > 0) canhBao = `Thiếu ${thieu} sản phẩm trong kho: hãy liên hệ khách để giao thiếu hoặc hoàn tiền.`;
       }
-      // Hoàn lượt Mã giảm giá: bước 7.
+      // Hoàn lượt Mã giảm giá khi huỷ; khôi phục thì dùng lại lượt (mục 5.3 dòng 5, 6, 7, 9).
+      if (don.maGiamGia) {
+        const doi = kq.capNhat.trangThaiDon === "da_huy" ? -1 : kq.truLaiTonKho ? 1 : 0;
+        if (doi !== 0) {
+          await tx
+            .update(maGiamGia)
+            .set({ daDung: sql`max(0, ${maGiamGia.daDung} + ${doi})` })
+            .where(eq(maGiamGia.ma, don.maGiamGia.ma));
+        }
+      }
 
       await tx.insert(nhatKyDon).values({
         donId,

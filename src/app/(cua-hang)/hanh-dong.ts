@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getDb } from "@/db";
@@ -8,18 +8,29 @@ import { danhSachXa, timTinh } from "@/lib/dia-gioi";
 import { datDon, type KetQuaDatDon } from "@/lib/dat-don/dat-don";
 import type { DatDonInput } from "@/lib/dat-don/dau-vao";
 import { gioSchema } from "@/lib/dat-don/gio";
-import { tinhXemLai, type XemLai } from "@/lib/dat-don/xem-lai";
+import { sdtDaDungMa, timMaGiamGia } from "@/lib/dat-don/ma-giam-gia";
+import { tinhXemLai, type MaApDung, type XemLai } from "@/lib/dat-don/xem-lai";
+import { chuanHoaSdt } from "@/lib/sdt";
 import { layCauHinh, layDanhMucHang, TAG } from "@/lib/doc-du-lieu";
 import { getEnv } from "@/lib/env";
 import { notify } from "@/lib/thong-bao/notify";
 import { quetDonQuaHan } from "@/lib/don-hang/thao-tac";
 
 /** Định giá giỏ (và phí ship nếu đã chọn tỉnh) cho ngăn kéo giỏ, trang giỏ, trang thanh toán. */
-export async function xemGio(gioTho: unknown, tinhMa: string | null): Promise<XemLai> {
+export async function xemGio(gioTho: unknown, tinhMa: string | null, maNhap?: string, sdtNhap?: string): Promise<XemLai> {
   const gio = gioSchema.safeParse(gioTho);
-  if (!gio.success) return { dong: [], loi: [], tienHang: 0, tien: null };
+  if (!gio.success) return { dong: [], loi: [], tienHang: 0, tien: null, matMienPhiShip: false };
   const [dm, cauHinh] = await Promise.all([layDanhMucHang(), layCauHinh()]);
-  return tinhXemLai(dm, cauHinh, gio.data, tinhMa && timTinh(tinhMa) ? tinhMa : null, new Date());
+  // Mã giảm giá đọc thẳng DB (lượt dùng đổi liên tục, không cache).
+  let maApDung: MaApDung = null;
+  const maChu = maNhap?.slice(0, 30).trim();
+  if (maChu) {
+    const db = getDb();
+    const ma = await timMaGiamGia(db, maChu);
+    const sdt = sdtNhap ? chuanHoaSdt(sdtNhap) : null;
+    maApDung = { ma, sdtDaDung: ma && sdt ? await sdtDaDungMa(db, sdt, ma.ma) : false };
+  }
+  return tinhXemLai(dm, cauHinh, gio.data, tinhMa && timTinh(tinhMa) ? tinhMa : null, new Date(), maApDung);
 }
 
 /** Phường/Xã của một tỉnh, cho combobox (không gửi cả 3.321 dòng xuống trình duyệt). */
@@ -58,6 +69,9 @@ export async function datDonHang(input: DatDonInput): Promise<KetQuaDatDon> {
     userAgent: h.get("user-agent")?.slice(0, 300) ?? null,
     userId: null, // Tài khoản khách: bước 8
   });
+  // Có thay đổi so với lúc khách xem lại (giá, tồn kho…): cache danh mục hàng có thể đang cũ,
+  // nên cho hết hạn ngay để lần tính lại tóm tắt đọc số liệu mới.
+  if (!kq.ok && kq.loi === "can_xem_lai") updateTag(TAG.danhMucHang);
   if (kq.ok) {
     console.info(JSON.stringify({ su_kien: "tao_don", maDon: kq.maDon, donId: kq.donId }));
     // Tồn kho đã đổi: làm mới danh mục hàng (máy chủ kiểm tra lại tồn kho mỗi lần đặt).
