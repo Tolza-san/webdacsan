@@ -1,0 +1,32 @@
+# CI (mục 15.3 của đặc tả): lint, kiểm tra kiểu, Vitest, build.
+# Playwright sẽ được thêm từ bước 5.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: local
+      DATABASE_URL: file:ci.db
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      # Phiên bản pnpm lấy từ trường "packageManager" trong package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
