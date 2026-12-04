@@ -11,6 +11,8 @@
   --color-navy: #14213d;
   --color-gold: #d4a84b;
   --color-bronze: #b0893a;
+  /* Đồng đậm cho chữ: đạt tương phản 4.5:1 trên nền kem (màu đồng gốc chỉ dùng trang trí). */
+  --color-bronze-dam: #7a5a14;
   --color-cream: #fffdf8;
   --color-cream-deep: #f6efe1;
 }
@@ -136,5 +138,22 @@
   }
   html {
     @apply font-sans;
+  }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  /* Vòng focus rõ trên nền kem và nền xanh than (WCAG 2.4.7, 1.4.11). */
+  :focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+  }
+  .bg-navy :focus-visible {
+    outline-color: var(--color-gold);
   }
 }

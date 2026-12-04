@@ -40,3 +40,20 @@ describe("migrate + seed", () => {
     expect(await db.select().from(cauHinhCuaHang)).toHaveLength(0);
   });
 });
+
+describe("seed dữ liệu mẫu", () => {
+  it("chèn danh mục hàng và chính sách v1 một lần, chạy lại không trùng", async () => {
+    const { dacSan, hopQua, phienBanChinhSach } = await import("./schema");
+    const db = memoryDb();
+    await applyMigrations(db);
+    await seed(db);
+    const soDacSan = (await db.select().from(dacSan)).length;
+    expect(soDacSan).toBeGreaterThan(0);
+    expect((await db.select().from(hopQua)).length).toBeGreaterThan(0);
+    expect(await db.select().from(phienBanChinhSach)).toHaveLength(7);
+
+    await seed(db);
+    expect(await db.select().from(dacSan)).toHaveLength(soDacSan);
+    expect(await db.select().from(phienBanChinhSach)).toHaveLength(7);
+  });
+});

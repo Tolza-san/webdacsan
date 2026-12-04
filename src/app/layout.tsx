@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Playfair_Display } from "next/font/google";
+import { layCauHinh } from "@/lib/doc-du-lieu";
 import "./globals.css";
 
 // Font nội dung: Be Vietnam Pro. Font tiêu đề: Playfair Display (mục 14 của đặc tả).
@@ -15,11 +16,14 @@ const playfairDisplay = Playfair_Display({
   weight: ["600", "700"],
 });
 
-// Tạm thời viết cứng; bước 3 sẽ đọc tên và khẩu hiệu từ Cấu hình cửa hàng.
-export const metadata: Metadata = {
-  title: "Đặc Sản Quê Nhà",
-  description: "Quà quê ba miền, gói trọn trong từng hộp quà",
-};
+// Tên và khẩu hiệu đọc từ Cấu hình cửa hàng, không viết cứng (mục 14).
+export async function generateMetadata(): Promise<Metadata> {
+  const { tenCuaHang, khauHieu } = await layCauHinh();
+  return {
+    title: { default: `${tenCuaHang} | ${khauHieu}`, template: `%s | ${tenCuaHang}` },
+    description: khauHieu,
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -27,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="vi"
       className={`${beVietnamPro.variable} ${playfairDisplay.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

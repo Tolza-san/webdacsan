@@ -3,6 +3,9 @@ import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import type { Db } from "./index";
 import { cauHinhCuaHang } from "./schema";
+import { chenChinhSachV1, chenDanhMucHang } from "./seed/chen";
+import { CHINH_SACH_V1 } from "./seed/chinh-sach";
+import { DU_LIEU_MAU } from "./seed/du-lieu-mau";
 
 /** Các tác vụ DB dùng chung cho script `db:*` và test (mục 15.2 của đặc tả). */
 
@@ -25,8 +28,9 @@ export async function dropAllTables(db: Db): Promise<void> {
 }
 
 /**
- * Dữ liệu mẫu. Chạy nhiều lần vẫn an toàn (không tạo trùng).
- * Bước 1 chỉ có Cấu hình cửa hàng; bước 3 trở đi thêm sản phẩm, tài khoản, đơn mẫu.
+ * Dữ liệu mẫu. Chạy nhiều lần vẫn an toàn (không tạo trùng): Cấu hình cửa hàng,
+ * danh mục hàng (bỏ qua nếu đã có Danh mục), Phiên bản chính sách v1 cho trang chưa có.
+ * Bước 5 trở đi thêm tài khoản admin, đơn mẫu.
  */
 export async function seed(db: Db): Promise<void> {
   await db
@@ -36,6 +40,19 @@ export async function seed(db: Db): Promise<void> {
       tenCuaHang: "Đặc Sản Quê Nhà",
       khauHieu: "Quà quê ba miền, gói trọn trong từng hộp quà",
       nhanDon: true,
+      // Thông tin pháp lý mẫu, để footer có nội dung khi test. [P2] Thay bằng thông tin thật.
+      phapLyTenChuThe: "Hộ kinh doanh Đặc Sản Quê Nhà (dữ liệu mẫu)",
+      phapLyDiaChi: "123 Đường Mẫu, Phường Bến Thành, TP. Hồ Chí Minh",
+      phapLyNguoiDaiDien: "Nguyễn Văn Mẫu",
+      phapLySoDkkd: "41X8-000000",
+      phapLyNgayCapDkkd: "01/01/2026",
+      phapLyNoiCapDkkd: "Phòng Kinh tế Phường Bến Thành",
+      phapLyMst: "0000000000",
+      phapLySdt: "0900 000 000",
+      phapLyEmail: "lienhe@example.com",
     })
     .onConflictDoNothing({ target: cauHinhCuaHang.id });
+
+  await chenDanhMucHang(db, DU_LIEU_MAU);
+  await chenChinhSachV1(db, CHINH_SACH_V1, new Date("2026-12-01T00:00:00Z"));
 }

@@ -25,13 +25,20 @@ pnpm dev                     # http://localhost:3000
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | kiểm tra như CI |
 | `pnpm db:generate` | sinh migration từ `src/db/schema.ts` (commit thư mục `drizzle/`) |
 | `pnpm db:migrate` | áp migration |
-| `pnpm db:seed` | thêm dữ liệu mẫu (không chạy ở production) |
+| `pnpm db:seed` | thêm dữ liệu mẫu: cấu hình, 20 đặc sản, 4 hộp quà, chính sách v1 (không chạy ở production) |
 | `pnpm db:reset` | xoá sạch → migrate → seed (không chạy ở production) |
 | `pnpm db:studio` | xem DB bằng Drizzle Studio |
 | `pnpm data:dia-gioi` | tải lại danh mục 34 tỉnh / phường-xã từ NSO vào `src/data/dia-gioi.json` (commit tệp này) |
+| `pnpm data:anh-mau` | sinh lại ảnh giữ chỗ SVG trong `public/anh-mau/` từ dữ liệu mẫu (commit thư mục này) |
 
 Các lệnh `db:*` in ra DB đích trước khi chạy, và từ chối nếu `APP_ENV` lệch với DB. Ví dụ: preview mà trỏ vào DB có đoạn `-prod` trong tên.
 
 ## Môi trường
 
 `APP_ENV` = `local` | `preview` | `production`. Biến môi trường được kiểm tra bằng Zod khi khởi động (`src/lib/env.ts`). Danh sách đầy đủ ở mục 16 của đặc tả.
+
+## Dữ liệu mẫu để test
+
+`src/db/seed/du-lieu-mau.ts` cố ý có sẵn các trường hợp biên (danh sách ở đầu tệp): đặc sản Ẩn (`/dac-san/mac-khen-tay-bac`), quy cách hết hàng, đặc sản hết hàng toàn bộ (`/dac-san/mam-tom-chua-hue`), hàng "Chỉ còn N", giá gốc gạch ngang, hộp quà Ẩn (`/hop-qua/hop-qua-da-lat`), hộp quà chỉ còn 2.
+
+Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ `pnpm db:studio`): ở `pnpm dev`, bấm Ctrl+Shift+R (tải lại cứng, bỏ qua cache server); với `pnpm build && pnpm start` thì phải build lại. Từ bước 5, admin sửa sẽ tự làm mới cache.

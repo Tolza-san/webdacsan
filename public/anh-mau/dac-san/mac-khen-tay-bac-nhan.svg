@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="Nhãn sản phẩm Mắc khén Tây Bắc">
+  <rect width="800" height="1000" fill="#dfcfac"/>
+  <rect x="130" y="162" width="560" height="700" rx="18" fill="#14213d" fill-opacity="0.18"/>
+  <rect x="120" y="150" width="560" height="700" rx="18" fill="#fffdf8" stroke="#b0893a" stroke-width="4"/>
+  <rect x="140" y="170" width="520" height="660" rx="10" fill="none" stroke="#d4a84b" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="400" y="240" font-family="&apos;Be Vietnam Pro&apos;, &apos;Segoe UI&apos;, Arial, sans-serif" font-size="28" font-weight="600" letter-spacing="6" fill="#b0893a" text-anchor="middle">ẢNH NHÃN</text>
+  <text x="400" y="340" font-size="110" text-anchor="middle" dominant-baseline="central">🌰</text>
+  <text font-family="&apos;Playfair Display&apos;, Georgia, &apos;Times New Roman&apos;, serif" font-size="46" font-weight="700" fill="#14213d" text-anchor="middle" dominant-baseline="middle"><tspan x="400" y="450">Mắc khén Tây Bắc</tspan></text>
+  <rect x="180" y="560" width="420" height="14" rx="7" fill="#14213d" fill-opacity="0.15"/>
+  <rect x="180" y="600" width="380" height="14" rx="7" fill="#14213d" fill-opacity="0.15"/>
+  <rect x="180" y="640" width="440" height="14" rx="7" fill="#14213d" fill-opacity="0.15"/>
+  <rect x="180" y="680" width="300" height="14" rx="7" fill="#14213d" fill-opacity="0.15"/>
+  <rect x="180" y="720" width="400" height="14" rx="7" fill="#14213d" fill-opacity="0.15"/>
+  <rect x="180" y="760" width="260" height="14" rx="7" fill="#14213d" fill-opacity="0.15"/>
+  <text x="400" y="920" font-family="&apos;Be Vietnam Pro&apos;, &apos;Segoe UI&apos;, Arial, sans-serif" font-size="22" fill="#14213d" text-anchor="middle">Thay bằng ảnh chụp nhãn thật, đọc rõ chữ</text>
+</svg>

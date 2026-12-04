@@ -29,4 +29,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # Build prerender các trang từ DB, nên cần DB có dữ liệu mẫu.
+      - run: pnpm db:migrate && pnpm db:seed
       - run: pnpm build

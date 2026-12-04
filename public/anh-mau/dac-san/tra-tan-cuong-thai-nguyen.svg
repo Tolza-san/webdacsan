@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="Trà nõn tôm Tân Cương">
+  <rect width="800" height="1000" fill="#f6efe1"/>
+  <rect x="24" y="24" width="752" height="952" fill="none" stroke="#b0893a" stroke-opacity="0.45" stroke-width="2"/>
+  <circle cx="400" cy="400" r="230" fill="#ead6ad"/>
+  <text x="400" y="400" font-size="240" text-anchor="middle" dominant-baseline="central">🍵</text>
+  <text font-family="&apos;Playfair Display&apos;, Georgia, &apos;Times New Roman&apos;, serif" font-size="64" font-weight="700" fill="#14213d" text-anchor="middle" dominant-baseline="middle"><tspan x="400" y="752">Trà nõn tôm Tân</tspan><tspan x="400" y="828">Cương</tspan></text>
+  <text x="400" y="940" font-family="&apos;Be Vietnam Pro&apos;, &apos;Segoe UI&apos;, Arial, sans-serif" font-size="24" letter-spacing="4" fill="#b0893a" text-anchor="middle">ĐẶC SẢN · ẢNH MINH HOẠ</text>
+</svg>
