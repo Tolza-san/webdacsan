@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": { "main": false }
+  },
+  "crons": [
+    { "path": "/api/cron/huy-qua-han", "schedule": "0 20 * * *" },
+    { "path": "/api/cron/an-danh-hoa", "schedule": "30 20 * * *" }
+  ]
+}

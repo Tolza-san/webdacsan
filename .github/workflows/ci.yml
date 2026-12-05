@@ -1,0 +1,47 @@
+# CI (mục 15.3 của đặc tả): lint, kiểm tra kiểu, Vitest, build.
+# Playwright (luồng 1, 5, 6) chạy sau build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: local
+      DATABASE_URL: file:ci.db
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      # Phiên bản pnpm lấy từ trường "packageManager" trong package.json.
+      - uses: pnpm/action-setup@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      # Build prerender các trang từ DB, nên cần DB có dữ liệu mẫu.
+      - run: pnpm db:migrate && pnpm db:seed
+      - run: pnpm build
+
+      # E2E (mục 15.3): Playwright tự reset DB e2e.db, build rồi chạy server production ở cổng 3100
+      # (xem webServer trong playwright.config.ts; ở CI không dùng lại server có sẵn).
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

@@ -1,0 +1,48 @@
+# Triển khai production (mục 16): migrate DB production TRƯỚC, rồi gọi deploy hook của Vercel.
+# Vercel không tự deploy nhánh main (vercel.json → git.deploymentEnabled), nên đây là đường duy nhất.
+# Migration phải tương thích ngược: code cũ vẫn chạy trên schema mới trong lúc chờ deploy xong.
+#
+# Secrets cần đặt: PROD_DATABASE_URL, PROD_DATABASE_AUTH_TOKEN, VERCEL_DEPLOY_HOOK_PRODUCTION
+name: Triển khai production
+
+on:
+  push:
+    branches: [main] # chỉ vào main qua PR đã qua CI (ruleset)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trien-khai-production
+  cancel-in-progress: false
+
+jobs:
+  migrate-va-deploy:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: production
+      DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      DATABASE_AUTH_TOKEN: ${{ secrets.PROD_DATABASE_AUTH_TOKEN }}
+      DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_PRODUCTION }}
+    steps:
+      - name: Kiểm tra secrets
+        run: |
+          for k in DATABASE_URL DATABASE_AUTH_TOKEN DEPLOY_HOOK; do
+            if [ -z "${!k}" ]; then echo "::error::Thiếu secret cho $k (xem đầu file workflow)"; exit 1; fi
+          done
+
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Chốt chặn trong script: APP_ENV=production chỉ chạy với DB có "-prod" trong tên.
+      - name: Migrate DB production
+        run: pnpm db:migrate
+
+      - name: Gọi deploy hook Vercel
+        run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "✓ Đã yêu cầu Vercel deploy production"

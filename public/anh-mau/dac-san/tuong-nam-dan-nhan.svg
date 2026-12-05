@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="Nhãn sản phẩm Tương Nam Đàn">
+  <rect width="800" height="1000" fill="#f6e4d9"/>
+  <rect x="178" y="190" width="460" height="640" rx="16" fill="#14213d" fill-opacity="0.08"/>
+  <rect x="170" y="180" width="460" height="640" rx="16" fill="#fffdf8" stroke="#b0893a" stroke-opacity="0.5" stroke-width="2"/>
+  <text x="400" y="330" font-size="130" text-anchor="middle" dominant-baseline="central">🫘</text>
+  <rect x="220" y="470" width="300" height="14" rx="7" fill="#14213d" fill-opacity="0.35"/>
+  <rect x="220" y="512" width="360" height="14" rx="7" fill="#14213d" fill-opacity="0.14"/>
+  <rect x="220" y="554" width="340" height="14" rx="7" fill="#14213d" fill-opacity="0.14"/>
+  <rect x="220" y="596" width="380" height="14" rx="7" fill="#14213d" fill-opacity="0.14"/>
+  <rect x="220" y="638" width="260" height="14" rx="7" fill="#14213d" fill-opacity="0.14"/>
+  <rect x="220" y="680" width="340" height="14" rx="7" fill="#14213d" fill-opacity="0.14"/>
+  <rect x="220" y="722" width="220" height="14" rx="7" fill="#14213d" fill-opacity="0.14"/>
+</svg>

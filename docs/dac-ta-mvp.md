@@ -138,7 +138,7 @@ Quy tắc chung:
   - Tồn kho: ngưỡng sắp hết (mặc định 5).
   - Khoá webhook SePay để trong biến môi trường, không lưu ở đây.
 - **Log thông báo**: sự kiện, kênh, người nhận, đơn, trạng thái gửi, nội dung (ở dev, đây chính là **hộp thư dev**). Dùng để không gửi trùng khi thử lại.
-- **Nhật ký tồn kho** [P2]: Quy cách, thời điểm, người làm, số cũ → số mới, lý do (`nhap_hang | kiem_ke | hong | don_hang | huy_don`).
+- **Nhật ký tồn kho**: Quy cách, thời điểm, người làm, số cũ → số mới, lý do (`nhap_hang | kiem_ke | hong | don_hang | huy_don`), đơn liên quan, ghi chú. Mọi thay đổi tồn kho đều ghi nhật ký. Admin điều chỉnh ở trang **Tồn kho** (`/admin/ton-kho`): nhập hàng (cộng), hỏng/mất (trừ), kiểm kê (đặt đúng số đếm). Form Đặc sản chỉ nhập tồn kho ban đầu cho Quy cách mới; không ghi đè tồn kho của Quy cách đã có (tránh mất phần đã trừ của đơn đặt trong lúc sửa).
 
 ## 4. Quy tắc tính tiền
 
@@ -193,7 +193,7 @@ Quy tắc khác:
 
 - Mã áp lên toàn bộ tiền hàng, kể cả Hộp quà và Quy cách đang có giá gốc.
 - Mỗi đơn tối đa 1 mã.
-- Lỗi phải nêu lý do cụ thể: không tồn tại, hết hạn, chưa đạt đơn tối thiểu, hết lượt, SĐT này đã dùng.
+- Lỗi phải nêu lý do cụ thể: không tồn tại (kể cả mã đang Tắt), chưa đến thời gian áp dụng, hết hạn, chưa đạt đơn tối thiểu, hết lượt, SĐT này đã dùng.
 
 ### 4.4 Tổng đơn
 
@@ -225,7 +225,8 @@ Quy tắc khác:
 Chống đơn ảo:
 
 - [P1] Mỗi dòng tối đa 20 sản phẩm.
-- [P2] Mỗi SĐT tối đa 2 đơn VietQR chưa thanh toán cùng lúc; mỗi IP khoảng 5 đơn/giờ.
+- Mỗi SĐT tối đa 2 đơn VietQR chưa thanh toán và 3 đơn Chờ xác nhận cùng lúc; mỗi IP tối đa 5 đơn/giờ. Bị chặn thì khách ở lại bước Xem lại, thấy lý do.
+- Các giới hạn tần suất (mục này, OTP ở mục 8, tra cứu ở mục 5.5, số email mỗi giờ ở mục 9.2) **chỉ bật ở production**; ngoài production bật bằng `GIOI_HAN_TAN_SUAT=bat` để thử. Lượt đếm lưu ở bảng `luot_tan_suat` (cửa sổ trượt), dọn bởi cron hằng ngày.
 
 ### 5.3 Máy trạng thái
 
@@ -261,6 +262,8 @@ Vercel Cron trên gói Hobby chỉ chạy được 1 lần/ngày, nên dùng cá
 Lưới an toàn: `/api/cron/huy-qua-han` chạy hằng ngày bằng Vercel Cron, yêu cầu `CRON_SECRET`.
 
 ### 5.5 Trang đơn và tra cứu
+
+Tra cứu đơn (`/tra-cuu-don`, Mã đơn + SĐT) giới hạn mỗi SĐT 5 lần và mỗi IP 10 lần trong 15 phút.
 
 Trang `/don-hang/<token>` (khách được chuyển tới ngay sau khi đặt; link cũng có trong email) gồm:
 
@@ -326,12 +329,12 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
   - **Google**: chỉ hiện khi có biến `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`.
 - OTP:
   - [P1] Hiệu lực 10 phút; nhập sai 5 lần thì mã bị huỷ. Gửi OTP không `await`, chạy trong `after()`.
-  - [P2] Mỗi email 3 mã/15 phút, mỗi IP 10 mã/giờ, nút "Gửi lại mã" chờ 60 giây.
-- **Lần đăng nhập đầu tiên** hiện 2 ô, không tick sẵn: đồng ý điều khoản + bảo mật (bắt buộc), nhận khuyến mãi (tùy chọn). Kết quả ghi thành Bản ghi đồng ý. [P2] Khi chính sách có phiên bản mới thì hỏi lại ở lần đăng nhập kế tiếp.
+  - Mỗi email 3 mã/15 phút và 1 mã/60 giây, mỗi IP 10 mã/giờ (hook `before` của Better Auth); nút "Gửi lại mã" đếm ngược 60 giây.
+- **Lần đăng nhập đầu tiên** hiện 2 ô, không tick sẵn: đồng ý điều khoản + bảo mật (bắt buộc), nhận khuyến mãi (tùy chọn). Kết quả ghi thành Bản ghi đồng ý. Khi Điều khoản hoặc Chính sách bảo mật có phiên bản mới, khách được hỏi lại (chỉ ô bắt buộc) ở lần mở trang tài khoản kế tiếp.
 - **Tài khoản khách**:
   - Xem lịch sử đơn: mọi đơn có `email` trùng với email đã xác minh, kể cả đơn đặt trước khi có tài khoản. Không gộp theo SĐT.
   - Sổ địa chỉ: nhiều địa chỉ, một mặc định.
-  - Hồ sơ: họ tên, SĐT. [P2] Bật/tắt nhận khuyến mãi.
+  - Hồ sơ: họ tên, SĐT; bật/tắt nhận khuyến mãi (mỗi lần đổi ghi một Bản ghi đồng ý, đồng ý hoặc rút lại).
   - Không đổi được email.
 - **Thanh toán khi đã đăng nhập**: email của đơn khoá theo email tài khoản. Tên và SĐT tự điền, vẫn sửa được. Địa chỉ chọn từ sổ hoặc nhập mới, kèm ô "Lưu vào sổ địa chỉ" mặc định bật.
 - **Xoá tài khoản**: khách tự xoá, xác nhận bằng OTP. Tài khoản và Sổ địa chỉ bị xoá hẳn; đơn cũ được giữ nhưng tách khỏi tài khoản.
@@ -339,7 +342,8 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
 - **Admin**:
   - Cùng hệ thống, vai trò `admin`, đăng nhập bằng OTP. Admin đầu tiên được tạo bằng seed hoặc script; không có trang đăng ký admin.
   - Một vai trò duy nhất, có thể có nhiều tài khoản admin.
-  - [P2] 2FA bằng app TOTP; thêm hoặc gỡ admin trong Cài đặt.
+  - **Xác minh 2 bước** bằng app TOTP (RFC 6238): sau OTP qua email, nhập mã 6 số ở `/admin/xac-minh`. Production **bắt buộc** (chưa bật thì bị đưa tới `/admin/bat-xac-minh`); local/preview tùy chọn, bật/tắt ở Cài đặt → Bảo mật. Khoá TOTP mã hoá AES-256-GCM; 10 mã dự phòng dùng một lần (lưu bản băm); không nhận lại mã đã dùng; nhập mã tối đa 5 lần/15 phút. Mất điện thoại và hết mã dự phòng: admin khác gỡ rồi thêm lại, hoặc chạy lại `pnpm admin:tao <email>`.
+  - Thêm hoặc gỡ admin ở Cài đặt → Quản trị viên. Không tự gỡ mình, không gỡ admin cuối cùng; gỡ thì người đó bị đăng xuất ngay.
 
 ## 9. Thông báo
 
@@ -355,15 +359,18 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
 | Đang giao | Đang giao (hãng, Mã vận đơn, link tra cứu) | không |
 | Khách tự huỷ | Đã huỷ | `↩️ Khách tự huỷ DS… · 570.000đ` |
 | Huỷ do quá hạn / admin huỷ | Đã huỷ (kèm lý do) | không |
+| Đã giao | Đã giao / cảm ơn | không |
+| Đã hoàn tiền | Đã hoàn tiền (số tiền admin ghi nhận) | không |
 | Đăng nhập | OTP | không |
 
 - Mọi tin Telegram có nút **"Mở trong admin"** và **chỉ gồm Mã đơn, tên người đặt, số tiền**. Không có địa chỉ hay SĐT.
-- Không gửi email cho admin.
+- Không gửi email cho admin, trừ **email tổng kết cuối ngày**: gửi mọi admin, tóm tắt ngày hôm trước (giờ Việt Nam) gồm số đơn mới, doanh thu, việc cần xử lý, hàng sắp hết; không có dữ liệu cá nhân của khách. Chạy cùng cron `/api/cron/huy-qua-han` (3 giờ sáng); mỗi admin tối đa một bản mỗi ngày.
 - Module `notify(event, order)` được gọi trong `after()`, sau khi ghi DB thành công, bọc try/catch (lỗi gửi thông báo không làm hỏng nghiệp vụ). Có log để không gửi trùng.
-- [P2] Email "Đã giao / cảm ơn", email "Đã hoàn tiền", email tổng kết cuối ngày cho admin, file PDF đính kèm.
+- [P2] File PDF đính kèm email xác nhận.
 
 ### 9.2 Email
 
+- **Giới hạn**: mỗi địa chỉ nhận tối đa 10 email gửi thật mỗi giờ (đếm từ log thông báo); vượt thì bỏ qua và log ghi "Vượt giới hạn email mỗi giờ".
 - **Người gửi**: `<tên cửa hàng> <don-hang@mail.<domain>>`, trả lời thì về email của shop. Tên và tên miền lấy từ cấu hình.
 - **Tiêu đề** mở đầu bằng `[Mã đơn]`:
   - "Đã nhận đơn hàng của bạn" (COD)
@@ -371,6 +378,9 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
   - "Đã nhận thanh toán, đơn đang được chuẩn bị"
   - "Đơn hàng đang trên đường tới bạn"
   - "Đơn hàng đã bị huỷ"
+  - "Đơn hàng đã giao thành công, cảm ơn bạn"
+  - "Đã hoàn tiền cho đơn hàng của bạn"
+  - Tổng kết cho admin: "[Tổng kết dd/mm/yyyy] N đơn mới · Xđ"
   - OTP: "Mã đăng nhập <tên cửa hàng>: <mã>"
 - **Hình thức**: một cột 600px, nền kem, tên cửa hàng dạng chữ (font có chân, có font dự phòng), đường kẻ màu đồng, nút màu xanh than. Không có ảnh sản phẩm; ảnh duy nhất là QR. Có kèm bản văn bản thuần.
 - **Giọng văn**: gọi khách là "bạn", cửa hàng xưng "chúng tôi"; câu ngắn, không dùng emoji. Áp dụng cho cả chữ trên web.
@@ -393,11 +403,12 @@ Khung pháp lý đang áp dụng: Luật TMĐT 122/2025 + NĐ 248/2026; Luật B
 
 ### 10.1 Nhận đơn
 
-- [P1] Công tắc **Nhận đơn**, mặc định **bật**. Khi tắt:
+- [P1] Công tắc **Nhận đơn**: seed dev bật; DB production (tạo bởi `pnpm admin:tao`) **tắt**. Khi tắt:
   - web vẫn xem được, đầu trang có dải thông báo (lời do admin sửa, mặc định "Cửa hàng sắp mở bán");
   - nút mua thành "Sắp mở bán" và bấm không được;
   - server chặn `/thanh-toan` và việc tạo đơn.
-- [P2] Khi vận hành thật: tắt ở production cho tới khi được xác nhận thông báo website; thiếu trường pháp lý bắt buộc thì không bật được. Khi admin sửa ĐKKD hoặc tên miền, màn hình nhắc phải sửa thông báo với Bộ Công Thương trong 20 ngày làm việc.
+- Không bật được khi thiếu trường pháp lý bắt buộc (tên chủ thể, địa chỉ, người đại diện, số/ngày/nơi cấp ĐKKD, MST, SĐT, email). Ở production còn phải có link "Đã thông báo Bộ Công Thương" (chỉ có sau khi website được xác nhận).
+- Khi website đã thông báo mà admin sửa thông tin ĐKKD, màn hình nhắc sửa thông báo với Bộ Công Thương trong 20 ngày làm việc. Tên miền nằm ở biến `APP_URL`, không sửa trong admin: khi đổi tên miền phải tự nhớ sửa thông báo.
 
 ### 10.2 Đồng ý
 
@@ -423,7 +434,7 @@ Khung pháp lý đang áp dụng: Luật TMĐT 122/2025 + NĐ 248/2026; Luật B
 | Tra cứu đơn hàng | `/tra-cuu-don` | (chức năng, không phải văn bản) |
 
 - [P1] Mỗi trang có ít nhất một Phiên bản chính sách (tạo bằng seed hoặc script). Trang công khai hiện phiên bản hiện hành kèm "Cập nhật ngày…".
-- [P2] Admin soạn bằng Markdown có xem trước; bấm "Xuất bản" tạo phiên bản mới, không sửa được nữa.
+- Admin soạn ở **Chính sách** (`/admin/chinh-sach`) bằng Markdown có xem trước; bấm "Xuất bản" tạo phiên bản mới, **có hiệu lực ngay** (không hẹn ngày), không sửa hay xoá được nữa. [P2] Trang theo phiên bản cho "Giới thiệu".
 - Nội dung thật do chủ shop soạn trước khi vận hành.
 
 ### 10.4 Bên thứ ba
@@ -439,12 +450,12 @@ Chính sách bảo mật liệt kê các bên nhận dữ liệu của khách:
 
 ### 10.5 Xoá dữ liệu và thời hạn lưu
 
-- [P2] **Ẩn danh hoá** (khi khách yêu cầu xoá, qua email; admin làm trong màn Khách hàng, xác nhận bằng cách gõ lại email):
+- **Ẩn danh hoá** (khi khách yêu cầu xoá, qua email; admin làm trong màn Khách hàng, xác nhận bằng cách gõ lại email):
   - xoá hẳn tài khoản và Sổ địa chỉ;
   - trên các đơn đã kết thúc (`da_giao`, `da_huy`): thay tên, SĐT, email, địa chỉ chi tiết bằng "Đã ẩn danh"; giữ Mã đơn, hàng, tiền, ngày, tỉnh nhận, nhật ký;
-  - đơn chưa kết thúc thì chờ kết thúc rồi mới ẩn danh;
+  - đơn chưa kết thúc thì chờ kết thúc rồi mới ẩn danh (đơn Đã huỷ mà đã thanh toán, chưa hoàn tiền cũng tính là chưa kết thúc);
   - email và SĐT trong Bản ghi đồng ý cũng được ẩn danh.
-- [P2] Thông tin liên hệ trên đơn **tự Ẩn danh hoá 2 năm sau khi đơn kết thúc** (`/api/cron/an-danh-hoa`, hằng ngày). Dữ liệu tiền và hàng giữ lâu dài. Thời hạn lưu chứng từ kế toán bắt buộc với hộ kinh doanh chưa được kiểm chứng; hỏi người làm thuế trước khi vận hành.
+- Thông tin liên hệ trên đơn **tự Ẩn danh hoá 2 năm sau khi đơn kết thúc** (thời điểm kết thúc lấy theo lần cập nhật cuối của đơn) (`/api/cron/an-danh-hoa`, hằng ngày). Dữ liệu tiền và hàng giữ lâu dài. Thời hạn lưu chứng từ kế toán bắt buộc với hộ kinh doanh chưa được kiểm chứng; hỏi người làm thuế trước khi vận hành.
 - **Cookie**: chỉ cookie kỹ thuật, không có banner cookie. Không dùng pixel quảng cáo hay Google Analytics. Nếu cần thống kê truy cập thì dùng công cụ không cookie (ví dụ Vercel Web Analytics) và ghi vào chính sách.
 
 ### 10.6 Trang sản phẩm và footer
@@ -536,9 +547,9 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
 ## 14. Thương hiệu
 
 - Tên tạm **"Đặc Sản Quê Nhà"**, khẩu hiệu **"Quà quê ba miền, gói trọn trong từng hộp quà"**. Cả hai nằm trong Cấu hình cửa hàng, không viết cứng ở đâu cả. [P2] Chọn tên thật và kiểm tra trùng thương hiệu.
-- **Logo** là tên viết bằng Playfair Display. **Favicon** là chữ "Đ" màu đồng trên ô xanh than. **Ảnh OG mặc định** tạo bằng `next/og`. Cả ba sinh từ cấu hình. [P2] Logo thật.
-- **Design token** (trang bán hàng): `navy #14213d`, `gold #d4a84b`, `bronze #b0893a`, `cream #fffdf8`, `cream-deep #f6efe1`. Font qua `next/font` (Playfair Display, Be Vietnam Pro, có bộ ký tự tiếng Việt).
-- **Ảnh mẫu** [P1]: một script sinh ảnh giữ chỗ (4:5 cho sản phẩm, 16:9 cho ảnh bìa Địa danh: nền màu, emoji, tên), commit vào repo. Được thay bằng ảnh Unsplash hoặc Pexels, ghi nguồn trong `CREDITS.md`. **Không** lấy ảnh của người bán khác.
+- **Logo** là tên viết bằng Playfair Display. **Favicon** là chữ "Đ" màu vàng đồng trên ô đỏ sơn mài. **Ảnh OG mặc định** tạo bằng `next/og`. Cả ba sinh từ cấu hình. [P2] Logo thật.
+- **Design token** (trang bán hàng): `son-mai #5c1a1b` (khung trang: header, footer, thanh tab; favicon, ảnh OG), `navy #14213d` (chữ tiêu đề, nút chính), `gold #d4a84b`, `bronze #b0893a`, `cream #fffdf8`, `cream-deep #f6efe1`. Font qua `next/font` (Playfair Display, Be Vietnam Pro, có bộ ký tự tiếng Việt).
+- **Ảnh mẫu** [P1]: một script sinh ảnh giữ chỗ (4:5 cho sản phẩm, 16:9 cho ảnh bìa Địa danh: nền pastel, emoji ở giữa, không chữ), commit vào repo. Được thay bằng ảnh Unsplash hoặc Pexels, ghi nguồn trong `CREDITS.md`. **Không** lấy ảnh của người bán khác.
 - **Hướng dẫn chụp ảnh thật** [P2]: tỉ lệ 4:5, cạnh dài ≥ 1.600px, nền trơn sáng hoặc kem, ánh sáng tự nhiên, ít nhất 3 ảnh (chính diện, cận chất liệu, nhãn thật đọc rõ chữ); ảnh riêng của Quy cách chụp đúng bao bì; ảnh bìa Địa danh 16:9, tự chụp hoặc có giấy phép.
 
 ## 15. Chế độ phát triển và kiểm thử
@@ -596,7 +607,7 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
   - `drizzle-kit generate`, commit thư mục SQL; không dùng `push` trên preview hay production.
   - Áp migration trong bước build Vercel (`pnpm db:migrate && next build`), với `DATABASE_URL` tách theo môi trường.
   - Script migrate in ra tên DB đích và **từ chối chạy** nếu `APP_ENV=preview` mà URL trỏ vào DB production.
-  - [P2] Tách migration production thành bước GitHub Actions chạy trước, deploy bằng deploy hook.
+  - Production: GitHub Actions migrate trước rồi gọi deploy hook (Vercel không tự deploy `main`; build production bỏ qua migrate). Migration phải tương thích ngược.
 - **Biến môi trường**: `.env.local` (không commit) + `.env.example` (có commit, kèm chú thích). Trên Vercel tách biến cho Preview và Production. Kiểm tra bằng Zod khi khởi động, thiếu biến bắt buộc thì báo lỗi ngay. Biến tùy chọn được phép thiếu và tính năng tương ứng tự tắt.
 
   | Nhóm | Biến |
@@ -609,11 +620,12 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
   | Thanh toán | `SEPAY_WEBHOOK_KEY` |
   | Tác vụ định kỳ | `CRON_SECRET` |
   | Ảnh (tùy chọn) | `BLOB_READ_WRITE_TOKEN` |
-  | Dev (tùy chọn) | `DEV_SEND_REAL` |
+  | Theo dõi lỗi (tùy chọn) | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` |
+  | Dev (tùy chọn) | `DEV_SEND_REAL`, `GIOI_HAN_TAN_SUAT` |
 
-- **Cron** (Vercel, 1 lần/ngày): `/api/cron/huy-qua-han`, `/api/cron/an-danh-hoa` [P2]. Cả hai yêu cầu `CRON_SECRET`.
-- **Log**: log của Vercel (log runtime chỉ giữ 1 giờ trên Hobby) + log JSON có cấu trúc ở webhook, tạo đơn, tác vụ định kỳ, gửi thông báo. [P2] Sentry, cảnh báo khi webhook lỗi liên tục.
-- **Sao lưu**: dựa vào khả năng khôi phục về thời điểm bất kỳ trong 24 giờ của Turso Free (tạo ra DB mới; không khôi phục được DB đã xoá). [P2] Xuất bản sao hằng ngày bằng GitHub Actions, lưu artifact 30 ngày.
+- **Cron** (Vercel, 1 lần/ngày): `/api/cron/huy-qua-han` (kèm dọn lượt giới hạn tần suất cũ), `/api/cron/an-danh-hoa`. Cả hai yêu cầu `CRON_SECRET`.
+- **Log**: log của Vercel (log runtime chỉ giữ 1 giờ trên Hobby) + log JSON có cấu trúc ở webhook, tạo đơn, tác vụ định kỳ, gửi thông báo. Sentry (tùy chọn, bật bằng `SENTRY_DSN`; không gửi dữ liệu cá nhân, token trong URL được che). [P2] Cảnh báo khi webhook lỗi liên tục.
+- **Sao lưu**: dựa vào khả năng khôi phục về thời điểm bất kỳ trong 24 giờ của Turso Free (tạo ra DB mới; không khôi phục được DB đã xoá). Bản sao hằng ngày bằng GitHub Actions: xuất SQL, nén, mã hoá AES-256 (repo public), artifact giữ 30 ngày (`docs/trien-khai.md` mục 6).
 - **Tên miền**: chưa mua; dùng `*.vercel.app`. Khi có tên miền: tên miền gốc làm chính, `www` chuyển hướng 301 về tên miền gốc.
 - **Telegram**: tạo bot bằng @BotFather, thêm vào nhóm "Đơn hàng", lấy `chat_id` qua `getUpdates`. Gửi bằng `sendMessage`, `parse_mode: HTML`, escape dữ liệu người dùng nhập; gặp lỗi 429 thì chờ theo `retry_after`. Không log URL vì có token. Dùng nhóm riêng cho dev/preview.
 - **Resend**: gửi từ subdomain `mail.<domain>`, vùng Tokyo, có SPF, DKIM và DMARC `p=none` (cần tên miền thật).
@@ -625,15 +637,16 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
 3. Đăng ký hộ kinh doanh; nộp thông báo website trên online.gov.vn; được xác nhận rồi mới mở Nhận đơn; gắn biểu tượng "Đã thông báo".
 4. Soạn nội dung thật cho 8 trang chính sách, xuất bản phiên bản.
 5. Bật các mục từng chuyển sang P2 vì cản trở test:
-   - giới hạn tần suất OTP;
-   - chống đơn ảo theo SĐT/IP;
-   - Nhận đơn mặc định tắt và chặn bật khi thiếu thông tin pháp lý;
-   - 2FA cho admin.
+   - ✅ giới hạn tần suất OTP;
+   - ✅ chống đơn ảo theo SĐT/IP (kể cả giới hạn số đơn Chờ xác nhận mỗi SĐT, để không ai giữ hết tồn kho bằng đơn COD giả);
+   - ✅ giới hạn tần suất tra cứu đơn (theo IP và SĐT) và số email gửi tới một địa chỉ mỗi giờ (10 email/giờ);
+   - ✅ Nhận đơn mặc định tắt và chặn bật khi thiếu thông tin pháp lý;
+   - ✅ 2FA cho admin.
 6. Tài khoản ngân hàng thật + tài khoản SePay thật (cân nhắc gói trả phí nếu vượt 50 giao dịch/tháng); thử quét QR bằng nhiều app.
-7. Sao lưu hằng ngày, Sentry; cân nhắc gói Turso trả phí (theo dõi việc Supabase mua lại Turso, thông báo 02/10/2026).
+7. ✅ Sao lưu hằng ngày, ✅ Sentry (cần tạo tài khoản và đặt DSN); cân nhắc gói Turso trả phí (theo dõi việc Supabase mua lại Turso, thông báo 02/10/2026).
 8. Ảnh sản phẩm thật, tên và logo thật.
 9. Hỏi người làm thuế về thời hạn lưu chứng từ; lưu hồ sơ tự công bố của nhà sản xuất (hoặc tự công bố nếu shop tự đóng gói); tránh thực phẩm bảo vệ sức khoẻ và quảng cáo công dụng chữa bệnh.
-10. Các mục [P2] còn lại: Ẩn danh hoá + tự ẩn danh sau 2 năm, soạn chính sách trong admin, hỏi lại đồng ý khi chính sách đổi, nhật ký tồn kho, các email phụ.
+10. Các mục [P2] còn lại: ✅ Ẩn danh hoá + tự ẩn danh sau 2 năm, ✅ soạn chính sách trong admin, ✅ hỏi lại đồng ý khi chính sách đổi, ✅ nhật ký tồn kho, ✅ các email phụ (trừ PDF đính kèm).
 
 ## 18. Thứ tự gợi ý để code
 
@@ -657,3 +670,6 @@ Mỗi bước là một hoặc vài PR, có test đi kèm.
 - Danh sách fair use của Vercel (trang render bằng JS); giới hạn của "Schedules" (tính năng thay Cron) trên Hobby; điều khoản dùng thương mại và giới hạn branching của Turso Free.
 - Thời hạn lưu chứng từ kế toán của hộ kinh doanh.
 - Giới hạn tần suất của deeplink VietQR (tài liệu ghi 5/phút, điều khoản ghi 10/phút); chưa thử trên điện thoại.
+- Danh sách mã BIN ngân hàng trong Cài đặt → Thanh toán (`src/lib/quan-tri/ngan-hang.ts`): đối chiếu lại với danh sách của NAPAS/VietQR.
+- Mẫu link tra cứu vận đơn của Viettel Post và J&T (`src/lib/don-hang/may-trang-thai.ts`): kiểm chứng trên trang của hãng.
+- Danh sách IP gửi webhook của SePay (developer.sepay.vn/vi/dia-chi-ip) nếu muốn chặn theo IP; hiện chỉ xác thực bằng API Key.
