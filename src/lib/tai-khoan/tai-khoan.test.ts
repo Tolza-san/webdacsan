@@ -118,3 +118,32 @@ describe("xoá tài khoản", () => {
     expect(await xacNhanXoaTaiKhoan(db, nd.id, "123456", new Date(bayGio.getTime() + 11 * 60_000))).toMatchObject({ ok: false, loi: expect.stringContaining("hết hạn") });
   });
 });
+
+describe("hỏi lại đồng ý khi chính sách đổi; bật/tắt khuyến mãi", () => {
+  it("chua → ok; có phiên bản Điều khoản mới → can_hoi_lai; đồng ý lại → ok", async () => {
+    const { trangThaiDongY, ghiDongYLanDau } = await import("./tai-khoan");
+    const { phienBanChinhSach } = await import("@/db/schema");
+    const ngu = { ip: null, userAgent: null, bayGio: new Date("2026-12-05T03:00:00Z") };
+    expect(await trangThaiDongY(db, "u1")).toBe("chua");
+    await ghiDongYLanDau(db, { id: "u1", email: "khach@x.vn" }, { dieuKhoan: true, khuyenMai: false }, ngu);
+    expect(await trangThaiDongY(db, "u1")).toBe("ok");
+    await db.insert(phienBanChinhSach).values({ trang: "dieu_khoan", soPhienBan: 99, ngayHieuLuc: ngu.bayGio, noiDung: "mới" });
+    expect(await trangThaiDongY(db, "u1")).toBe("can_hoi_lai");
+    await ghiDongYLanDau(db, { id: "u1", email: "khach@x.vn" }, { dieuKhoan: true, khuyenMai: false }, ngu);
+    expect(await trangThaiDongY(db, "u1")).toBe("ok");
+  });
+
+  it("bật rồi tắt khuyến mãi: mỗi lần đổi một Bản ghi đồng ý; bấm lại giá trị cũ không ghi thêm", async () => {
+    const { datNhanKhuyenMai } = await import("./tai-khoan");
+    const { banGhiDongY, user } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const ngu = { ip: null, userAgent: null, bayGio: new Date("2026-12-05T03:00:00Z") };
+    const nd = { id: "u1", email: "khach@x.vn" };
+    await datNhanKhuyenMai(db, nd, true, ngu);
+    await datNhanKhuyenMai(db, nd, true, ngu);
+    await datNhanKhuyenMai(db, nd, false, ngu);
+    const ds = (await db.select().from(banGhiDongY)).filter((b) => b.loai === "khuyen_mai");
+    expect(ds.map((b) => b.dongY)).toEqual([true, false]);
+    expect((await db.select().from(user).where(eq(user.id, "u1")))[0].nhanKhuyenMai).toBe(false);
+  });
+});

@@ -18,6 +18,7 @@
     "data:dia-gioi": "tsx scripts/sinh-dia-gioi.ts",
     "data:anh-mau": "tsx scripts/sinh-anh-mau.ts",
     "admin:tao": "tsx scripts/tao-admin.ts",
+    "otp:preview": "tsx scripts/otp-preview.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

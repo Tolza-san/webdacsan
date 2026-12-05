@@ -12,6 +12,7 @@ import { yeuCauKhach } from "@/lib/quyen";
 import { duongQuayLaiAnToan, ipTinCay } from "@/lib/tai-khoan/duong-dan";
 import { guiEmailMaXoa } from "@/lib/tai-khoan/phien";
 import {
+  datNhanKhuyenMai,
   capNhatHoSo,
   daDongY,
   datMacDinh,
@@ -135,4 +136,17 @@ export async function xacNhanXoa(_truoc: KetQuaForm, du: FormData): Promise<KetQ
   }
   console.info(JSON.stringify({ su_kien: "xoa_tai_khoan" }));
   redirect("/tai-khoan/da-xoa");
+}
+
+/** Bật/tắt nhận email khuyến mãi (mục 8); ghi Bản ghi đồng ý cho mỗi lần đổi. */
+export async function doiNhanKhuyenMai(bat: boolean): Promise<KetQua> {
+  const nd = await yeuCauKhach("/tai-khoan/ho-so");
+  const h = await headers();
+  await datNhanKhuyenMai(getDb(), { id: nd.id, email: nd.email }, bat === true, {
+    ip: ipTinCay(h),
+    userAgent: h.get("user-agent")?.slice(0, 300) ?? null,
+    bayGio: new Date(),
+  });
+  refresh(); // vẽ lại Hồ sơ với giá trị mới (công tắc dùng useOptimistic)
+  return { ok: true };
 }

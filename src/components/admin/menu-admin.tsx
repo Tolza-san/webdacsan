@@ -16,6 +16,7 @@ export const MUC_MENU = [
   { href: "/admin/dia-danh", chu: "Địa danh", dung: (p: string) => p.startsWith("/admin/dia-danh") },
   { href: "/admin/ma-giam-gia", chu: "Mã giảm giá", dung: (p: string) => p.startsWith("/admin/ma-giam-gia") },
   { href: "/admin/khach-hang", chu: "Khách hàng", dung: (p: string) => p.startsWith("/admin/khach-hang") },
+  { href: "/admin/chinh-sach", chu: "Chính sách", dung: (p: string) => p.startsWith("/admin/chinh-sach") },
   { href: "/admin/cai-dat", chu: "Cài đặt", dung: (p: string) => p.startsWith("/admin/cai-dat") },
 ];
 

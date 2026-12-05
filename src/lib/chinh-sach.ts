@@ -23,3 +23,6 @@ export const LINK_FOOTER = [
 export function trangTheoDuongDan(duongDan: string) {
   return TRANG_CHINH_SACH.find((t) => t.duongDan === duongDan);
 }
+
+/** Độ dài tối đa nội dung một Phiên bản chính sách (dùng chung cho form admin và server). */
+export const DO_DAI_TOI_DA_CHINH_SACH = 100_000;

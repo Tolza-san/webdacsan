@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useActionState, useId } from "react";
 import { dongYLanDau } from "@/app/(cua-hang)/tai-khoan/hanh-dong";
 
-/** Đồng ý ở lần đăng nhập đầu (mục 8): 2 ô, không tick sẵn. */
-export function FormDongY({ tiep }: { tiep: string }) {
+/**
+ * Đồng ý ở lần đăng nhập đầu (mục 8): 2 ô, không tick sẵn. Khi hỏi lại vì chính sách đổi
+ * chỉ có ô bắt buộc (nhận khuyến mãi giữ nguyên, đổi ở Hồ sơ).
+ */
+export function FormDongY({ tiep, hoiLai = false }: { tiep: string; hoiLai?: boolean }) {
   const [trangThai, guiDi, dangGui] = useActionState(dongYLanDau, { loi: null });
   const idLoi = useId();
   return (
@@ -36,10 +39,12 @@ export function FormDongY({ tiep }: { tiep: string }) {
           </span>
         </span>
       </label>
-      <label className="flex items-start gap-3">
-        <input type="checkbox" name="khuyenMai" className="mt-1 size-4 shrink-0" />
-        <span>Tôi muốn nhận email khuyến mãi (không bắt buộc).</span>
-      </label>
+      {!hoiLai && (
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="khuyenMai" className="mt-1 size-4 shrink-0" />
+          <span>Tôi muốn nhận email khuyến mãi (không bắt buộc).</span>
+        </label>
+      )}
       {trangThai.loi && (
         <p id={idLoi} role="alert" className="text-sm text-red-700">
           {trangThai.loi}

@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { eq } from "drizzle-orm";
+import { CongTacKhuyenMai } from "@/components/cua-hang/tai-khoan/cong-tac-khuyen-mai";
 import { FormHoSo } from "@/components/cua-hang/tai-khoan/form-ho-so";
+import { getDb } from "@/db";
+import { user } from "@/db/schema";
 import { yeuCauKhachDaDongY } from "@/lib/tai-khoan/phien";
 
 export const metadata: Metadata = { title: "Hồ sơ" };
 
-/** Hồ sơ: họ tên, SĐT; không đổi được email (mục 8). [P2] Bật/tắt nhận khuyến mãi. */
+/** Hồ sơ: họ tên, SĐT (không đổi được email); bật/tắt nhận khuyến mãi (mục 8). */
 export default function TrangHoSo() {
   return (
     <>
@@ -19,5 +23,11 @@ export default function TrangHoSo() {
 
 async function NoiDung() {
   const nd = await yeuCauKhachDaDongY("/tai-khoan/ho-so");
-  return <FormHoSo email={nd.email} hoTen={nd.hoTen ?? ""} sdt={nd.sdt ?? ""} />;
+  const [u] = await getDb().select({ nhanKhuyenMai: user.nhanKhuyenMai }).from(user).where(eq(user.id, nd.id));
+  return (
+    <>
+      <FormHoSo email={nd.email} hoTen={nd.hoTen ?? ""} sdt={nd.sdt ?? ""} />
+      <CongTacKhuyenMai dangBat={u?.nhanKhuyenMai ?? false} />
+    </>
+  );
 }

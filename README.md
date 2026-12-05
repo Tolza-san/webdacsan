@@ -69,7 +69,7 @@ Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ 
 ## Trang quản trị (bước 5)
 
 - Đăng nhập: `/admin/dang-nhap`, email `admin@local.test` (có sẵn sau `pnpm db:reset`). Ở **local** mã OTP luôn là `000000`; mã cũng hiện trong `/dev/hop-thu`.
-- Ở **preview**, mã OTP không cố định và hộp thư dev cũng yêu cầu đăng nhập admin, nên lần đăng nhập đầu cần nhận OTP qua email thật: đặt `DEV_SEND_REAL=1` cùng `RESEND_API_KEY`/`EMAIL_FROM`.
+- Ở **preview**, mã OTP không cố định (chỉ local mới là `000000`). Sau khi bấm "Gửi mã", chạy `pnpm otp:preview [email]` trên máy để đọc mã mới nhất từ DB preview (cần file `.env.preview.local` có `DATABASE_URL`/`DATABASE_AUTH_TOKEN` của DB preview; lệnh chỉ đọc, từ chối DB production). Hoặc đặt `DEV_SEND_REAL=1` cùng `RESEND_API_KEY`/`EMAIL_FROM` để nhận mã qua email thật.
 - Đơn hàng: `/admin/don-hang` (tab, tìm kiếm, lọc ngày) → chi tiết đơn: chỉ hiện các thao tác hợp lệ (Xác nhận → Giao cho hãng vận chuyển → Đã giao; Huỷ có lý do; Đã hoàn tiền), nhật ký, "Sao chép thông tin giao", sửa người nhận (cảnh báo khi đổi Vùng giao).
 - Khách tự huỷ: trên trang đơn, khi đơn còn Chờ xác nhận và chưa thanh toán. Tồn kho được cộng lại; email + Telegram nằm trong `/dev/hop-thu`.
 
@@ -131,3 +131,10 @@ Thử nhanh: ở `/tai-khoan/dang-nhap` gửi mã, bấm "Đổi email" rồi g�
 - **Nhận đơn**: không bật được khi thiếu thông tin pháp lý (Cài đặt → Cửa hàng); ở production còn cần link "Đã thông báo Bộ Công Thương". DB production do `pnpm admin:tao` tạo cấu hình với Nhận đơn tắt. Sửa thông tin ĐKKD sau khi đã có link thông báo thì hiện nhắc sửa thông báo trong 20 ngày làm việc.
 - **Xác minh 2 bước (TOTP)**: production bắt buộc với admin; local/preview tùy chọn. Thử ở local: Cài đặt → Bảo mật → Bắt đầu cài đặt → quét QR bằng app xác thực (hoặc nhập khoá thủ công) → nhập mã → lưu 10 mã dự phòng. Đăng xuất rồi đăng nhập lại: sau mã `000000` sẽ tới `/admin/xac-minh`. Tắt lại ở Cài đặt → Bảo mật (cần mã hiện tại).
 - **Quản trị viên**: Cài đặt → Quản trị viên để thêm/gỡ theo email.
+
+## Dữ liệu cá nhân (bước 11, đợt C)
+
+- **Chính sách** (`/admin/chinh-sach`): soạn Markdown, xem trước, "Xuất bản" tạo phiên bản mới có hiệu lực ngay, không sửa được nữa. Xuất bản Điều khoản hoặc Bảo mật thì khách có tài khoản bị hỏi đồng ý lại ở lần mở `/tai-khoan` kế tiếp.
+- **Ẩn danh hoá** (Khách hàng → "Ẩn danh hoá", gõ lại email): xoá tài khoản + Sổ địa chỉ; đơn đã kết thúc thay tên/SĐT/email/địa chỉ bằng "Đã ẩn danh"; đơn chưa kết thúc hiện nhãn "Chờ ẩn danh" và được ẩn danh bởi cron `/api/cron/an-danh-hoa` khi kết thúc. Cron này cũng tự ẩn danh đơn kết thúc quá 2 năm.
+  - Thử cron ở local: `curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/an-danh-hoa`.
+- **Khuyến mãi**: khách bật/tắt ở `/tai-khoan/ho-so`; mỗi lần đổi ghi một Bản ghi đồng ý.

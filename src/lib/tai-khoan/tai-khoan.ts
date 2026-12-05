@@ -33,14 +33,29 @@ async function phienBanHienHanh(db: Db, trang: TrangChinhSach) {
 // Đồng ý ở lần đăng nhập đầu
 // ---------------------------------------------------------------------------
 
-/** Đã có Bản ghi đồng ý bắt buộc gắn với tài khoản chưa. [P2] hỏi lại khi chính sách có phiên bản mới. */
-export async function daDongY(db: Db, userId: string): Promise<boolean> {
+/**
+ * Trạng thái đồng ý của tài khoản (mục 8): "chua" (lần đầu), "can_hoi_lai" (Điều khoản hoặc
+ * Chính sách bảo mật đã có phiên bản mới hơn bản khách đồng ý), "ok".
+ */
+export type TrangThaiDongY = "chua" | "can_hoi_lai" | "ok";
+
+export async function trangThaiDongY(db: Db, userId: string): Promise<TrangThaiDongY> {
   const r = await db
-    .select({ loai: banGhiDongY.loai })
+    .select({ loai: banGhiDongY.loai, pb: banGhiDongY.phienBanChinhSachId })
     .from(banGhiDongY)
     .where(and(eq(banGhiDongY.userId, userId), eq(banGhiDongY.dongY, true), inArray(banGhiDongY.loai, ["dieu_khoan_doi_tra", "du_lieu_ca_nhan"])));
   const loai = new Set(r.map((x) => x.loai));
-  return loai.has("dieu_khoan_doi_tra") && loai.has("du_lieu_ca_nhan");
+  if (!loai.has("dieu_khoan_doi_tra") || !loai.has("du_lieu_ca_nhan")) return "chua";
+  // Đã đồng ý đúng phiên bản hiện hành của từng chính sách chưa (phiên bản null: chưa có chính sách).
+  const [pbDieuKhoan, pbBaoMat] = await Promise.all([phienBanHienHanh(db, "dieu_khoan"), phienBanHienHanh(db, "bao_mat")]);
+  const daDongYBan = (l: "dieu_khoan_doi_tra" | "du_lieu_ca_nhan", pb: number | null) =>
+    pb === null || r.some((x) => x.loai === l && x.pb === pb);
+  return daDongYBan("dieu_khoan_doi_tra", pbDieuKhoan) && daDongYBan("du_lieu_ca_nhan", pbBaoMat) ? "ok" : "can_hoi_lai";
+}
+
+/** Đã đồng ý phiên bản hiện hành của các chính sách bắt buộc chưa. */
+export async function daDongY(db: Db, userId: string): Promise<boolean> {
+  return (await trangThaiDongY(db, userId)) === "ok";
 }
 
 export async function ghiDongYLanDau(
@@ -49,6 +64,8 @@ export async function ghiDongYLanDau(
   dongY: { dieuKhoan: boolean; khuyenMai: boolean },
   ngu: NguCanh,
 ): Promise<{ ok: true } | { ok: false; loi: string }> {
+  // Dùng cho cả lần đầu và khi hỏi lại vì chính sách đổi (lúc hỏi lại không có ô khuyến mãi: khuyenMai = false,
+  // không thu hồi đồng ý khuyến mãi cũ; khách bật/tắt ở Hồ sơ).
   if (!dongY.dieuKhoan) return { ok: false, loi: "Bạn cần đồng ý Điều khoản và Chính sách bảo mật để dùng tài khoản." };
   const [u] = await db.select({ sdt: user.sdt }).from(user).where(eq(user.id, nd.id));
   const [pbDieuKhoan, pbBaoMat] = await Promise.all([phienBanHienHanh(db, "dieu_khoan"), phienBanHienHanh(db, "bao_mat")]);
@@ -67,6 +84,27 @@ export async function ghiDongYLanDau(
 // ---------------------------------------------------------------------------
 // Hồ sơ
 // ---------------------------------------------------------------------------
+
+/** Bật/tắt nhận email khuyến mãi (mục 8): mỗi lần đổi ghi một Bản ghi đồng ý (đồng ý hoặc rút lại). */
+export async function datNhanKhuyenMai(db: Db, nd: { id: string; email: string }, bat: boolean, ngu: NguCanh): Promise<void> {
+  const [u] = await db.select({ sdt: user.sdt, nhanKhuyenMai: user.nhanKhuyenMai }).from(user).where(eq(user.id, nd.id));
+  if (!u || u.nhanKhuyenMai === bat) return;
+  const pbBaoMat = await phienBanHienHanh(db, "bao_mat");
+  await db.transaction(async (tx) => {
+    await tx.insert(banGhiDongY).values({
+      loai: "khuyen_mai",
+      dongY: bat,
+      phienBanChinhSachId: pbBaoMat,
+      userId: nd.id,
+      email: nd.email,
+      sdt: u.sdt ?? "",
+      thoiDiem: ngu.bayGio,
+      ip: ngu.ip,
+      userAgent: ngu.userAgent,
+    });
+    await tx.update(user).set({ nhanKhuyenMai: bat, updatedAt: ngu.bayGio }).where(eq(user.id, nd.id));
+  });
+}
 
 export const hoSoSchema = z.object({
   hoTen: z.string().trim().min(2, { error: "Họ tên quá ngắn." }).max(100),

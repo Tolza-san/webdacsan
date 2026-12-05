@@ -330,11 +330,11 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
 - OTP:
   - [P1] Hiệu lực 10 phút; nhập sai 5 lần thì mã bị huỷ. Gửi OTP không `await`, chạy trong `after()`.
   - Mỗi email 3 mã/15 phút và 1 mã/60 giây, mỗi IP 10 mã/giờ (hook `before` của Better Auth); nút "Gửi lại mã" đếm ngược 60 giây.
-- **Lần đăng nhập đầu tiên** hiện 2 ô, không tick sẵn: đồng ý điều khoản + bảo mật (bắt buộc), nhận khuyến mãi (tùy chọn). Kết quả ghi thành Bản ghi đồng ý. [P2] Khi chính sách có phiên bản mới thì hỏi lại ở lần đăng nhập kế tiếp.
+- **Lần đăng nhập đầu tiên** hiện 2 ô, không tick sẵn: đồng ý điều khoản + bảo mật (bắt buộc), nhận khuyến mãi (tùy chọn). Kết quả ghi thành Bản ghi đồng ý. Khi Điều khoản hoặc Chính sách bảo mật có phiên bản mới, khách được hỏi lại (chỉ ô bắt buộc) ở lần mở trang tài khoản kế tiếp.
 - **Tài khoản khách**:
   - Xem lịch sử đơn: mọi đơn có `email` trùng với email đã xác minh, kể cả đơn đặt trước khi có tài khoản. Không gộp theo SĐT.
   - Sổ địa chỉ: nhiều địa chỉ, một mặc định.
-  - Hồ sơ: họ tên, SĐT. [P2] Bật/tắt nhận khuyến mãi.
+  - Hồ sơ: họ tên, SĐT; bật/tắt nhận khuyến mãi (mỗi lần đổi ghi một Bản ghi đồng ý, đồng ý hoặc rút lại).
   - Không đổi được email.
 - **Thanh toán khi đã đăng nhập**: email của đơn khoá theo email tài khoản. Tên và SĐT tự điền, vẫn sửa được. Địa chỉ chọn từ sổ hoặc nhập mới, kèm ô "Lưu vào sổ địa chỉ" mặc định bật.
 - **Xoá tài khoản**: khách tự xoá, xác nhận bằng OTP. Tài khoản và Sổ địa chỉ bị xoá hẳn; đơn cũ được giữ nhưng tách khỏi tài khoản.
@@ -429,7 +429,7 @@ Khung pháp lý đang áp dụng: Luật TMĐT 122/2025 + NĐ 248/2026; Luật B
 | Tra cứu đơn hàng | `/tra-cuu-don` | (chức năng, không phải văn bản) |
 
 - [P1] Mỗi trang có ít nhất một Phiên bản chính sách (tạo bằng seed hoặc script). Trang công khai hiện phiên bản hiện hành kèm "Cập nhật ngày…".
-- [P2] Admin soạn bằng Markdown có xem trước; bấm "Xuất bản" tạo phiên bản mới, không sửa được nữa.
+- Admin soạn ở **Chính sách** (`/admin/chinh-sach`) bằng Markdown có xem trước; bấm "Xuất bản" tạo phiên bản mới, **có hiệu lực ngay** (không hẹn ngày), không sửa hay xoá được nữa. [P2] Trang theo phiên bản cho "Giới thiệu".
 - Nội dung thật do chủ shop soạn trước khi vận hành.
 
 ### 10.4 Bên thứ ba
@@ -445,12 +445,12 @@ Chính sách bảo mật liệt kê các bên nhận dữ liệu của khách:
 
 ### 10.5 Xoá dữ liệu và thời hạn lưu
 
-- [P2] **Ẩn danh hoá** (khi khách yêu cầu xoá, qua email; admin làm trong màn Khách hàng, xác nhận bằng cách gõ lại email):
+- **Ẩn danh hoá** (khi khách yêu cầu xoá, qua email; admin làm trong màn Khách hàng, xác nhận bằng cách gõ lại email):
   - xoá hẳn tài khoản và Sổ địa chỉ;
   - trên các đơn đã kết thúc (`da_giao`, `da_huy`): thay tên, SĐT, email, địa chỉ chi tiết bằng "Đã ẩn danh"; giữ Mã đơn, hàng, tiền, ngày, tỉnh nhận, nhật ký;
-  - đơn chưa kết thúc thì chờ kết thúc rồi mới ẩn danh;
+  - đơn chưa kết thúc thì chờ kết thúc rồi mới ẩn danh (đơn Đã huỷ mà đã thanh toán, chưa hoàn tiền cũng tính là chưa kết thúc);
   - email và SĐT trong Bản ghi đồng ý cũng được ẩn danh.
-- [P2] Thông tin liên hệ trên đơn **tự Ẩn danh hoá 2 năm sau khi đơn kết thúc** (`/api/cron/an-danh-hoa`, hằng ngày). Dữ liệu tiền và hàng giữ lâu dài. Thời hạn lưu chứng từ kế toán bắt buộc với hộ kinh doanh chưa được kiểm chứng; hỏi người làm thuế trước khi vận hành.
+- Thông tin liên hệ trên đơn **tự Ẩn danh hoá 2 năm sau khi đơn kết thúc** (thời điểm kết thúc lấy theo lần cập nhật cuối của đơn) (`/api/cron/an-danh-hoa`, hằng ngày). Dữ liệu tiền và hàng giữ lâu dài. Thời hạn lưu chứng từ kế toán bắt buộc với hộ kinh doanh chưa được kiểm chứng; hỏi người làm thuế trước khi vận hành.
 - **Cookie**: chỉ cookie kỹ thuật, không có banner cookie. Không dùng pixel quảng cáo hay Google Analytics. Nếu cần thống kê truy cập thì dùng công cụ không cookie (ví dụ Vercel Web Analytics) và ghi vào chính sách.
 
 ### 10.6 Trang sản phẩm và footer
@@ -617,7 +617,7 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
   | Ảnh (tùy chọn) | `BLOB_READ_WRITE_TOKEN` |
   | Dev (tùy chọn) | `DEV_SEND_REAL`, `GIOI_HAN_TAN_SUAT` |
 
-- **Cron** (Vercel, 1 lần/ngày): `/api/cron/huy-qua-han`, `/api/cron/an-danh-hoa` [P2]. Cả hai yêu cầu `CRON_SECRET`.
+- **Cron** (Vercel, 1 lần/ngày): `/api/cron/huy-qua-han` (kèm dọn lượt giới hạn tần suất cũ), `/api/cron/an-danh-hoa`. Cả hai yêu cầu `CRON_SECRET`.
 - **Log**: log của Vercel (log runtime chỉ giữ 1 giờ trên Hobby) + log JSON có cấu trúc ở webhook, tạo đơn, tác vụ định kỳ, gửi thông báo. [P2] Sentry, cảnh báo khi webhook lỗi liên tục.
 - **Sao lưu**: dựa vào khả năng khôi phục về thời điểm bất kỳ trong 24 giờ của Turso Free (tạo ra DB mới; không khôi phục được DB đã xoá). [P2] Xuất bản sao hằng ngày bằng GitHub Actions, lưu artifact 30 ngày.
 - **Tên miền**: chưa mua; dùng `*.vercel.app`. Khi có tên miền: tên miền gốc làm chính, `www` chuyển hướng 301 về tên miền gốc.
@@ -640,7 +640,7 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
 7. Sao lưu hằng ngày, Sentry; cân nhắc gói Turso trả phí (theo dõi việc Supabase mua lại Turso, thông báo 02/10/2026).
 8. Ảnh sản phẩm thật, tên và logo thật.
 9. Hỏi người làm thuế về thời hạn lưu chứng từ; lưu hồ sơ tự công bố của nhà sản xuất (hoặc tự công bố nếu shop tự đóng gói); tránh thực phẩm bảo vệ sức khoẻ và quảng cáo công dụng chữa bệnh.
-10. Các mục [P2] còn lại: Ẩn danh hoá + tự ẩn danh sau 2 năm, soạn chính sách trong admin, hỏi lại đồng ý khi chính sách đổi, nhật ký tồn kho, các email phụ.
+10. Các mục [P2] còn lại: ✅ Ẩn danh hoá + tự ẩn danh sau 2 năm, ✅ soạn chính sách trong admin, ✅ hỏi lại đồng ý khi chính sách đổi, nhật ký tồn kho, các email phụ.
 
 ## 18. Thứ tự gợi ý để code
 

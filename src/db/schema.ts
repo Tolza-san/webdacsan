@@ -290,6 +290,10 @@ export const donHang = sqliteTable(
       .notNull()
       .default("chua_thanh_toan"),
     canKiemTra: integer("can_kiem_tra", { mode: "boolean" }).notNull().default(false),
+    // Ẩn danh hoá (mục 10.5): thông tin liên hệ đã thay bằng "Đã ẩn danh" lúc nào; `choAnDanh`:
+    // khách đã yêu cầu xoá nhưng đơn chưa kết thúc, tác vụ hằng ngày sẽ ẩn danh khi đơn kết thúc.
+    anDanhLuc: integer("an_danh_luc", { mode: "timestamp" }),
+    choAnDanh: integer("cho_an_danh", { mode: "boolean" }).notNull().default(false),
     // Tiền (không bao giờ đổi sau khi đặt, mục 4.4)
     tienHang: integer("tien_hang").notNull(),
     maGiamGia: text("ma_giam_gia", { mode: "json" }).$type<BanSaoMaGiamGia>(),

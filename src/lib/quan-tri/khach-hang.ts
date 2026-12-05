@@ -28,6 +28,8 @@ export type KhachHang = {
   nhanKhuyenMai: boolean;
   /** Đơn gần nhất, null nếu chưa có đơn. */
   donGanNhat: Date | null;
+  /** Đã yêu cầu xoá dữ liệu, còn đơn chưa kết thúc đang chờ ẩn danh. */
+  choAnDanh: boolean;
 };
 
 type Dong = {
@@ -39,6 +41,7 @@ type Dong = {
   tong_chi_tieu: number;
   nhan_khuyen_mai: number;
   don_gan_nhat: number | null;
+  cho_an_danh: number;
   thu_tu: number;
 };
 
@@ -47,14 +50,16 @@ const thoatLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 const CTE = sql`
   WITH don AS (
-    SELECT lower(email) AS e, ho_ten, sdt, tao_luc, tong_tien, trang_thai_thanh_toan,
+    SELECT lower(email) AS e, ho_ten, sdt, tao_luc, tong_tien, trang_thai_thanh_toan, cho_an_danh,
       ROW_NUMBER() OVER (PARTITION BY lower(email) ORDER BY tao_luc DESC, id DESC) AS rn
     FROM don_hang
+    WHERE an_danh_luc IS NULL -- đơn đã ẩn danh không còn thuộc khách nào
   ),
   tong_don AS (
     SELECT e, COUNT(*) AS so_don,
       COALESCE(SUM(CASE WHEN trang_thai_thanh_toan = 'da_thanh_toan' THEN tong_tien ELSE 0 END), 0) AS tong_chi_tieu,
-      MAX(tao_luc) AS don_gan_nhat
+      MAX(tao_luc) AS don_gan_nhat,
+      MAX(cho_an_danh) AS cho_an_danh
     FROM don GROUP BY e
   ),
   tk AS (
@@ -75,6 +80,7 @@ const CTE = sql`
       COALESCE(tong_don.tong_chi_tieu, 0) AS tong_chi_tieu,
       COALESCE(dong_y.dong_y, tk.nhan_khuyen_mai, 0) AS nhan_khuyen_mai,
       tong_don.don_gan_nhat AS don_gan_nhat,
+      COALESCE(tong_don.cho_an_danh, 0) AS cho_an_danh,
       COALESCE(tong_don.don_gan_nhat, tk.created_at, 0) AS thu_tu
     FROM ds
     LEFT JOIN tong_don ON tong_don.e = ds.e
@@ -112,6 +118,7 @@ export async function danhSachKhachHang(db: Db, boLoc: { q?: string; trang?: num
     tongChiTieu: Number(d.tong_chi_tieu),
     nhanKhuyenMai: !!d.nhan_khuyen_mai,
     donGanNhat: d.don_gan_nhat == null ? null : new Date(Number(d.don_gan_nhat) * 1000),
+    choAnDanh: !!d.cho_an_danh,
   }));
   return { khach, tong: Number(dem?.tong ?? 0), trang };
 }

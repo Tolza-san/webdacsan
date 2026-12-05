@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { NutAnDanh } from "@/components/admin/nut-an-danh";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -72,7 +73,14 @@ async function DanhSach({ searchParams }: Pick<PageProps<"/admin/khach-hang">, "
           <TableBody>
             {kq.khach.map((k) => (
               <TableRow key={k.email}>
-                <TableCell className="font-medium">{k.email}</TableCell>
+                <TableCell className="font-medium">
+                  {k.email}
+                  {k.choAnDanh && (
+                    <Badge variant="outline" className="ml-2">
+                      Chờ ẩn danh
+                    </Badge>
+                  )}
+                </TableCell>
                 <TableCell>{k.hoTen ?? "—"}</TableCell>
                 <TableCell className="whitespace-nowrap">{k.sdt ?? "—"}</TableCell>
                 <TableCell>{k.coTaiKhoan ? <Badge variant="secondary">Có</Badge> : <span className="text-muted-foreground">Không</span>}</TableCell>
@@ -80,7 +88,7 @@ async function DanhSach({ searchParams }: Pick<PageProps<"/admin/khach-hang">, "
                 <TableCell className="text-right">{dinhDangTien(k.tongChiTieu)}</TableCell>
                 <TableCell>{k.nhanKhuyenMai ? <Badge variant="outline">Đồng ý</Badge> : <span className="text-muted-foreground">Không</span>}</TableCell>
                 <TableCell className="whitespace-nowrap">{k.donGanNhat ? NGAY_VN.format(k.donGanNhat) : "—"}</TableCell>
-                <TableCell>
+                <TableCell className="whitespace-nowrap">
                   {k.soDon > 0 && (
                     <Link
                       href={`/admin/don-hang?${new URLSearchParams({ tab: "tat_ca", q: k.email })}`}
@@ -90,6 +98,7 @@ async function DanhSach({ searchParams }: Pick<PageProps<"/admin/khach-hang">, "
                       Xem các đơn
                     </Link>
                   )}
+                  <NutAnDanh email={k.email} />
                 </TableCell>
               </TableRow>
             ))}
