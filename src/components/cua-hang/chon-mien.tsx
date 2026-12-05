@@ -18,7 +18,7 @@ export function ChonMien({ khoi }: { khoi: Record<Mien, React.ReactNode> }) {
             type="button"
             aria-pressed={mien === m}
             onClick={() => setMien(m)}
-            className={cn("rounded-full py-2", mien === m && "bg-navy text-white")}
+            className={cn("rounded-full py-2", mien === m && "bg-son-mai text-white")}
           >
             {NHAN[m]}
           </button>

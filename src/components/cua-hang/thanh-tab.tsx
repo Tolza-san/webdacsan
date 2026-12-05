@@ -1,19 +1,20 @@
 "use client";
 
+import { Gift, House, MapPin, ShoppingBag, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { HuyHieuGio } from "./so-gio";
 
 const TAB = [
-  { href: "/", chu: "Trang chủ", icon: "⌂", khop: (p: string) => p === "/" },
-  { href: "/hop-qua", chu: "Hộp quà", icon: "🎁", khop: (p: string) => p.startsWith("/hop-qua") },
-  { href: "/dia-danh", chu: "Địa danh", icon: "◎", khop: (p: string) => p.startsWith("/dia-danh") },
-  { href: "/gio-hang", chu: "Giỏ", icon: "🛍", khop: (p: string) => p.startsWith("/gio-hang") },
-  { href: "/tai-khoan", chu: "Tài khoản", icon: "◯", khop: (p: string) => p.startsWith("/tai-khoan") },
+  { href: "/", chu: "Trang chủ", icon: House, khop: (p: string) => p === "/" },
+  { href: "/hop-qua", chu: "Hộp quà", icon: Gift, khop: (p: string) => p.startsWith("/hop-qua") },
+  { href: "/dia-danh", chu: "Địa danh", icon: MapPin, khop: (p: string) => p.startsWith("/dia-danh") },
+  { href: "/gio-hang", chu: "Giỏ", icon: ShoppingBag, khop: (p: string) => p.startsWith("/gio-hang") },
+  { href: "/tai-khoan", chu: "Tài khoản", icon: UserRound, khop: (p: string) => p.startsWith("/tai-khoan") },
 ];
 
-/** Điện thoại (M2): 5 tab cố định ở đáy. Ẩn ở trang thanh toán (bước 4). */
+/** Điện thoại (M2): 5 tab cố định ở đáy, icon nét (lucide) đồng bộ. Ẩn ở trang thanh toán (bước 4). */
 export function ThanhTab() {
   return <KhungThanhTab duongDan={usePathname()} />;
 }
@@ -38,8 +39,8 @@ export function KhungThanhTab({ duongDan }: { duongDan: string }) {
               dangChon ? "text-gold" : "text-[#f1e3c6]/70",
             )}
           >
-            <span className="relative text-lg leading-6">
-              <span aria-hidden>{t.icon}</span>
+            <span className="relative flex h-6 items-center">
+              <t.icon aria-hidden className="size-5" strokeWidth={dangChon ? 2.25 : 1.75} />
               {t.href === "/gio-hang" && <HuyHieuGio />}
             </span>
             {t.chu}

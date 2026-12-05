@@ -32,7 +32,7 @@ export function NutThemVaoGio({
           if (window.matchMedia("(min-width: 768px)").matches) moNganKeo(true);
           else setDaThem(true);
         }}
-        className="h-full min-h-11 w-full rounded-[inherit] bg-navy px-7 tracking-wide text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800"
+        className="h-full min-h-11 w-full rounded-[inherit] bg-son-mai px-7 tracking-wide text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800"
       >
         {children}
       </button>

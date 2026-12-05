@@ -51,7 +51,7 @@ export function SoDiaChi({ ds, danhSachTinh }: { ds: DiaChiHien[]; danhSachTinh:
         <FormDiaChi danhSachTinh={danhSachTinh} laDauTien={ds.length === 0} onXong={dong} />
       ) : (
         ds.length < 20 && (
-          <button ref={nutThem} type="button" onClick={() => setDangSua("moi")} className="border border-navy px-6 py-2.5">
+          <button ref={nutThem} type="button" onClick={() => setDangSua("moi")} className="border border-son-mai px-6 py-2.5">
             Thêm địa chỉ
           </button>
         )
@@ -77,7 +77,7 @@ function TheDiaChi({ dc, onSua }: { dc: DiaChiHien; onSua: () => void }) {
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-medium">{dc.nguoiNhan}</p>
         <p className="text-sm text-stone-600">{dc.sdt}</p>
-        {dc.macDinh && <span className="bg-navy px-2 py-0.5 text-xs uppercase tracking-wider text-gold">Mặc định</span>}
+        {dc.macDinh && <span className="bg-son-mai px-2 py-0.5 text-xs uppercase tracking-wider text-gold">Mặc định</span>}
       </div>
       <p className="mt-1 text-sm">
         {dc.diaChiChiTiet}, {dc.xaTen}, {dc.tinhTen}
@@ -213,7 +213,7 @@ function FormDiaChi({ danhSachTinh, dc, laDauTien, onXong }: { danhSachTinh: Tin
         </p>
       )}
       <div className="flex gap-3">
-        <button type="submit" disabled={dang} className="bg-navy px-6 py-2.5 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
+        <button type="submit" disabled={dang} className="bg-son-mai px-6 py-2.5 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
           {dang ? "Đang lưu…" : "Lưu địa chỉ"}
         </button>
         <button type="button" onClick={onXong} className="px-4 py-2.5 underline">

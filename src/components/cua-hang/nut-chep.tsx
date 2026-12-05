@@ -14,7 +14,7 @@ export function NutChep({ giaTri, nhan }: { giaTri: string; nhan: string }) {
         setDaChep(true);
         setTimeout(() => setDaChep(false), 2_000);
       }}
-      className="shrink-0 border border-navy px-3 py-1 text-sm hover:bg-navy/5"
+      className="shrink-0 border border-son-mai px-3 py-1 text-sm hover:bg-son-mai/5"
     >
       <span aria-live="polite">{daChep ? "Đã chép" : "Chép"}</span>
     </button>

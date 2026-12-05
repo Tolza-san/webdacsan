@@ -43,7 +43,7 @@ export function FormHoSo({ email, hoTen, sdt }: { email: string; hoTen: string; 
           Đã lưu hồ sơ.
         </p>
       )}
-      <button type="submit" disabled={dangGui} className="bg-navy px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
+      <button type="submit" disabled={dangGui} className="bg-son-mai px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
         {dangGui ? "Đang lưu…" : "Lưu"}
       </button>
     </form>

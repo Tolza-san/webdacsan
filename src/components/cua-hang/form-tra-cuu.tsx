@@ -16,7 +16,7 @@ export function FormTraCuu() {
         <input id="sdt" name="sdt" type="tel" inputMode="tel" required className="o-nhap" />
       </div>
       {trangThai.loi && <p role="alert" className="text-sm text-red-700">{trangThai.loi}</p>}
-      <button type="submit" disabled={dangGui} className="bg-navy px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
+      <button type="submit" disabled={dangGui} className="bg-son-mai px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
         {dangGui ? "Đang tìm…" : "Tra cứu"}
       </button>
     </form>

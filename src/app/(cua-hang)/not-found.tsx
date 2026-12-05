@@ -6,7 +6,7 @@ export default function KhongTimThay() {
       <p className="text-xs uppercase tracking-[0.3em] text-bronze-dam">404</p>
       <h1 className="mt-2 font-heading text-4xl">Không tìm thấy trang</h1>
       <p className="mt-4 text-stone-600">Trang bạn tìm không có hoặc đã được chuyển đi.</p>
-      <Link href="/" className="mt-8 inline-block bg-navy px-7 py-3 text-[#f1e3c6]">
+      <Link href="/" className="mt-8 inline-block bg-son-mai px-7 py-3 text-[#f1e3c6]">
         Về trang chủ
       </Link>
     </div>

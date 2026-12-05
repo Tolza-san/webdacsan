@@ -1,5 +1,6 @@
 "use client";
 
+import { Tabs } from "@base-ui/react/tabs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -128,7 +129,7 @@ export function KhuMua({
                 onChange={() => chonQuyCach(q.slug)}
                 className="peer sr-only"
               />
-              <span className="block cursor-pointer rounded-full border border-stone-300 px-4 py-2 text-sm peer-checked:border-navy peer-checked:bg-navy peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy peer-disabled:cursor-not-allowed peer-disabled:text-stone-600 peer-disabled:line-through">
+              <span className="block cursor-pointer rounded-full border border-stone-300 px-4 py-2 text-sm peer-checked:border-son-mai peer-checked:bg-son-mai peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-son-mai peer-disabled:cursor-not-allowed peer-disabled:text-stone-600 peer-disabled:line-through">
                 {q.ten}
                 {!conHang(q) && <span className="sr-only"> (hết hàng)</span>}
               </span>
@@ -152,8 +153,16 @@ export function KhuMua({
         </select>
       </label>
 
-      <p className={cn("mt-2 text-sm", tonKho.loai === "het_hang" && "text-red-700", tonKho.loai === "sap_het" && "text-bronze-dam")}>
-        {tonKho.chu}
+      <p className="mt-2 text-sm">
+        <span
+          className={cn(
+            tonKho.loai === "con_hang" && "text-emerald-800",
+            tonKho.loai === "het_hang" && "text-red-700",
+            tonKho.loai === "sap_het" && "text-bronze-dam",
+          )}
+        >
+          {tonKho.chu}
+        </span>
         <span className="md:hidden"> · {dongShip}</span>
       </p>
 
@@ -197,39 +206,86 @@ export function KhuMua({
         )}
       </p>
 
-      <div className="mt-6 border-t border-stone-300">
-        <details open className="border-b border-stone-300 py-4">
-          <summary className="cursor-pointer font-heading text-lg">Câu chuyện</summary>
-          <p className="mt-3 text-sm leading-relaxed">{dacSan.cauChuyen}</p>
-        </details>
-        <details className="border-b border-stone-300 py-4">
-          <summary className="cursor-pointer font-heading text-lg">Thông tin nhãn</summary>
-          <dl className="mt-3 grid grid-cols-[130px_1fr] gap-x-3 gap-y-1.5 text-sm">
-            {nhan
-              .filter((n): n is [string, string] => Boolean(n[1]))
-              .map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className="text-stone-600">{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-          </dl>
-        </details>
-        <details className="border-b border-stone-300 py-4">
-          <summary className="cursor-pointer font-heading text-lg">Giao hàng & đổi trả</summary>
-          <p className="mt-3 text-sm">
-            Giao toàn quốc. Được kiểm hàng khi nhận. Xem{" "}
-            <Link href="/chinh-sach/van-chuyen" className="underline">
-              chính sách vận chuyển
-            </Link>{" "}
-            và{" "}
-            <Link href="/chinh-sach/doi-tra" className="underline">
-              đổi trả
-            </Link>
-            .
-          </p>
-        </details>
-      </div>
+      <ThongTinThem
+        muc={[
+          { ma: "cau-chuyen", tieuDe: "Câu chuyện", tab: "Câu chuyện", noiDung: <p className="text-sm leading-relaxed">{dacSan.cauChuyen}</p> },
+          {
+            ma: "nhan",
+            tieuDe: "Thông tin nhãn",
+            tab: "Nhãn",
+            noiDung: (
+              <dl className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-1.5 text-sm">
+                {nhan
+                  .filter((n): n is [string, string] => Boolean(n[1]))
+                  .map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="text-stone-600">{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+              </dl>
+            ),
+          },
+          {
+            ma: "giao-hang",
+            tieuDe: "Giao hàng & đổi trả",
+            tab: "Giao hàng",
+            noiDung: (
+              <p className="text-sm">
+                Giao toàn quốc. Được kiểm hàng khi nhận. Xem{" "}
+                <Link href="/chinh-sach/van-chuyen" className="underline">
+                  chính sách vận chuyển
+                </Link>{" "}
+                và{" "}
+                <Link href="/chinh-sach/doi-tra" className="underline">
+                  đổi trả
+                </Link>
+                .
+              </p>
+            ),
+          },
+        ]}
+      />
     </div>
+  );
+}
+
+type MucThongTin = { ma: string; tieuDe: string; tab: string; noiDung: React.ReactNode };
+
+/**
+ * Câu chuyện · Nhãn · Giao hàng. Điện thoại (M2): tab dạng viên thuốc. Máy tính (C): các mục
+ * xổ xuống, mục đầu mở sẵn. Cùng một nội dung, hai cách trình bày theo kích thước màn hình.
+ */
+function ThongTinThem({ muc }: { muc: MucThongTin[] }) {
+  return (
+    <>
+      <Tabs.Root defaultValue={muc[0].ma} className="mt-6 md:hidden">
+        <Tabs.List aria-label="Thông tin thêm" className="flex rounded-full bg-cream-deep p-1">
+          {muc.map((m) => (
+            <Tabs.Tab
+              key={m.ma}
+              value={m.ma}
+              className="flex-1 rounded-full py-2 text-sm text-stone-700 outline-none focus-visible:ring-2 focus-visible:ring-son-mai data-active:bg-white data-active:font-medium data-active:text-navy data-active:shadow-sm"
+            >
+              {m.tab}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        {muc.map((m) => (
+          <Tabs.Panel key={m.ma} value={m.ma} className="mt-4 outline-none">
+            {m.noiDung}
+          </Tabs.Panel>
+        ))}
+      </Tabs.Root>
+
+      <div className="mt-6 hidden border-t border-stone-300 md:block">
+        {muc.map((m, i) => (
+          <details key={m.ma} open={i === 0} className="border-b border-stone-300 py-4">
+            <summary className="cursor-pointer font-heading text-lg">{m.tieuDe}</summary>
+            <div className="mt-3">{m.noiDung}</div>
+          </details>
+        ))}
+      </div>
+    </>
   );
 }

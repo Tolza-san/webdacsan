@@ -149,7 +149,7 @@ async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params"
       </section>
 
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link href={`/don-hang/${token}/in`} target="_blank" className="border border-navy px-6 py-3 hover:bg-navy/5">
+        <Link href={`/don-hang/${token}/in`} target="_blank" className="border border-son-mai px-6 py-3 hover:bg-son-mai/5">
           In / Lưu PDF
         </Link>
         <Link href="/" className="px-6 py-3 underline">

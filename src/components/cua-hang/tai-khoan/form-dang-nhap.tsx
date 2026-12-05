@@ -92,7 +92,7 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
               className="o-nhap"
             />
           </div>
-          <button type="submit" disabled={dangXuLy} className="w-full bg-navy px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
+          <button type="submit" disabled={dangXuLy} className="w-full bg-son-mai px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
             {dangXuLy ? "Đang gửi…" : "Gửi mã"}
           </button>
         </form>
@@ -120,7 +120,7 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
               className="o-nhap tracking-[0.4em]"
             />
           </div>
-          <button type="submit" disabled={dangXuLy} className="w-full bg-navy px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
+          <button type="submit" disabled={dangXuLy} className="w-full bg-son-mai px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
             {dangXuLy ? "Đang kiểm tra…" : "Đăng nhập"}
           </button>
           <button
@@ -149,7 +149,7 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
             hoặc
             <span className="h-px flex-1 bg-stone-300" />
           </p>
-          <button type="button" onClick={dangNhapGoogle} className="w-full border border-navy px-7 py-3">
+          <button type="button" onClick={dangNhapGoogle} className="w-full border border-son-mai px-7 py-3">
             Tiếp tục với Google
           </button>
         </>

@@ -180,7 +180,7 @@ export function FormThanhToan({
   };
 
   const nutTiep = (k: Buoc, chu = "Tiếp tục") => (
-    <button type="button" onClick={() => tiep(k)} className="hidden bg-navy px-6 py-2.5 text-[#f1e3c6] md:inline-block">
+    <button type="button" onClick={() => tiep(k)} className="hidden bg-son-mai px-6 py-2.5 text-[#f1e3c6] md:inline-block">
       {chu}
     </button>
   );
@@ -260,7 +260,7 @@ export function FormThanhToan({
               <fieldset className="space-y-2">
                 <legend className="mb-1 text-sm">Chọn từ sổ địa chỉ</legend>
                 {taiKhoan.soDiaChi.map((dc) => (
-                  <label key={dc.id} className={cn("flex items-start gap-3 border p-3 text-sm", diaChiChon === dc.id ? "border-navy" : "border-stone-300")}>
+                  <label key={dc.id} className={cn("flex items-start gap-3 border p-3 text-sm", diaChiChon === dc.id ? "border-son-mai" : "border-stone-300")}>
                     <input type="radio" name="so-dia-chi" checked={diaChiChon === dc.id} onChange={() => chonTuSo(dc)} className="mt-1" />
                     <span>
                       {dc.nguoiNhan} · {dc.sdt}
@@ -270,7 +270,7 @@ export function FormThanhToan({
                     </span>
                   </label>
                 ))}
-                <label className={cn("flex items-center gap-3 border p-3 text-sm", diaChiChon === "moi" ? "border-navy" : "border-stone-300")}>
+                <label className={cn("flex items-center gap-3 border p-3 text-sm", diaChiChon === "moi" ? "border-son-mai" : "border-stone-300")}>
                   <input
                     type="radio"
                     name="so-dia-chi"
@@ -333,7 +333,7 @@ export function FormThanhToan({
             <fieldset>
               <legend className="mb-2 text-sm font-medium md:sr-only">Hình thức thanh toán</legend>
               <div className="space-y-2">
-                <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "cod" ? "border-navy" : "border-stone-300")}>
+                <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "cod" ? "border-son-mai" : "border-stone-300")}>
                   <input type="radio" name="phuong-thuc" checked={phuongThuc === "cod"} onChange={() => setPhuongThuc("cod")} className="mt-1" />
                   <span>
                     Thanh toán khi nhận hàng (COD)
@@ -341,7 +341,7 @@ export function FormThanhToan({
                   </span>
                 </label>
                 {coVietQr && (
-                  <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "vietqr" ? "border-navy" : "border-stone-300")}>
+                  <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "vietqr" ? "border-son-mai" : "border-stone-300")}>
                     <input type="radio" name="phuong-thuc" checked={phuongThuc === "vietqr"} onChange={() => setPhuongThuc("vietqr")} className="mt-1" />
                     <span>
                       Chuyển khoản VietQR
@@ -425,7 +425,7 @@ export function FormThanhToan({
               type="button"
               onClick={datHang}
               disabled={!tien || !dongY.dieuKhoan || !dongY.duLieu || dangDat || (xemLai?.loi.length ?? 0) > 0}
-              className="w-full bg-navy py-3 tracking-wide text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800 md:w-auto md:px-10"
+              className="w-full bg-son-mai py-3 tracking-wide text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800 md:w-auto md:px-10"
             >
               {dangDat ? "Đang đặt hàng…" : `Đặt hàng · ${tien ? dinhDangTien(tien.tongTien) : "…"}`}
             </button>
@@ -463,7 +463,7 @@ export function FormThanhToan({
             type="button"
             onClick={() => (buocDt === 1 ? tiep(1) : ktDiaChi.success && tien ? setBuoc(4) : tiep(2))}
             aria-disabled={buocDt === 1 ? !ktNguoiNhan.success : !(ktDiaChi.success && tien)}
-            className="flex-1 rounded-full bg-navy py-3 text-[#f1e3c6] aria-disabled:bg-stone-300 aria-disabled:text-stone-800"
+            className="flex-1 rounded-full bg-son-mai py-3 text-[#f1e3c6] aria-disabled:bg-stone-300 aria-disabled:text-stone-800"
           >
             {buocDt === 1 ? "Tiếp: Giao hàng" : "Tiếp: Xem lại"}
           </button>
@@ -649,7 +649,7 @@ function OMaGiamGia({ maApDung, loi, onDoiMa }: { maApDung: string | null; loi: 
     >
       <label htmlFor={id} className="sr-only">Mã giảm giá</label>
       <input id={id} value={nhap} onChange={(e) => setNhap(e.target.value)} placeholder="Mã giảm giá" autoCapitalize="characters" className="o-nhap uppercase" />
-      <button type="submit" className="shrink-0 border border-navy px-3 text-sm">Áp dụng</button>
+      <button type="submit" className="shrink-0 border border-son-mai px-3 text-sm">Áp dụng</button>
     </form>
   );
 }

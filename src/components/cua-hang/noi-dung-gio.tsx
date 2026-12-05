@@ -135,7 +135,7 @@ export function NoiDungGio({ nguongMienPhi, nutThanhToanDinh = false }: { nguong
             <Link
               href="/thanh-toan"
               onClick={() => moNganKeo(false)}
-              className="rounded-full bg-navy px-8 py-3 tracking-wide text-[#f1e3c6] md:rounded-none"
+              className="rounded-full bg-son-mai px-8 py-3 tracking-wide text-[#f1e3c6] md:rounded-none"
             >
               Thanh toán
             </Link>

@@ -11,7 +11,7 @@ export default function TrangDaXoa() {
       <p className="mt-4 text-stone-700">
         Chúng tôi đã xoá tài khoản và sổ địa chỉ của bạn. Các đơn hàng cũ vẫn được giữ để giao và đối soát; bạn vẫn tra cứu được bằng Mã đơn và số điện thoại.
       </p>
-      <Link href="/" className="mt-8 inline-block bg-navy px-7 py-3 text-[#f1e3c6]">
+      <Link href="/" className="mt-8 inline-block bg-son-mai px-7 py-3 text-[#f1e3c6]">
         Về trang chủ
       </Link>
     </div>

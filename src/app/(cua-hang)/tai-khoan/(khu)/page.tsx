@@ -32,7 +32,7 @@ async function NoiDung() {
       {ds.length === 0 ? (
         <div className="mt-8 border border-stone-200 bg-cream-deep p-6">
           <p>Bạn chưa có đơn hàng nào.</p>
-          <Link href="/" className="mt-4 inline-block bg-navy px-6 py-2.5 text-[#f1e3c6]">
+          <Link href="/" className="mt-4 inline-block bg-son-mai px-6 py-2.5 text-[#f1e3c6]">
             Xem đặc sản
           </Link>
         </div>

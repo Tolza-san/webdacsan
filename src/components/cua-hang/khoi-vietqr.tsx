@@ -40,7 +40,7 @@ export function KhoiVietQr({
         <div className="text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh QR sinh ở server, không cần tối ưu */}
           <img src={anhQr} alt={`Mã VietQR chuyển ${dinhDangTien(tongTien)} cho đơn ${maDon}`} width={240} height={240} className="mx-auto bg-white" />
-          <a href={anhQr} download={`${maDon}.png`} className="mt-3 inline-block border border-navy px-4 py-2 text-sm">
+          <a href={anhQr} download={`${maDon}.png`} className="mt-3 inline-block border border-son-mai px-4 py-2 text-sm">
             Lưu ảnh QR
           </a>
           <p className="mt-2 text-xs text-stone-600">Lưu ảnh rồi chọn quét từ ảnh trong app ngân hàng.</p>

@@ -48,10 +48,10 @@ export default async function TrangChu() {
                 <GiaHopQua hop={hopQuaNoiBat} lon />
               </div>
               <div className="mt-6 flex gap-3">
-                <Link href={`/hop-qua/${hopQuaNoiBat.slug}`} className="bg-navy px-7 py-3 text-[#f1e3c6] hover:bg-navy/90">
+                <Link href={`/hop-qua/${hopQuaNoiBat.slug}`} className="bg-son-mai px-7 py-3 text-[#f1e3c6] hover:bg-son-mai/90">
                   Xem hộp quà
                 </Link>
-                <Link href="/hop-qua" className="border border-navy px-7 py-3 hover:bg-navy/5">
+                <Link href="/hop-qua" className="border border-son-mai px-7 py-3 hover:bg-son-mai/5">
                   Mọi hộp quà
                 </Link>
               </div>

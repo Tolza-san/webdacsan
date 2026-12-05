@@ -26,7 +26,7 @@ export default async function TrangHopQua() {
   return (
     <>
       <JsonLd data={jsonLdBreadcrumb(getEnv().APP_URL, [{ ten: "Hộp quà", duongDan: "/hop-qua" }])} />
-      <div className="px-4 pt-5 md:bg-navy md:py-16 md:text-center md:text-[#f1e3c6]">
+      <div className="px-4 pt-5 md:bg-son-mai md:py-16 md:text-center md:text-[#f1e3c6]">
         <NhanNho className="hidden md:block md:text-gold">Quà biếu</NhanNho>
         <h1 className="font-heading text-3xl md:mt-2 md:text-5xl">Hộp quà</h1>
         <p className="text-sm text-stone-600 md:hidden">Tiết kiệm hơn mua lẻ.</p>
