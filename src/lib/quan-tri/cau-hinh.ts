@@ -131,7 +131,49 @@ const SCHEMA_THEO_PHAN = { cua_hang: schemaCuaHang, phi_ship: schemaPhiShip, tha
 
 /** Lỗi theo đường dẫn trường ("bangPhiShip.noi_tinh.giaNen"), mỗi trường một thông báo. */
 export type LoiTruong = Record<string, string>;
-export type KetQuaCapNhat = { ok: true } | { ok: false; loi: LoiTruong };
+/** `nhacBoCongThuong`: vừa sửa thông tin ĐKKD khi website đã thông báo, cần sửa thông báo trong 20 ngày làm việc. */
+export type KetQuaCapNhat = { ok: true; nhacBoCongThuong?: boolean } | { ok: false; loi: LoiTruong };
+
+/** Thông tin pháp lý phải đủ trước khi bật Nhận đơn (mục 10.1, footer mục 10.6). */
+export const TRUONG_PHAP_LY_BAT_BUOC = [
+  "phapLyTenChuThe",
+  "phapLyDiaChi",
+  "phapLyNguoiDaiDien",
+  "phapLySoDkkd",
+  "phapLyNgayCapDkkd",
+  "phapLyNoiCapDkkd",
+  "phapLyMst",
+  "phapLySdt",
+  "phapLyEmail",
+] as const;
+
+/** Thông tin đăng ký kinh doanh: đổi một trong các trường này thì phải sửa thông báo website với Bộ Công Thương. */
+const TRUONG_DKKD = [
+  "phapLyTenChuThe",
+  "phapLyDiaChi",
+  "phapLyNguoiDaiDien",
+  "phapLySoDkkd",
+  "phapLyNgayCapDkkd",
+  "phapLyNoiCapDkkd",
+  "phapLyMst",
+] as const;
+
+/**
+ * Điều kiện bật Nhận đơn (mục 10.1): đủ thông tin pháp lý; ở production còn phải có link
+ * "Đã thông báo Bộ Công Thương" (website đã được xác nhận thông báo). Trả lỗi theo trường.
+ */
+export function loiBatNhanDon(
+  v: Record<(typeof TRUONG_PHAP_LY_BAT_BUOC)[number], string> & { phapLyLinkThongBao: string | null },
+  canThongBaoWebsite: boolean,
+): LoiTruong {
+  const loi: LoiTruong = {};
+  for (const k of TRUONG_PHAP_LY_BAT_BUOC) if (!v[k].trim()) loi[k] = "Bắt buộc trước khi bật Nhận đơn.";
+  if (canThongBaoWebsite && !v.phapLyLinkThongBao) {
+    loi.phapLyLinkThongBao = "Bắt buộc trước khi bật Nhận đơn: chỉ bật sau khi website được xác nhận thông báo.";
+  }
+  if (Object.keys(loi).length > 0) loi.nhanDon = "Chưa bật được Nhận đơn: điền đủ các ô báo lỗi ở phần Pháp lý.";
+  return loi;
+}
 
 function gomLoi(error: z.ZodError): LoiTruong {
   const loi: LoiTruong = {};
@@ -142,21 +184,35 @@ function gomLoi(error: z.ZodError): LoiTruong {
   return loi;
 }
 
+/**
+ * `canThongBaoWebsite`: production, bật Nhận đơn cần link thông báo website (mục 10.1).
+ * Tên miền nằm ở biến môi trường APP_URL, không sửa trong admin, nên chỉ nhắc khi đổi ĐKKD.
+ */
 export async function capNhatCauHinh<P extends PhanCauHinh>(
   db: Db,
   phan: P,
   input: NhapTheoPhan[P],
+  opts: { canThongBaoWebsite?: boolean } = {},
 ): Promise<KetQuaCapNhat> {
   const kq = SCHEMA_THEO_PHAN[phan].safeParse(input);
   if (!kq.success) return { ok: false, loi: gomLoi(kq.error) };
 
-  // TODO(§10.1 P2): khi vận hành thật, không cho bật Nhận đơn nếu thiếu trường pháp lý bắt buộc,
-  // và khi sửa ĐKKD (hoặc tên miền) thì nhắc sửa thông báo với Bộ Công Thương trong 20 ngày làm việc.
+  let nhacBoCongThuong = false;
+  if (phan === "cua_hang") {
+    const v = kq.data as z.output<typeof schemaCuaHang>;
+    if (v.nhanDon) {
+      const loi = loiBatNhanDon(v, opts.canThongBaoWebsite ?? false);
+      if (Object.keys(loi).length > 0) return { ok: false, loi };
+    }
+    const [cu] = await db.select().from(cauHinhCuaHang).where(eq(cauHinhCuaHang.id, 1));
+    nhacBoCongThuong = Boolean(cu?.phapLyLinkThongBao) && TRUONG_DKKD.some((k) => cu[k] !== v[k]);
+  }
+
   const daCapNhat = await db
     .update(cauHinhCuaHang)
     .set({ ...kq.data, capNhatLuc: new Date() })
     .where(eq(cauHinhCuaHang.id, 1))
     .returning({ id: cauHinhCuaHang.id });
   if (daCapNhat.length === 0) return { ok: false, loi: { _: "Chưa có Cấu hình cửa hàng trong DB (chạy pnpm db:seed)." } };
-  return { ok: true };
+  return nhacBoCongThuong ? { ok: true, nhacBoCongThuong } : { ok: true };
 }

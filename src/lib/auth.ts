@@ -23,6 +23,11 @@ import { guiEmailResend } from "@/lib/thong-bao/kenh";
 
 const KHOA_DEV = "khoa-dev-chi-dung-o-may-local-khong-dung-o-production";
 
+/** Khoá bí mật của ứng dụng (ký phiên; mã hoá khoá TOTP của xác minh 2 bước). */
+export function khoaBiMat(): string {
+  return getEnv().BETTER_AUTH_SECRET ?? KHOA_DEV;
+}
+
 async function guiOtp(email: string, otp: string) {
   const env = getEnv();
   const db = getDb();
@@ -107,10 +112,15 @@ function taoAuth() {
   return betterAuth({
     baseURL: env.APP_URL,
     trustedOrigins: cacNguonTinCay(env.APP_URL, process.env),
-    secret: env.BETTER_AUTH_SECRET ?? KHOA_DEV,
+    secret: khoaBiMat(),
     database: drizzleAdapter(getDb(), { provider: "sqlite", schema: { user, session, account, verification } }),
     hooks: { before: chanGuiOtpQuaNhieu },
-    session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+      // Admin đã nhập mã xác minh 2 bước cho phiên này chưa (lib/hai-buoc).
+      additionalFields: { xacMinh2BuocLuc: { type: "date", required: false, input: false } },
+    },
     user: {
       additionalFields: {
         vaiTro: { type: "string", defaultValue: "khach", input: false },

@@ -125,3 +125,9 @@ Giới hạn tần suất **chỉ bật ở production**. Muốn thử ở local
 | Email gửi thật | mỗi địa chỉ 10 email/giờ |
 
 Thử nhanh: ở `/tai-khoan/dang-nhap` gửi mã, bấm "Đổi email" rồi gửi lại ngay → báo phải chờ; nút "Gửi lại mã" luôn đếm ngược 60 giây. Đặt 4 đơn COD cùng một SĐT → đơn thứ 4 bị chặn ở bước Xem lại. Lượt đếm nằm ở bảng `luot_tan_suat` (xoá bảng này trong `pnpm db:studio` để thử lại).
+
+## Khoá trước khi mở bán, xác minh 2 bước (bước 11, đợt B)
+
+- **Nhận đơn**: không bật được khi thiếu thông tin pháp lý (Cài đặt → Cửa hàng); ở production còn cần link "Đã thông báo Bộ Công Thương". DB production do `pnpm admin:tao` tạo cấu hình với Nhận đơn tắt. Sửa thông tin ĐKKD sau khi đã có link thông báo thì hiện nhắc sửa thông báo trong 20 ngày làm việc.
+- **Xác minh 2 bước (TOTP)**: production bắt buộc với admin; local/preview tùy chọn. Thử ở local: Cài đặt → Bảo mật → Bắt đầu cài đặt → quét QR bằng app xác thực (hoặc nhập khoá thủ công) → nhập mã → lưu 10 mã dự phòng. Đăng xuất rồi đăng nhập lại: sau mã `000000` sẽ tới `/admin/xac-minh`. Tắt lại ở Cài đặt → Bảo mật (cần mã hiện tại).
+- **Quản trị viên**: Cài đặt → Quản trị viên để thêm/gỡ theo email.

@@ -57,13 +57,22 @@ type GiaTriThanhToan = {
 const TEN_VUNG: Record<VungGiao, string> = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" };
 const dinhDangTien = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 
-export function CacTabCaiDat(props: { tinh: Tinh[]; cuaHang: GiaTriCuaHang; phiShip: GiaTriPhiShip; thanhToan: GiaTriThanhToan }) {
+export function CacTabCaiDat(props: {
+  tinh: Tinh[];
+  cuaHang: GiaTriCuaHang;
+  phiShip: GiaTriPhiShip;
+  thanhToan: GiaTriThanhToan;
+  baoMat: React.ReactNode;
+  quanTriVien: React.ReactNode;
+}) {
   return (
     <Tabs defaultValue="cua-hang" className="mt-6">
       <TabsList>
         <TabsTrigger value="cua-hang">Cửa hàng</TabsTrigger>
         <TabsTrigger value="phi-ship">Phí ship</TabsTrigger>
         <TabsTrigger value="thanh-toan">Thanh toán</TabsTrigger>
+        <TabsTrigger value="bao-mat">Bảo mật</TabsTrigger>
+        <TabsTrigger value="quan-tri-vien">Quản trị viên</TabsTrigger>
       </TabsList>
       <TabsContent value="cua-hang">
         <FormCuaHang ban={props.cuaHang} />
@@ -74,6 +83,8 @@ export function CacTabCaiDat(props: { tinh: Tinh[]; cuaHang: GiaTriCuaHang; phiS
       <TabsContent value="thanh-toan">
         <FormThanhToan ban={props.thanhToan} />
       </TabsContent>
+      <TabsContent value="bao-mat">{props.baoMat}</TabsContent>
+      <TabsContent value="quan-tri-vien">{props.quanTriVien}</TabsContent>
     </Tabs>
   );
 }
@@ -91,6 +102,11 @@ function useGuiForm() {
         if (kq.ok) {
           setLoi({});
           toast.success("Đã lưu.");
+          if (kq.nhacBoCongThuong) {
+            toast.warning("Bạn vừa sửa thông tin đăng ký kinh doanh. Nhớ sửa thông báo website trên online.gov.vn trong 20 ngày làm việc.", {
+              duration: 20_000,
+            });
+          }
         } else {
           setLoi(kq.loi);
           toast.error(kq.loi._ ?? "Chưa lưu được: vui lòng sửa các ô báo lỗi.");
@@ -204,6 +220,14 @@ function FormCuaHang({ ban }: { ban: GiaTriCuaHang }) {
             />
             <Label htmlFor={`${p}-nhan-don`}>{v.nhanDon ? "Đang nhận đơn" : "Đang tắt nhận đơn"}</Label>
           </div>
+          <p className="text-muted-foreground text-sm">
+            Chỉ bật được khi đã điền đủ thông tin pháp lý; ở production cần thêm link &ldquo;Đã thông báo Bộ Công Thương&rdquo;.
+          </p>
+          {loi.nhanDon && (
+            <p role="alert" className="text-destructive text-sm">
+              {loi.nhanDon}
+            </p>
+          )}
           <Truong
             id={`${p}-thong-bao`}
             nhan="Lời thông báo khi tắt"

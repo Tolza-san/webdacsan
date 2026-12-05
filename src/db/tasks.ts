@@ -29,6 +29,19 @@ export async function dropAllTables(db: Db): Promise<void> {
 }
 
 /**
+ * Cấu hình cửa hàng ban đầu cho DB không seed (production): **Nhận đơn tắt**, pháp lý và tài khoản
+ * nhận tiền để trống (mục 10.1). Có rồi thì không đổi gì. `pnpm admin:tao` gọi hàm này.
+ */
+export async function taoCauHinhBanDau(db: Db): Promise<boolean> {
+  const moi = await db
+    .insert(cauHinhCuaHang)
+    .values({ id: 1, tenCuaHang: "Đặc Sản Quê Nhà", khauHieu: "Quà quê ba miền, gói trọn trong từng hộp quà", nhanDon: false })
+    .onConflictDoNothing({ target: cauHinhCuaHang.id })
+    .returning({ id: cauHinhCuaHang.id });
+  return moi.length > 0;
+}
+
+/**
  * Dữ liệu mẫu. Chạy nhiều lần vẫn an toàn (không tạo trùng): Cấu hình cửa hàng,
  * danh mục hàng (bỏ qua nếu đã có Danh mục), Phiên bản chính sách v1 cho trang chưa có.
  * Bước 5 trở đi thêm tài khoản admin; bước 7 thêm 4 Mã giảm giá mẫu (bỏ qua mã đã có);

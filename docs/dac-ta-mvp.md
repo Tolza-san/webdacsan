@@ -342,7 +342,8 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
 - **Admin**:
   - Cùng hệ thống, vai trò `admin`, đăng nhập bằng OTP. Admin đầu tiên được tạo bằng seed hoặc script; không có trang đăng ký admin.
   - Một vai trò duy nhất, có thể có nhiều tài khoản admin.
-  - [P2] 2FA bằng app TOTP; thêm hoặc gỡ admin trong Cài đặt.
+  - **Xác minh 2 bước** bằng app TOTP (RFC 6238): sau OTP qua email, nhập mã 6 số ở `/admin/xac-minh`. Production **bắt buộc** (chưa bật thì bị đưa tới `/admin/bat-xac-minh`); local/preview tùy chọn, bật/tắt ở Cài đặt → Bảo mật. Khoá TOTP mã hoá AES-256-GCM; 10 mã dự phòng dùng một lần (lưu bản băm); không nhận lại mã đã dùng; nhập mã tối đa 5 lần/15 phút. Mất điện thoại và hết mã dự phòng: admin khác gỡ rồi thêm lại, hoặc chạy lại `pnpm admin:tao <email>`.
+  - Thêm hoặc gỡ admin ở Cài đặt → Quản trị viên. Không tự gỡ mình, không gỡ admin cuối cùng; gỡ thì người đó bị đăng xuất ngay.
 
 ## 9. Thông báo
 
@@ -397,11 +398,12 @@ Khung pháp lý đang áp dụng: Luật TMĐT 122/2025 + NĐ 248/2026; Luật B
 
 ### 10.1 Nhận đơn
 
-- [P1] Công tắc **Nhận đơn**, mặc định **bật**. Khi tắt:
+- [P1] Công tắc **Nhận đơn**: seed dev bật; DB production (tạo bởi `pnpm admin:tao`) **tắt**. Khi tắt:
   - web vẫn xem được, đầu trang có dải thông báo (lời do admin sửa, mặc định "Cửa hàng sắp mở bán");
   - nút mua thành "Sắp mở bán" và bấm không được;
   - server chặn `/thanh-toan` và việc tạo đơn.
-- [P2] Khi vận hành thật: tắt ở production cho tới khi được xác nhận thông báo website; thiếu trường pháp lý bắt buộc thì không bật được. Khi admin sửa ĐKKD hoặc tên miền, màn hình nhắc phải sửa thông báo với Bộ Công Thương trong 20 ngày làm việc.
+- Không bật được khi thiếu trường pháp lý bắt buộc (tên chủ thể, địa chỉ, người đại diện, số/ngày/nơi cấp ĐKKD, MST, SĐT, email). Ở production còn phải có link "Đã thông báo Bộ Công Thương" (chỉ có sau khi website được xác nhận).
+- Khi website đã thông báo mà admin sửa thông tin ĐKKD, màn hình nhắc sửa thông báo với Bộ Công Thương trong 20 ngày làm việc. Tên miền nằm ở biến `APP_URL`, không sửa trong admin: khi đổi tên miền phải tự nhớ sửa thông báo.
 
 ### 10.2 Đồng ý
 
@@ -632,8 +634,8 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
    - ✅ giới hạn tần suất OTP;
    - ✅ chống đơn ảo theo SĐT/IP (kể cả giới hạn số đơn Chờ xác nhận mỗi SĐT, để không ai giữ hết tồn kho bằng đơn COD giả);
    - ✅ giới hạn tần suất tra cứu đơn (theo IP và SĐT) và số email gửi tới một địa chỉ mỗi giờ (10 email/giờ);
-   - Nhận đơn mặc định tắt và chặn bật khi thiếu thông tin pháp lý;
-   - 2FA cho admin.
+   - ✅ Nhận đơn mặc định tắt và chặn bật khi thiếu thông tin pháp lý;
+   - ✅ 2FA cho admin.
 6. Tài khoản ngân hàng thật + tài khoản SePay thật (cân nhắc gói trả phí nếu vượt 50 giao dịch/tháng); thử quét QR bằng nhiều app.
 7. Sao lưu hằng ngày, Sentry; cân nhắc gói Turso trả phí (theo dõi việc Supabase mua lại Turso, thông báo 02/10/2026).
 8. Ảnh sản phẩm thật, tên và logo thật.

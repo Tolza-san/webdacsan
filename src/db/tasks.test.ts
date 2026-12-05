@@ -124,3 +124,15 @@ describe("seed khách mẫu (mục 15.2)", () => {
     expect(await db.select().from(giaoDichChuyenKhoan)).toHaveLength(gd.length);
   });
 });
+
+describe("taoCauHinhBanDau (DB production không seed)", () => {
+  it("tạo Cấu hình với Nhận đơn tắt, pháp lý trống; chạy lại không đổi gì", async () => {
+    const { taoCauHinhBanDau } = await import("./tasks");
+    const db = memoryDb();
+    await applyMigrations(db);
+    expect(await taoCauHinhBanDau(db)).toBe(true);
+    const [ch] = await db.select().from(cauHinhCuaHang);
+    expect(ch).toMatchObject({ nhanDon: false, phapLyMst: "", soTaiKhoan: "" });
+    expect(await taoCauHinhBanDau(db)).toBe(false);
+  });
+});

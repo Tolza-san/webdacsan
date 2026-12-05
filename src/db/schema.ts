@@ -435,6 +435,8 @@ export const session = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /** Admin đã nhập mã xác minh 2 bước cho phiên này lúc nào (null = chưa). */
+    xacMinh2BuocLuc: integer("xac_minh_2_buoc_luc", { mode: "timestamp" }),
   },
   (t) => [index("session_user_idx").on(t.userId)],
 );
@@ -558,3 +560,19 @@ export const luotTanSuat = sqliteTable(
   },
   (t) => [index("luot_tan_suat_khoa_luc_idx").on(t.khoa, t.luc)],
 );
+
+/**
+ * Xác minh 2 bước bằng app TOTP của admin (mục 8). `batLuc` null = đang cài (chưa nhập mã xác nhận).
+ * Khoá TOTP được mã hoá (AES-256-GCM); mã dự phòng chỉ lưu bản băm SHA-256, dùng một lần.
+ */
+export const xacMinhHaiBuoc = sqliteTable("xac_minh_hai_buoc", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  khoaMaHoa: text("khoa_ma_hoa").notNull(),
+  maDuPhong: text("ma_du_phong", { mode: "json" }).$type<string[]>().notNull().default([]),
+  /** Bước TOTP đã dùng gần nhất: không nhận lại mã của bước này hay bước cũ hơn. */
+  buocCuoi: integer("buoc_cuoi").notNull().default(-1),
+  batLuc: integer("bat_luc", { mode: "timestamp" }),
+  taoLuc: taoLuc(),
+});

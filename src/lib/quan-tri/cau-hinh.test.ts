@@ -175,3 +175,37 @@ describe("capNhatCauHinh: thanh toán", () => {
     expect(kq.ok).toBe(false);
   });
 });
+
+describe("Nhận đơn: điều kiện bật (mục 10.1)", () => {
+  it("thiếu trường pháp lý bắt buộc thì không bật được, báo lỗi từng ô và ô Nhận đơn", async () => {
+    const kq = await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, phapLyMst: "", phapLyEmail: "" });
+    expect(kq).toMatchObject({ ok: false, loi: { phapLyMst: expect.any(String), phapLyEmail: expect.any(String), nhanDon: expect.any(String) } });
+  });
+
+  it("thiếu pháp lý nhưng để Nhận đơn tắt thì vẫn lưu được", async () => {
+    expect(await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, phapLyMst: "", nhanDon: false })).toEqual({ ok: true });
+  });
+
+  it("production: thiếu link thông báo website thì không bật được; ngoài production thì được", async () => {
+    const vao = { ...cuaHangHopLe, phapLyLinkThongBao: "" };
+    expect(await capNhatCauHinh(db, "cua_hang", vao, { canThongBaoWebsite: true })).toMatchObject({
+      ok: false,
+      loi: { phapLyLinkThongBao: expect.any(String) },
+    });
+    expect(await capNhatCauHinh(db, "cua_hang", vao)).toEqual({ ok: true });
+  });
+
+  it("sửa thông tin ĐKKD khi website đã thông báo thì nhắc sửa thông báo; sửa trường khác thì không", async () => {
+    await capNhatCauHinh(db, "cua_hang", cuaHangHopLe);
+    expect(await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, khauHieu: "Mới" })).toEqual({ ok: true });
+    expect(await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, khauHieu: "Mới", phapLyDiaChi: "2 Đường B" })).toEqual({
+      ok: true,
+      nhacBoCongThuong: true,
+    });
+  });
+
+  it("chưa thông báo website thì sửa ĐKKD không nhắc", async () => {
+    await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, phapLyLinkThongBao: "" });
+    expect(await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, phapLyLinkThongBao: "", phapLySoDkkd: "X" })).toEqual({ ok: true });
+  });
+});

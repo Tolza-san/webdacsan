@@ -2,12 +2,18 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { danhSachTinh } from "@/lib/dia-gioi";
 import { layCauHinh } from "@/lib/doc-du-lieu";
-import { yeuCauAdmin } from "@/lib/quyen";
+import { getDb } from "@/db";
+import { CaiDatHaiBuoc, FormTatHaiBuoc } from "@/components/admin/hai-buoc";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { trangThaiHaiBuoc } from "@/lib/hai-buoc/hai-buoc";
+import { danhSachQuanTriVien } from "@/lib/quan-tri/quan-tri-vien";
+import { batBuocHaiBuoc, yeuCauAdmin } from "@/lib/quyen";
 import { CacTabCaiDat } from "./cac-tab";
+import { TabQuanTriVien } from "./quan-tri-vien";
 
 export const metadata: Metadata = { title: "Cài đặt" };
 
-/** Cài đặt (mục 12): Cấu hình cửa hàng · Phí ship · Thanh toán. */
+/** Cài đặt (mục 12): Cấu hình cửa hàng · Phí ship · Thanh toán · Bảo mật (2FA) · Quản trị viên. */
 export default function TrangCaiDat() {
   return (
     <div className="max-w-3xl">
@@ -20,10 +26,38 @@ export default function TrangCaiDat() {
 }
 
 async function NoiDung() {
-  await yeuCauAdmin();
-  const c = await layCauHinh();
+  const nd = await yeuCauAdmin();
+  const db = getDb();
+  const [c, haiBuoc, dsAdmin] = await Promise.all([layCauHinh(), trangThaiHaiBuoc(db, nd.id), danhSachQuanTriVien(db)]);
+  const batBuoc = batBuocHaiBuoc();
   return (
     <CacTabCaiDat
+      baoMat={
+        <Card>
+          <CardHeader>
+            <CardTitle>Xác minh 2 bước</CardTitle>
+            <CardDescription>
+              {haiBuoc === "bat"
+                ? "Đang bật: mỗi lần đăng nhập cần thêm mã 6 số từ app xác thực."
+                : batBuoc
+                  ? "Bắt buộc ở production."
+                  : "Đang tắt. Ở production, quản trị viên bắt buộc phải bật."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {haiBuoc === "bat" ? (
+              batBuoc ? (
+                <p className="text-muted-foreground text-sm">Mất điện thoại? Đăng nhập bằng mã dự phòng, rồi nhờ quản trị viên khác gỡ và thêm lại tài khoản để cài lại.</p>
+              ) : (
+                <FormTatHaiBuoc />
+              )
+            ) : (
+              <CaiDatHaiBuoc sauKhiXong="tai_lai" />
+            )}
+          </CardContent>
+        </Card>
+      }
+      quanTriVien={<TabQuanTriVien ds={dsAdmin} toiId={nd.id} />}
       tinh={danhSachTinh()}
       cuaHang={{
         tenCuaHang: c.tenCuaHang,

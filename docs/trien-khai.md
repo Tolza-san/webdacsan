@@ -43,7 +43,15 @@ DB production **không seed**. Sau lần deploy production đầu tiên (bảng 
 APP_ENV=production DATABASE_URL=libsql://webdacsan-prod-... DATABASE_AUTH_TOKEN=... pnpm admin:tao <email-admin-thật>
 ```
 
-Lệnh này kiểm tra biến môi trường như production, nên cần đặt đủ các biến bắt buộc của production (bảng ở mục 3), không chỉ ba biến trên. Sau đó đăng nhập `/admin` và điền đủ Cài đặt (pháp lý, tài khoản nhận tiền, phí ship) trước khi bật Nhận đơn.
+Lệnh này kiểm tra biến môi trường như production, nên cần đặt đủ các biến bắt buộc của production (bảng ở mục 3), không chỉ ba biến trên. Nó tạo luôn Cấu hình cửa hàng ban đầu với **Nhận đơn tắt**.
+
+Sau đó:
+
+1. Đăng nhập `/admin` (mã qua email). Production bắt buộc **bật xác minh 2 bước**: cài app xác thực (Google Authenticator…), quét mã QR, lưu 10 mã dự phòng.
+2. Điền đủ Cài đặt (pháp lý, tài khoản nhận tiền, phí ship).
+3. Nhận đơn chỉ bật được khi đủ thông tin pháp lý **và** có link "Đã thông báo Bộ Công Thương" (mục 17 của đặc tả).
+
+Mất điện thoại và hết mã dự phòng: chạy lại lệnh `admin:tao` với email đó để gỡ xác minh 2 bước, rồi đăng nhập và cài lại.
 
 ## 3. Vercel
 
