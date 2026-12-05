@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -298,7 +299,14 @@ export function FormDacSan({
                       <Input aria-label={`Cân nặng (gram, cả bao bì) ${nhanDong}`} inputMode="numeric" value={q.canNangGram} onChange={(e) => suaQc(i, { canNangGram: e.target.value })} />
                     </TableCell>
                     <TableCell>
-                      <Input aria-label={`Tồn kho ${nhanDong}`} inputMode="numeric" value={q.tonKho} onChange={(e) => suaQc(i, { tonKho: e.target.value })} />
+                      {q.id === undefined ? (
+                        <Input aria-label={`Tồn kho ban đầu ${nhanDong}`} inputMode="numeric" value={q.tonKho} onChange={(e) => suaQc(i, { tonKho: e.target.value })} />
+                      ) : (
+                        // Quy cách đã có: tồn kho đổi ở trang Tồn kho (có lý do, ghi nhật ký), không ghi đè từ form.
+                        <Link href={`/admin/ton-kho?qc=${q.id}`} className="whitespace-nowrap underline-offset-4 hover:underline" title="Điều chỉnh ở trang Tồn kho">
+                          {q.tonKho} · Điều chỉnh
+                        </Link>
+                      )}
                     </TableCell>
                     <TableCell>
                       <select

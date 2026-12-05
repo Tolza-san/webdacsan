@@ -17,7 +17,7 @@ export async function luuDacSanHanhDong(id: number | null, dauVao: unknown): Pro
   if (id !== null && !idSchema.safeParse(id).success) return { ok: false, loi: "Mã Đặc sản không hợp lệ." };
   const dv = dacSanSchema.safeParse(dauVao);
   if (!dv.success) return { ok: false, loi: loiZod(dv.error) };
-  const kq = await bocLoiGhi(() => luuDacSan(getDb(), id, dv.data));
+  const kq = await bocLoiGhi(() => luuDacSan(getDb(), id, dv.data, `admin:${admin.id}`));
   if (kq.ok) {
     updateTag(TAG.danhMucHang);
     console.info(JSON.stringify({ su_kien: "luu_dac_san", id: kq.id, admin: admin.id }));

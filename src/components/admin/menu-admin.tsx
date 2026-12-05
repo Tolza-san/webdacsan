@@ -12,6 +12,7 @@ export const MUC_MENU = [
   { href: "/admin/giao-dich", chu: "Giao dịch", dung: (p: string) => p.startsWith("/admin/giao-dich") },
   { href: "/admin/dac-san", chu: "Đặc sản", dung: (p: string) => p.startsWith("/admin/dac-san") },
   { href: "/admin/hop-qua", chu: "Hộp quà", dung: (p: string) => p.startsWith("/admin/hop-qua") },
+  { href: "/admin/ton-kho", chu: "Tồn kho", dung: (p: string) => p.startsWith("/admin/ton-kho") },
   { href: "/admin/danh-muc", chu: "Danh mục", dung: (p: string) => p.startsWith("/admin/danh-muc") },
   { href: "/admin/dia-danh", chu: "Địa danh", dung: (p: string) => p.startsWith("/admin/dia-danh") },
   { href: "/admin/ma-giam-gia", chu: "Mã giảm giá", dung: (p: string) => p.startsWith("/admin/ma-giam-gia") },

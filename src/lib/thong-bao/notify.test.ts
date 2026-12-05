@@ -109,3 +109,38 @@ describe("notify sau thao tác", () => {
     vi.restoreAllMocks();
   });
 });
+
+describe("notify email phụ [P2]", () => {
+  const admin = { nguoi: "admin" as const, adminId: "a" };
+
+  it("đã giao: chỉ email cảm ơn, có link đổi trả và khiếu nại", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await thucHienThaoTac(db, donId, { loai: "xac_nhan" }, admin, bayGio);
+    await thucHienThaoTac(db, donId, { loai: "giao_hang", hangVanChuyen: "GHN", maVanDon: "GA99" }, admin, bayGio);
+    const kq = await thucHienThaoTac(db, donId, { loai: "da_giao" }, admin, bayGio);
+    expect(kq).toMatchObject({ ok: true, suKien: "da_giao" });
+    await notify("da_giao", donId, { db, env });
+    await notify("da_giao", donId, { db, env }); // gọi lại không gửi trùng
+    const log = await db.select().from(logThongBao).where(eq(logThongBao.suKien, "da_giao"));
+    expect(log.map((l) => l.kenh)).toEqual(["email"]);
+    expect(log[0].tieuDe).toBe(`[${maDon}] Đơn hàng đã giao thành công, cảm ơn bạn`);
+    expect(log[0].noiDungText).toContain("http://localhost:3000/chinh-sach/doi-tra");
+    expect(log[0].noiDungText).toContain("http://localhost:3000/chinh-sach/khieu-nai");
+    vi.restoreAllMocks();
+  });
+
+  it("đã hoàn tiền: email ghi đúng số tiền admin đã hoàn, không Telegram", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await thucHienThaoTac(db, donId, { loai: "xac_nhan" }, admin, bayGio);
+    await thucHienThaoTac(db, donId, { loai: "giao_hang", hangVanChuyen: "GHN", maVanDon: "GA99" }, admin, bayGio);
+    await thucHienThaoTac(db, donId, { loai: "da_giao" }, admin, bayGio);
+    const kq = await thucHienThaoTac(db, donId, { loai: "hoan_tien", soTienHoan: 50_000, ghiChu: "" }, admin, bayGio);
+    expect(kq).toMatchObject({ ok: true, suKien: "da_hoan_tien" });
+    await notify("da_hoan_tien", donId, { db, env });
+    const log = await db.select().from(logThongBao).where(eq(logThongBao.suKien, "da_hoan_tien"));
+    expect(log.map((l) => l.kenh)).toEqual(["email"]);
+    expect(log[0].tieuDe).toBe(`[${maDon}] Đã hoàn tiền cho đơn hàng của bạn`);
+    expect(log[0].noiDungText).toContain("Số tiền đã hoàn: 50.000đ");
+    vi.restoreAllMocks();
+  });
+});

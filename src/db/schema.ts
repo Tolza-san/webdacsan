@@ -580,3 +580,28 @@ export const xacMinhHaiBuoc = sqliteTable("xac_minh_hai_buoc", {
   batLuc: integer("bat_luc", { mode: "timestamp" }),
   taoLuc: taoLuc(),
 });
+
+export type LyDoTonKho = "nhap_hang" | "kiem_ke" | "hong" | "don_hang" | "huy_don";
+
+/**
+ * Nhật ký tồn kho (mục 3.3): mỗi lần tồn kho của một Quy cách đổi. `don_hang`/`huy_don` do đặt
+ * và huỷ đơn (có donId); `nhap_hang`/`kiem_ke`/`hong` do admin điều chỉnh ở trang Tồn kho.
+ */
+export const nhatKyTonKho = sqliteTable(
+  "nhat_ky_ton_kho",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    quyCachId: integer("quy_cach_id")
+      .notNull()
+      .references(() => quyCach.id, { onDelete: "cascade" }),
+    thoiDiem: integer("thoi_diem", { mode: "timestamp" }).notNull(),
+    /** `admin:<id>` | `khach` | `he_thong` (giống nhật ký đơn). */
+    nguoiLam: text("nguoi_lam").notNull(),
+    soCu: integer("so_cu").notNull(),
+    soMoi: integer("so_moi").notNull(),
+    lyDo: text("ly_do").$type<LyDoTonKho>().notNull(),
+    donId: integer("don_id").references(() => donHang.id, { onDelete: "set null" }),
+    ghiChu: text("ghi_chu"),
+  },
+  (t) => [index("nhat_ky_ton_kho_qc_idx").on(t.quyCachId, t.thoiDiem)],
+);

@@ -15,7 +15,7 @@ import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
 import { guiThat, type Env } from "@/lib/env";
 import { vuotGioiHanEmail } from "@/lib/gioi-han/email";
 import { gioiHanBat } from "@/lib/gioi-han/tan-suat";
-import { emailDaHuy, emailDaNhanThanhToan, emailDangGiao, emailXacNhanDon } from "./email";
+import { emailDaGiao, emailDaHoanTien, emailDaHuy, emailDaNhanThanhToan, emailDangGiao, emailXacNhanDon } from "./email";
 import { linkTraCuu } from "@/lib/don-hang/may-trang-thai";
 import { escapeHtml, guiEmailResend, guiTelegram } from "./kenh";
 import type { DuLieuEmailDon } from "./kieu";
@@ -28,7 +28,10 @@ export type SuKien =
   | "huy_qua_han"
   | "nhan_tien_tu_dong"
   | "nhan_tien_tay"
-  | "can_kiem_tra";
+  | "can_kiem_tra"
+  // [P2] email phụ: chỉ email cho khách, không Telegram.
+  | "da_giao"
+  | "da_hoan_tien";
 
 const TEN_VUNG_GIAO = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" } as const;
 
@@ -114,7 +117,7 @@ export async function duLieuEmailDon(db: Db, donId: number, appUrl: string): Pro
   };
 }
 
-type EnvThongBao = Pick<Env, "APP_ENV" | "APP_URL" | "DEV_SEND_REAL" | "RESEND_API_KEY" | "EMAIL_FROM" | "TELEGRAM_BOT_TOKEN" | "TELEGRAM_CHAT_ID" | "GIOI_HAN_TAN_SUAT">;
+export type EnvThongBao = Pick<Env, "APP_ENV" | "APP_URL" | "DEV_SEND_REAL" | "RESEND_API_KEY" | "EMAIL_FROM" | "TELEGRAM_BOT_TOKEN" | "TELEGRAM_CHAT_ID" | "GIOI_HAN_TAN_SUAT">;
 
 type Thu = {
   kenh: KenhThongBao;
@@ -172,6 +175,34 @@ export async function notify(
             hangVanChuyen: don.hangVanChuyen ?? "",
             maVanDon: don.maVanDon ?? "",
             linkTraCuu: don.hangVanChuyen && don.maVanDon ? linkTraCuu(don.hangVanChuyen, don.maVanDon) : null,
+          }),
+        ),
+      );
+    }
+
+    if (suKien === "da_giao") {
+      thuGui.push(
+        thuEmail(
+          await emailDaGiao({
+            cuaHang: duLieu.cuaHang,
+            maDon: duLieu.don.maDon,
+            linkDon: duLieu.don.linkDon,
+            linkDoiTra: `${env.APP_URL}${TRANG_CHINH_SACH.find((t) => t.trang === "doi_tra")?.duongDan ?? "/"}`,
+            linkKhieuNai: duLieu.linkKhieuNai,
+          }),
+        ),
+      );
+    }
+
+    if (suKien === "da_hoan_tien") {
+      thuGui.push(
+        thuEmail(
+          await emailDaHoanTien({
+            cuaHang: duLieu.cuaHang,
+            maDon: duLieu.don.maDon,
+            linkDon: duLieu.don.linkDon,
+            // Admin có thể hoàn một phần (mục 5.3): dùng số đã ghi nhận, thiếu thì coi như hoàn đủ.
+            soTien: don.soTienHoan ?? duLieu.don.tongTien,
           }),
         ),
       );

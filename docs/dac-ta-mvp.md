@@ -138,7 +138,7 @@ Quy tắc chung:
   - Tồn kho: ngưỡng sắp hết (mặc định 5).
   - Khoá webhook SePay để trong biến môi trường, không lưu ở đây.
 - **Log thông báo**: sự kiện, kênh, người nhận, đơn, trạng thái gửi, nội dung (ở dev, đây chính là **hộp thư dev**). Dùng để không gửi trùng khi thử lại.
-- **Nhật ký tồn kho** [P2]: Quy cách, thời điểm, người làm, số cũ → số mới, lý do (`nhap_hang | kiem_ke | hong | don_hang | huy_don`).
+- **Nhật ký tồn kho**: Quy cách, thời điểm, người làm, số cũ → số mới, lý do (`nhap_hang | kiem_ke | hong | don_hang | huy_don`), đơn liên quan, ghi chú. Mọi thay đổi tồn kho đều ghi nhật ký. Admin điều chỉnh ở trang **Tồn kho** (`/admin/ton-kho`): nhập hàng (cộng), hỏng/mất (trừ), kiểm kê (đặt đúng số đếm). Form Đặc sản chỉ nhập tồn kho ban đầu cho Quy cách mới; không ghi đè tồn kho của Quy cách đã có (tránh mất phần đã trừ của đơn đặt trong lúc sửa).
 
 ## 4. Quy tắc tính tiền
 
@@ -359,12 +359,14 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
 | Đang giao | Đang giao (hãng, Mã vận đơn, link tra cứu) | không |
 | Khách tự huỷ | Đã huỷ | `↩️ Khách tự huỷ DS… · 570.000đ` |
 | Huỷ do quá hạn / admin huỷ | Đã huỷ (kèm lý do) | không |
+| Đã giao | Đã giao / cảm ơn | không |
+| Đã hoàn tiền | Đã hoàn tiền (số tiền admin ghi nhận) | không |
 | Đăng nhập | OTP | không |
 
 - Mọi tin Telegram có nút **"Mở trong admin"** và **chỉ gồm Mã đơn, tên người đặt, số tiền**. Không có địa chỉ hay SĐT.
-- Không gửi email cho admin.
+- Không gửi email cho admin, trừ **email tổng kết cuối ngày**: gửi mọi admin, tóm tắt ngày hôm trước (giờ Việt Nam) gồm số đơn mới, doanh thu, việc cần xử lý, hàng sắp hết; không có dữ liệu cá nhân của khách. Chạy cùng cron `/api/cron/huy-qua-han` (3 giờ sáng); mỗi admin tối đa một bản mỗi ngày.
 - Module `notify(event, order)` được gọi trong `after()`, sau khi ghi DB thành công, bọc try/catch (lỗi gửi thông báo không làm hỏng nghiệp vụ). Có log để không gửi trùng.
-- [P2] Email "Đã giao / cảm ơn", email "Đã hoàn tiền", email tổng kết cuối ngày cho admin, file PDF đính kèm.
+- [P2] File PDF đính kèm email xác nhận.
 
 ### 9.2 Email
 
@@ -376,6 +378,9 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
   - "Đã nhận thanh toán, đơn đang được chuẩn bị"
   - "Đơn hàng đang trên đường tới bạn"
   - "Đơn hàng đã bị huỷ"
+  - "Đơn hàng đã giao thành công, cảm ơn bạn"
+  - "Đã hoàn tiền cho đơn hàng của bạn"
+  - Tổng kết cho admin: "[Tổng kết dd/mm/yyyy] N đơn mới · Xđ"
   - OTP: "Mã đăng nhập <tên cửa hàng>: <mã>"
 - **Hình thức**: một cột 600px, nền kem, tên cửa hàng dạng chữ (font có chân, có font dự phòng), đường kẻ màu đồng, nút màu xanh than. Không có ảnh sản phẩm; ảnh duy nhất là QR. Có kèm bản văn bản thuần.
 - **Giọng văn**: gọi khách là "bạn", cửa hàng xưng "chúng tôi"; câu ngắn, không dùng emoji. Áp dụng cho cả chữ trên web.
@@ -640,7 +645,7 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
 7. Sao lưu hằng ngày, Sentry; cân nhắc gói Turso trả phí (theo dõi việc Supabase mua lại Turso, thông báo 02/10/2026).
 8. Ảnh sản phẩm thật, tên và logo thật.
 9. Hỏi người làm thuế về thời hạn lưu chứng từ; lưu hồ sơ tự công bố của nhà sản xuất (hoặc tự công bố nếu shop tự đóng gói); tránh thực phẩm bảo vệ sức khoẻ và quảng cáo công dụng chữa bệnh.
-10. Các mục [P2] còn lại: ✅ Ẩn danh hoá + tự ẩn danh sau 2 năm, ✅ soạn chính sách trong admin, ✅ hỏi lại đồng ý khi chính sách đổi, nhật ký tồn kho, các email phụ.
+10. Các mục [P2] còn lại: ✅ Ẩn danh hoá + tự ẩn danh sau 2 năm, ✅ soạn chính sách trong admin, ✅ hỏi lại đồng ý khi chính sách đổi, ✅ nhật ký tồn kho, ✅ các email phụ (trừ PDF đính kèm).
 
 ## 18. Thứ tự gợi ý để code
 

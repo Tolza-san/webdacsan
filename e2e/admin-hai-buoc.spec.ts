@@ -23,7 +23,7 @@ test("thêm quản trị viên, bật xác minh 2 bước, đăng nhập lại b
   await page.getByRole("tab", { name: "Quản trị viên" }).click();
   await page.getByLabel("Thêm quản trị viên").fill(email);
   await page.getByRole("button", { name: "Thêm", exact: true }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: email })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("listitem").filter({ hasText: email })).toBeVisible();
 
   // Quản trị viên mới đăng nhập và bật 2FA trong Cài đặt → Bảo mật.
   const ctx = await browser.newContext();
@@ -59,9 +59,9 @@ test("thêm quản trị viên, bật xác minh 2 bước, đăng nhập lại b
   // Admin chính gỡ quyền: người kia bị đăng xuất ngay.
   await page.reload();
   await page.getByRole("tab", { name: "Quản trị viên" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: email }).getByText("Đã bật 2 bước")).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("listitem").filter({ hasText: email }).getByText("Đã bật 2 bước")).toBeVisible();
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("listitem").filter({ hasText: email }).getByRole("button", { name: "Gỡ quyền" }).click();
+  await page.getByRole("tabpanel").getByRole("listitem").filter({ hasText: email }).getByRole("button", { name: "Gỡ quyền" }).click();
   await expect(page.getByText(`Đã gỡ quyền ${email}.`)).toBeVisible();
   await p2.goto("/admin");
   await p2.waitForURL(/\/admin\/dang-nhap/);

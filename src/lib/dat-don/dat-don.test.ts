@@ -200,3 +200,17 @@ describe("datDon: chống đơn ảo (gioiHan bật)", () => {
     for (let i = 0; i < 6; i++) expect(await datDon(voiSdt("0912345678"), ngu())).toMatchObject({ ok: true });
   });
 });
+
+describe("datDon: Nhật ký tồn kho", () => {
+  it("mỗi Quy cách bị trừ có một dòng nhật ký don_hang gắn đơn", async () => {
+    const { nhatKyTonKho } = await import("@/db/schema");
+    const kq = await datDon(dauVao(), ngu());
+    if (!kq.ok) throw new Error("không đặt được");
+    const nk = await db.select().from(nhatKyTonKho);
+    expect(nk.length).toBeGreaterThan(0);
+    for (const d of nk) {
+      expect(d).toMatchObject({ lyDo: "don_hang", nguoiLam: "khach", donId: kq.donId });
+      expect(d.soCu - d.soMoi).toBeGreaterThan(0);
+    }
+  });
+});

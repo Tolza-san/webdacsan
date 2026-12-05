@@ -63,6 +63,14 @@ describe("apDungThaoTac", () => {
     expect(apDungThaoTac(don({ trangThaiDon: "dang_giao" }), { loai: "da_giao" }, "admin", bayGio)).toMatchObject({
       ok: true,
       capNhat: { trangThaiDon: "da_giao", trangThaiThanhToan: "da_thanh_toan", ngayThanhToan: bayGio },
+      suKien: "da_giao",
+    });
+    // VietQR đã trả trước: chỉ đổi trạng thái đơn, vẫn gửi email cảm ơn.
+    const qr = don({ phuongThuc: "vietqr", trangThaiDon: "dang_giao", trangThaiThanhToan: "da_thanh_toan" });
+    expect(apDungThaoTac(qr, { loai: "da_giao" }, "admin", bayGio)).toMatchObject({
+      ok: true,
+      capNhat: { trangThaiDon: "da_giao" },
+      suKien: "da_giao",
     });
   });
 
@@ -95,6 +103,7 @@ describe("apDungThaoTac", () => {
     expect(apDungThaoTac(d, { loai: "hoan_tien", soTienHoan: 500_000, ghiChu: "CK Vietcombank" }, "admin", bayGio)).toMatchObject({
       ok: true,
       capNhat: { trangThaiThanhToan: "da_hoan_tien", soTienHoan: 500_000, ghiChuHoan: "CK Vietcombank" },
+      suKien: "da_hoan_tien",
     });
   });
 

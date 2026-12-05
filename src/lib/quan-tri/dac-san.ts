@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { doiTonKho } from "@/lib/ton-kho/ton-kho";
 import { anhDacSan, dacSan, danhMuc, diaDanh, dongDon, quyCach, thanhPhanHopQua } from "@/db/schema";
 import type { DacSanDay } from "@/lib/danh-muc-hang/tai";
 import { ghiSlugCu, slugDaDung, xoaSlugCu } from "./chung";
@@ -74,7 +75,12 @@ export function dacSanThanhDauVao(ds: DacSanDay): DacSanDauVao & { quyCach: (Dac
 
 const LOI_DA_DUNG = "đã có trong đơn hoặc trong Hộp quà nên chỉ ẩn được, không xoá được";
 
-export async function luuDacSan(db: Db, id: number | null, dv: DacSanDauVao): Promise<KetQuaGhi> {
+/**
+ * `nguoiLam`: ghi vào Nhật ký tồn kho khi tạo Quy cách mới có tồn kho ban đầu.
+ * Tồn kho của Quy cách đã có **không** sửa ở đây (đổi ở trang Tồn kho, có lý do): ghi đè số từ form
+ * sẽ làm mất phần đã trừ của các đơn đặt trong lúc admin đang sửa.
+ */
+export async function luuDacSan(db: Db, id: number | null, dv: DacSanDauVao, nguoiLam = "admin"): Promise<KetQuaGhi> {
   if (dv.trangThai === "dang_ban") {
     const thieu = truongConThieu(dv);
     if (thieu.length > 0) return { ok: false, loi: "Chưa đủ thông tin để Đang bán.", thieu };
@@ -159,12 +165,15 @@ export async function luuDacSan(db: Db, id: number | null, dv: DacSanDauVao): Pr
         giaBan: q.giaBan,
         giaGoc: q.giaGoc,
         canNangGram: q.canNangGram,
-        tonKho: q.tonKho,
         trangThai: q.trangThai,
         thuTu,
       };
       if (q.id !== undefined) await tx.update(quyCach).set(giaTriQc).where(eq(quyCach.id, q.id));
-      else await tx.insert(quyCach).values({ ...giaTriQc, dacSanId: dsId });
+      else {
+        // Quy cách mới: tạo với tồn kho 0 rồi nhập số ban đầu qua nhật ký.
+        const [moi] = await tx.insert(quyCach).values({ ...giaTriQc, tonKho: 0, dacSanId: dsId }).returning({ id: quyCach.id });
+        if (q.tonKho > 0) await doiTonKho(tx, moi.id, q.tonKho, { lyDo: "nhap_hang", nguoiLam, bayGio: new Date(), ghiChu: "Tồn kho ban đầu" });
+      }
     }
     return dsId;
   });

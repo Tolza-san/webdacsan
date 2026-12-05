@@ -66,6 +66,9 @@ export type SuKienSauThaoTac =
   | "huy_qua_han"
   | "nhan_tien_tu_dong"
   | "nhan_tien_tay"
+  // [P2] email phụ cho khách (mục 9.1): cảm ơn khi đã giao, báo khi đã hoàn tiền.
+  | "da_giao"
+  | "da_hoan_tien"
   | null;
 
 export type KetQuaThaoTac =
@@ -148,6 +151,9 @@ export function apDungThaoTac(d: DonTrangThai, t: ThaoTac, nguoi: NguoiThaoTac, 
         d.phuongThuc === "cod"
           ? { trangThaiDon: "da_giao", trangThaiThanhToan: "da_thanh_toan", ngayThanhToan: bayGio }
           : { trangThaiDon: "da_giao" },
+        null,
+        false,
+        "da_giao",
       );
     case "khach_huy":
       return ketQua({ trangThaiDon: "da_huy" }, "Khách tự huỷ", true, "khach_huy");
@@ -180,7 +186,12 @@ export function apDungThaoTac(d: DonTrangThai, t: ThaoTac, nguoi: NguoiThaoTac, 
       if (!Number.isInteger(t.soTienHoan) || t.soTienHoan < 1 || (d.tongTien !== undefined && t.soTienHoan > d.tongTien)) {
         return loi("Số tiền hoàn phải từ 1đ tới tổng đơn.");
       }
-      return ketQua({ trangThaiThanhToan: "da_hoan_tien", soTienHoan: t.soTienHoan, ghiChuHoan: t.ghiChu.trim() || null });
+      return ketQua(
+        { trangThaiThanhToan: "da_hoan_tien", soTienHoan: t.soTienHoan, ghiChuHoan: t.ghiChu.trim() || null },
+        null,
+        false,
+        "da_hoan_tien",
+      );
     }
   }
 }

@@ -138,3 +138,8 @@ Thử nhanh: ở `/tai-khoan/dang-nhap` gửi mã, bấm "Đổi email" rồi g�
 - **Ẩn danh hoá** (Khách hàng → "Ẩn danh hoá", gõ lại email): xoá tài khoản + Sổ địa chỉ; đơn đã kết thúc thay tên/SĐT/email/địa chỉ bằng "Đã ẩn danh"; đơn chưa kết thúc hiện nhãn "Chờ ẩn danh" và được ẩn danh bởi cron `/api/cron/an-danh-hoa` khi kết thúc. Cron này cũng tự ẩn danh đơn kết thúc quá 2 năm.
   - Thử cron ở local: `curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/an-danh-hoa`.
 - **Khuyến mãi**: khách bật/tắt ở `/tai-khoan/ho-so`; mỗi lần đổi ghi một Bản ghi đồng ý.
+
+## Tồn kho và email phụ (bước 11, đợt D)
+
+- **Tồn kho** (`/admin/ton-kho`): điều chỉnh có lý do (nhập hàng, kiểm kê, hỏng/mất) và xem Nhật ký tồn kho; đặt/huỷ/khôi phục đơn cũng ghi nhật ký. Form Đặc sản không còn sửa tồn kho của Quy cách đã có (bấm "Điều chỉnh" để sang trang Tồn kho).
+- **Email phụ**: chuyển đơn sang Đã giao hoặc ghi nhận Đã hoàn tiền → email cho khách (xem ở `/dev/hop-thu`). Email tổng kết cuối ngày cho admin gửi cùng cron `/api/cron/huy-qua-han`; thử ở local: `curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/huy-qua-han` rồi xem hộp thư dev (gọi lại không gửi thêm).

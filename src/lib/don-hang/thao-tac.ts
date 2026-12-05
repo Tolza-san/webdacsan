@@ -5,6 +5,7 @@ import { timTinh, timXa } from "@/lib/dia-gioi";
 import { dinhDangTien } from "@/lib/dinh-dang";
 import { chuanHoaSdt } from "@/lib/sdt";
 import { phiTheoBang, xacDinhVungGiao } from "@/lib/tien/phi-ship";
+import { doiTonKho } from "@/lib/ton-kho/ton-kho";
 import { apDungThaoTac, type SuKienSauThaoTac, type ThaoTac } from "./may-trang-thai";
 
 export type NguoiLam = { nguoi: "admin"; adminId: string } | { nguoi: "khach" } | { nguoi: "he_thong" };
@@ -52,15 +53,16 @@ export async function thucHienThaoTac(
           for (const tp of d.thanhPhan ?? []) soLuong.set(tp.quyCachId, (soLuong.get(tp.quyCachId) ?? 0) + tp.soLuong * d.soLuong);
         }
         let thieu = 0;
+        const ghi = { nguoiLam: nhanNguoiLam(nguoiLam), bayGio, donId };
         for (const [id, sl] of soLuong) {
           if (kq.congLaiTonKho) {
-            await tx.update(quyCach).set({ tonKho: sql`${quyCach.tonKho} + ${sl}` }).where(eq(quyCach.id, id));
+            await doiTonKho(tx, id, sl, { ...ghi, lyDo: "huy_don" });
           } else {
             // Khôi phục (dòng 9): trừ lại, tối đa xuống 0; phần thiếu báo cho admin.
             const [q] = await tx.select({ tonKho: quyCach.tonKho }).from(quyCach).where(eq(quyCach.id, id));
             const tru = Math.min(sl, q?.tonKho ?? 0);
             thieu += sl - tru;
-            await tx.update(quyCach).set({ tonKho: sql`${quyCach.tonKho} - ${tru}` }).where(eq(quyCach.id, id));
+            if (tru > 0) await doiTonKho(tx, id, -tru, { ...ghi, lyDo: "don_hang", ghiChu: "Khôi phục đơn" });
           }
         }
         if (thieu > 0) canhBao = `Thiếu ${thieu} sản phẩm trong kho: hãy liên hệ khách để giao thiếu hoặc hoàn tiền.`;

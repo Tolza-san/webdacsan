@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   banGhiDongY,
@@ -8,9 +8,9 @@ import {
   nhatKyDon,
   maGiamGia as maGiamGiaBang,
   phienBanChinhSach,
-  quyCach,
 } from "@/db/schema";
 import { THONG_BAO_LOI_MA } from "@/lib/tien/ma-giam-gia";
+import { doiTonKho } from "@/lib/ton-kho/ton-kho";
 import {
   dinhDangCho,
   LUAT,
@@ -253,11 +253,8 @@ export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<Ke
         const can = new Map<number, number>();
         for (const [id, sl] of xemLai.dong.flatMap(nhuCauCuaDong)) can.set(id, (can.get(id) ?? 0) + sl);
         for (const [id, sl] of can) {
-          const kq = await tx
-            .update(quyCach)
-            .set({ tonKho: sql`${quyCach.tonKho} - ${sl}` })
-            .where(and(eq(quyCach.id, id), gte(quyCach.tonKho, sl)));
-          if (kq.rowsAffected !== 1) throw new HetHangKhiGhi();
+          const kq = await doiTonKho(tx, id, -sl, { lyDo: "don_hang", nguoiLam: "khach", bayGio, donId: don.id });
+          if (!kq) throw new HetHangKhiGhi();
         }
 
         const chung = {

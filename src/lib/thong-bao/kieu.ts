@@ -87,3 +87,38 @@ export type DuLieuEmailDaNhanThanhToan = {
   /** Số tiền đã nhận, VND. */
   soTien: number;
 };
+
+export type DuLieuEmailDaGiao = {
+  cuaHang: ThongTinCuaHang;
+  maDon: string;
+  /** Link tuyệt đối tới /don-hang/<token>. */
+  linkDon: string;
+  /** Link tuyệt đối tới trang chính sách Đổi trả & hoàn tiền. */
+  linkDoiTra: string;
+  /** Link tuyệt đối tới trang Giải quyết khiếu nại. */
+  linkKhieuNai: string;
+};
+
+export type DuLieuEmailDaHoanTien = {
+  cuaHang: ThongTinCuaHang;
+  maDon: string;
+  /** Link tuyệt đối tới /don-hang/<token>. */
+  linkDon: string;
+  /** Số tiền đã hoàn, VND. */
+  soTien: number;
+};
+
+/** Email tổng kết cuối ngày gửi admin ([P2] mục 9.1). Không có dữ liệu cá nhân của khách. */
+export type DuLieuEmailTongKetNgay = {
+  cuaHang: ThongTinCuaHang;
+  /** Ngày được tổng kết theo giờ Việt Nam, dạng "dd/mm/yyyy". */
+  ngay: string;
+  soDonMoi: number;
+  doanhThu: { tien: number; soDon: number };
+  viecCanXuLy: { choXacNhan: number; dangChuanBi: number; canKiemTra: number; giaoDichChuaKhop: number; choHoanTien: number };
+  /** Ngưỡng tồn kho đang cấu hình. */
+  nguongSapHet: number;
+  sapHetHang: { dacSanTen: string; quyCachTen: string; tonKho: number }[];
+  /** Link tuyệt đối tới /admin. */
+  linkAdmin: string;
+};
