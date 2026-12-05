@@ -43,7 +43,9 @@ DB production **không seed**. Sau lần deploy production đầu tiên (bảng 
 APP_ENV=production DATABASE_URL=libsql://webdacsan-prod-... DATABASE_AUTH_TOKEN=... pnpm admin:tao <email-admin-thật>
 ```
 
-Lệnh chỉ cần ba biến trên (chốt chặn: `APP_ENV=production` chỉ chạy với DB có `-prod` trong tên). Nó tạo luôn Cấu hình cửa hàng ban đầu với **Nhận đơn tắt**. Chạy **sau** lần triển khai production đầu tiên (workflow ở mục 6 đã tạo bảng).
+Lệnh chỉ cần ba biến trên (chốt chặn: `APP_ENV=production` chỉ chạy với DB có `-prod` trong tên). Chạy được bất cứ lúc nào sau lần triển khai production đầu tiên: workflow ở mục 6 migrate rồi tự tạo Cấu hình cửa hàng ban đầu (**Nhận đơn tắt**), nên build không cần chờ lệnh này.
+
+DB production trống nên trang chính sách báo 404 và cửa hàng chưa có hàng cho tới khi admin xuất bản Chính sách và thêm sản phẩm trong `/admin`.
 
 Sau đó:
 
