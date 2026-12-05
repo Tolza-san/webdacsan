@@ -42,6 +42,18 @@ Các lệnh `db:*` in ra DB đích trước khi chạy, và từ chối nếu `A
 
 `src/db/seed/du-lieu-mau.ts` cố ý có sẵn các trường hợp biên (danh sách ở đầu tệp): đặc sản Ẩn (`/dac-san/mac-khen-tay-bac`), quy cách hết hàng, đặc sản hết hàng toàn bộ (`/dac-san/mam-tom-chua-hue`), hàng "Chỉ còn N", giá gốc gạch ngang, hộp quà Ẩn (`/hop-qua/hop-qua-da-lat`), hộp quà chỉ còn 2.
 
+Tài khoản mẫu (đăng nhập OTP, ở local mã là `000000`):
+
+- `admin@local.test`: admin.
+- `khach@local.test` (`src/db/seed/don-mau.ts`): có 10 đơn ở mọi trạng thái. Gồm:
+  - COD chờ xác nhận, VietQR chờ thanh toán, đang chuẩn bị, đang giao;
+  - đã giao và đã thanh toán (một đơn thanh toán hôm nay nên Tổng quan có Doanh thu);
+  - khách tự huỷ, chờ hoàn tiền, đã hoàn tiền;
+  - một đơn VietQR Cần kiểm tra do chuyển thiếu tiền.
+
+  Ngoài ra có một Giao dịch chưa khớp ở `/admin/giao-dich`. Đơn mẫu không trừ tồn kho. Nếu đã có đơn của email này thì seed bỏ qua; muốn tạo lại thì chạy `pnpm db:reset`.
+- Đơn VietQR chờ thanh toán và đơn Cần kiểm tra có Hạn thanh toán là 24 giờ kể từ lúc seed. Qua hạn, hệ thống sẽ tự huỷ như đơn thật.
+
 Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ `pnpm db:studio`): ở `pnpm dev`, bấm Ctrl+Shift+R (tải lại cứng, bỏ qua cache server); với `pnpm build && pnpm start` thì phải build lại. Từ bước 5, admin sửa sẽ tự làm mới cache.
 
 ## Thử luồng đặt đơn COD (bước 4)
@@ -92,5 +104,11 @@ Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ 
 ## SEO và thương hiệu (bước 9)
 
 - `sitemap.xml` tự sinh (chỉ món đang bán, Danh mục/Địa danh đang hiện, trang chính sách); `robots.txt` chặn giỏ, thanh toán, đơn, tài khoản, admin, dev, API — và chặn toàn bộ khi `APP_ENV` không phải production.
-- Slug cũ chuyển hướng **301** sang slug mới, xử lý trong `src/proxy.ts` trước khi render (bảng chuyển hướng làm mới mỗi 60 giây). Thử: đổi slug một Đặc sản trong admin, chờ tối đa 1 phút, mở slug cũ.
+- Slug cũ chuyển hướng **301** sang slug mới, xử lý trong `src/proxy.ts` trước khi render (bảng chuyển hướng làm mới mỗi 60 giây ở production, 5 giây ở nơi khác). Thử: đổi slug một Đặc sản trong admin, chờ vài giây, mở slug cũ.
 - JSON-LD (Product/Offer, BreadcrumbList, Organization, WebSite), ảnh OG sinh bằng `next/og`, favicon chữ "Đ".
+
+## Tổng quan, Khách hàng và triển khai (bước 10)
+
+- `/admin` (Tổng quan): Việc cần xử lý (bấm vào ra danh sách đã lọc), Doanh thu hôm nay / 7 ngày / 30 ngày (đơn Đã thanh toán, theo ngày thanh toán, giờ VN), Quy cách sắp hết hàng (tồn kho ≤ ngưỡng trong Cài đặt).
+- `/admin/khach-hang`: khách gom theo email từ đơn và tài khoản; tìm theo email, tên, SĐT; "Xem các đơn" mở danh sách đơn đã lọc.
+- Triển khai lên Vercel + Turso: xem [docs/trien-khai.md](docs/trien-khai.md). Trên Vercel không cần đặt `APP_URL`: preview tự dùng URL theo nhánh, production dùng tên miền production của dự án.

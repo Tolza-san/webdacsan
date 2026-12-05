@@ -15,7 +15,7 @@ export const TAB_DON = [
 ] as const;
 export type TabDon = (typeof TAB_DON)[number]["ma"];
 
-const DIEU_KIEN_TAB: Record<TabDon, SQL | undefined> = {
+export const DIEU_KIEN_TAB: Record<TabDon, SQL | undefined> = {
   // VietQR chờ thanh toán không cần admin xác nhận (bước 6 có danh sách riêng).
   cho_xac_nhan: and(eq(donHang.trangThaiDon, "cho_xac_nhan"), eq(donHang.phuongThuc, "cod")),
   dang_chuan_bi: eq(donHang.trangThaiDon, "dang_chuan_bi"),

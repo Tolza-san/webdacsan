@@ -4,6 +4,7 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import type { Db } from "./index";
 import { cauHinhCuaHang, maGiamGia, user } from "./schema";
 import { chenChinhSachV1, chenDanhMucHang } from "./seed/chen";
+import { chenDonMau } from "./seed/don-mau";
 import { CHINH_SACH_V1 } from "./seed/chinh-sach";
 import { DU_LIEU_MAU } from "./seed/du-lieu-mau";
 
@@ -30,7 +31,8 @@ export async function dropAllTables(db: Db): Promise<void> {
 /**
  * Dữ liệu mẫu. Chạy nhiều lần vẫn an toàn (không tạo trùng): Cấu hình cửa hàng,
  * danh mục hàng (bỏ qua nếu đã có Danh mục), Phiên bản chính sách v1 cho trang chưa có.
- * Bước 5 trở đi thêm tài khoản admin, đơn mẫu; bước 7 thêm 4 Mã giảm giá mẫu (bỏ qua mã đã có).
+ * Bước 5 trở đi thêm tài khoản admin; bước 7 thêm 4 Mã giảm giá mẫu (bỏ qua mã đã có);
+ * bước 10 thêm khách mẫu khach@local.test với đơn ở mọi trạng thái (bỏ qua nếu đã có đơn).
  */
 export async function seed(db: Db): Promise<void> {
   await db
@@ -78,4 +80,6 @@ export async function seed(db: Db): Promise<void> {
 
   await chenDanhMucHang(db, DU_LIEU_MAU);
   await chenChinhSachV1(db, CHINH_SACH_V1, new Date("2026-12-01T00:00:00Z"));
+  // Khách mẫu khach@local.test với đơn ở mọi trạng thái (cần danh mục hàng và chính sách ở trên).
+  await chenDonMau(db);
 }

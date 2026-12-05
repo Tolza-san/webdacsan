@@ -6,7 +6,7 @@ import { emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { account, cauHinhCuaHang, logThongBao, session, user, verification } from "@/db/schema";
-import { getEnv, googleBat, guiThat } from "@/lib/env";
+import { cacNguonTinCay, getEnv, googleBat, guiThat } from "@/lib/env";
 import { emailOtp } from "@/lib/thong-bao/email/otp";
 import { guiEmailResend } from "@/lib/thong-bao/kenh";
 
@@ -65,6 +65,7 @@ function taoAuth() {
   const env = getEnv();
   return betterAuth({
     baseURL: env.APP_URL,
+    trustedOrigins: cacNguonTinCay(env.APP_URL, process.env),
     secret: env.BETTER_AUTH_SECRET ?? KHOA_DEV,
     database: drizzleAdapter(getDb(), { provider: "sqlite", schema: { user, session, account, verification } }),
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },

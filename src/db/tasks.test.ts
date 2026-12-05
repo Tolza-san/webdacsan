@@ -75,3 +75,52 @@ describe("seed Mã giảm giá", () => {
     expect(theoMa.HETHAN.ketThuc!.getTime()).toBeLessThan(Date.now());
   });
 });
+
+describe("seed khách mẫu (mục 15.2)", () => {
+  it("khach@local.test có đơn ở mọi trạng thái, một đơn Cần kiểm tra, một Giao dịch chưa khớp; chạy lại không trùng", async () => {
+    const { donHang, dongDon, giaoDichChuyenKhoan, nhatKyDon, quyCach, user } = await import("./schema");
+    const { eq } = await import("drizzle-orm");
+    const db = memoryDb();
+    await applyMigrations(db);
+    await seed(db);
+    const tonTruoc = await db.select({ id: quyCach.id, tonKho: quyCach.tonKho }).from(quyCach);
+
+    const [khach] = await db.select().from(user).where(eq(user.email, "khach@local.test"));
+    expect(khach).toMatchObject({ vaiTro: "khach", emailVerified: true });
+
+    const don = await db.select().from(donHang).where(eq(donHang.email, "khach@local.test"));
+    const cap = new Set(don.map((d) => `${d.phuongThuc}:${d.trangThaiDon}/${d.trangThaiThanhToan}`));
+    for (const c of [
+      "cod:cho_xac_nhan/chua_thanh_toan",
+      "vietqr:cho_xac_nhan/chua_thanh_toan",
+      "cod:dang_chuan_bi/chua_thanh_toan",
+      "cod:dang_giao/chua_thanh_toan",
+      "vietqr:da_giao/da_thanh_toan",
+      "cod:da_huy/chua_thanh_toan",
+      "vietqr:da_huy/da_thanh_toan",
+      "vietqr:da_huy/da_hoan_tien",
+    ]) {
+      expect(cap, c).toContain(c);
+    }
+    expect(don.filter((d) => d.canKiemTra)).toHaveLength(1);
+    for (const d of don) {
+      const dong = await db.select().from(dongDon).where(eq(dongDon.donId, d.id));
+      expect(dong.length).toBeGreaterThan(0);
+      expect(d.tienHang).toBe(dong.reduce((t, x) => t + x.donGia * x.soLuong, 0));
+      expect(d.tongTien).toBe(d.tienHang - d.tienGiam + d.phiShip);
+      expect(d.maDon).toMatch(/^DS[A-Z2-9]{6}$/);
+      expect((await db.select().from(nhatKyDon).where(eq(nhatKyDon.donId, d.id))).length).toBeGreaterThan(0);
+      if (d.trangThaiDon === "dang_giao") expect(d.maVanDon).toBeTruthy();
+      if (d.phuongThuc === "vietqr") expect(d.taiKhoanNhan?.soTaiKhoan).toBe("1234567890");
+    }
+    const gd = await db.select().from(giaoDichChuyenKhoan);
+    expect(gd.filter((g) => g.ketQua === "chua_khop" && g.donId === null)).toHaveLength(1);
+    expect(gd.filter((g) => g.ketQua === "can_kiem_tra" && g.donId !== null)).toHaveLength(1);
+
+    // Không trừ tồn kho; chạy lại không tạo thêm.
+    expect(await db.select({ id: quyCach.id, tonKho: quyCach.tonKho }).from(quyCach)).toEqual(tonTruoc);
+    await seed(db);
+    expect(await db.select().from(donHang)).toHaveLength(don.length);
+    expect(await db.select().from(giaoDichChuyenKhoan)).toHaveLength(gd.length);
+  });
+});

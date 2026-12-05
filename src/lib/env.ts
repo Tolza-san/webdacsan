@@ -59,6 +59,9 @@ const envSchema = z
       });
     }
     if (env.APP_ENV === "production") {
+      if (new URL(env.APP_URL).hostname === "localhost") {
+        ctx.addIssue({ code: "custom", path: ["APP_URL"], message: "APP_URL là bắt buộc ở production (không được là localhost)" });
+      }
       if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
         ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_SECRET"], message: "BETTER_AUTH_SECRET (≥ 32 ký tự) là bắt buộc ở production" });
       }
@@ -71,8 +74,32 @@ const envSchema = z
 
 export type Env = z.infer<typeof envSchema>;
 
+type BienVercel = Partial<Record<"VERCEL_ENV" | "VERCEL_URL" | "VERCEL_BRANCH_URL" | "VERCEL_PROJECT_PRODUCTION_URL", string | undefined>>;
+
+/**
+ * URL gốc suy ra từ biến hệ thống của Vercel khi không đặt APP_URL:
+ * production dùng tên miền production của dự án; preview dùng URL cố định theo nhánh
+ * (không đổi giữa các lần push), không có thì URL của từng deployment.
+ */
+function urlTuVercel(raw: BienVercel): string | undefined {
+  const host = raw.VERCEL_ENV === "production" ? raw.VERCEL_PROJECT_PRODUCTION_URL : raw.VERCEL_BRANCH_URL || raw.VERCEL_URL;
+  return host ? `https://${host}` : undefined;
+}
+
+/**
+ * Các origin được phép gọi API đăng nhập (Better Auth `trustedOrigins`): APP_URL và các URL
+ * Vercel của chính deployment này, để mở preview bằng URL nào cũng đăng nhập được.
+ */
+export function cacNguonTinCay(appUrl: string, raw: BienVercel & Record<string, string | undefined>): string[] {
+  const ds = [appUrl, raw.VERCEL_BRANCH_URL, raw.VERCEL_URL]
+    .filter((x): x is string => !!x)
+    .map((x) => (x.startsWith("http") ? x : `https://${x}`));
+  return [...new Set(ds)];
+}
+
 export function parseEnv(raw: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(raw);
+  const appUrl = raw.APP_URL || urlTuVercel(raw);
+  const result = envSchema.safeParse({ ...raw, APP_URL: appUrl });
   if (!result.success) {
     throw new Error(`Biến môi trường không hợp lệ:\n${z.prettifyError(result.error)}`);
   }
