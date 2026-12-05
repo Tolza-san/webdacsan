@@ -1,10 +1,12 @@
 /**
  * Sinh ảnh giữ chỗ (SVG) cho mọi URL ảnh có trong dữ liệu mẫu `DU_LIEU_MAU` (đặc tả mục 14).
  *
- * - Đặc sản và Hộp quà: 4:5, 800×1000. Ảnh nhãn (`…-nhan.svg`): thẻ nhãn "Ảnh nhãn" + tên.
+ * - Đặc sản và Hộp quà: 4:5, 800×1000. Ảnh nhãn (`…-nhan.svg`): thẻ nhãn giả lập (emoji + các dòng kẻ).
  * - Địa danh: ảnh bìa 16:9, 1600×900.
- * - Nền một màu thuộc bảng màu thương hiệu, chọn theo slug (cùng slug → cùng màu), emoji to, tên
- *   viết bằng font serif ở giữa.
+ * - Theo prototype C/M2: nền pastel một màu chọn theo slug (cùng slug → cùng màu), một emoji ở
+ *   chính giữa. Không có chữ: ảnh SVG nhúng bằng <img> không dùng được font của web, font hệ thống
+ *   dựng dấu tiếng Việt sai; tên món đã hiện ngay cạnh ảnh. Emoji ở chính giữa để khi ảnh bị cắt
+ *   (object-cover vào khung ngang, ví dụ ảnh lớn trang chủ) vẫn thấy đủ.
  * - Xoá các tệp `.svg` cũ trong các thư mục ảnh mẫu không còn được tham chiếu.
  *
  * Chạy: `pnpm data:anh-mau`. Chạy lại với cùng dữ liệu cho ra đúng cùng các tệp. Ảnh được commit.
@@ -24,9 +26,6 @@ const MAU = {
   cream: "#fffdf8",
   creamDeep: "#f6efe1",
 };
-
-const FONT_SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
-const FONT_SANS = "'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif";
 
 const EMOJI_THEO_SLUG: Record<string, string> = {
   // Đặc sản
@@ -114,55 +113,20 @@ function tron(a: string, b: string, t: number): string {
   return `#${ra.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
-type BoMau = { nen: string; diem: string; chu: string; chuPhu: string };
-
-/** Các tông nền trong họ màu thương hiệu, mỗi tông kèm màu chữ đủ tương phản. */
-const BO_MAU: BoMau[] = [
-  { nen: MAU.navy, diem: tron(MAU.navy, MAU.gold, 0.25), chu: MAU.cream, chuPhu: MAU.gold },
-  { nen: tron(MAU.navy, MAU.cream, 0.12), diem: MAU.navy, chu: MAU.cream, chuPhu: MAU.gold },
-  { nen: MAU.gold, diem: tron(MAU.gold, MAU.cream, 0.35), chu: MAU.navy, chuPhu: MAU.navy },
-  { nen: tron(MAU.gold, MAU.cream, 0.55), diem: tron(MAU.gold, MAU.cream, 0.2), chu: MAU.navy, chuPhu: MAU.bronze },
-  { nen: MAU.bronze, diem: tron(MAU.bronze, MAU.gold, 0.5), chu: MAU.navy, chuPhu: MAU.navy },
-  { nen: MAU.creamDeep, diem: tron(MAU.creamDeep, MAU.gold, 0.35), chu: MAU.navy, chuPhu: MAU.bronze },
-  { nen: MAU.cream, diem: MAU.creamDeep, chu: MAU.navy, chuPhu: MAU.bronze },
-  { nen: tron(MAU.bronze, MAU.cream, 0.6), diem: tron(MAU.bronze, MAU.cream, 0.3), chu: MAU.navy, chuPhu: MAU.navy },
+/** Nền pastel ấm như prototype C/M2 (kem, mơ, đào, trà xanh, đất nhạt). */
+const NEN_PASTEL = [
+  "#f5e6c8", // kem bơ
+  "#f2dcb5", // mơ
+  "#efe3c4", // vàng rơm nhạt
+  "#f0d4c4", // đào
+  "#e8d8c4", // đất nhạt
+  "#dfe6cc", // trà xanh nhạt
+  "#e3d9cc", // be xám
+  "#ecd9c6", // quế nhạt
 ];
 
-function boMauCho(slug: string): BoMau {
-  return BO_MAU[bam(slug) % BO_MAU.length];
-}
-
-/** Ngắt tên thành các dòng, mỗi dòng tối đa `toiDa` ký tự (không cắt giữa từ). */
-function ngatDong(ten: string, toiDa: number): string[] {
-  const dong: string[] = [];
-  let hienTai = "";
-  for (const tu of ten.split(/\s+/)) {
-    if (hienTai && (hienTai + " " + tu).length > toiDa) {
-      dong.push(hienTai);
-      hienTai = tu;
-    } else {
-      hienTai = hienTai ? `${hienTai} ${tu}` : tu;
-    }
-  }
-  if (hienTai) dong.push(hienTai);
-  return dong;
-}
-
-function khoiChu(
-  dong: string[],
-  x: number,
-  yGiua: number,
-  coChu: number,
-  mau: string,
-  font: string,
-  dam = 700,
-): string {
-  const cao = coChu * 1.2;
-  const y0 = yGiua - ((dong.length - 1) * cao) / 2;
-  const tspan = dong
-    .map((d, i) => `<tspan x="${x}" y="${Math.round(y0 + i * cao)}">${escapeXml(d)}</tspan>`)
-    .join("");
-  return `<text font-family="${escapeXml(font)}" font-size="${coChu}" font-weight="${dam}" fill="${mau}" text-anchor="middle" dominant-baseline="middle">${tspan}</text>`;
+function nenCho(slug: string): string {
+  return NEN_PASTEL[bam(slug) % NEN_PASTEL.length];
 }
 
 function svg(rong: number, cao: number, ten: string, noiDung: string[]): string {
@@ -177,46 +141,31 @@ function svg(rong: number, cao: number, ten: string, noiDung: string[]): string 
 // ── Vẽ ──────────────────────────────────────────────────────────────
 
 function veAnhChinh(a: AnhCanSinh): string {
-  const m = boMauCho(a.slug);
   const bia = a.loai === "dia-danh";
   const [w, h] = bia ? [1600, 900] : [800, 1000];
-  const cx = w / 2;
-  const banKinh = bia ? 210 : 230;
-  const yEmoji = bia ? 330 : 400;
-  const nhanLoai = a.loai === "hop-qua" ? "Hộp quà" : a.loai === "dia-danh" ? "Địa danh" : "Đặc sản";
-  const dong = ngatDong(a.ten, bia ? 24 : 16);
-  const coChu = bia ? 96 : 64;
-  const yTen = bia ? 690 : 790;
+  // Ảnh Quy cách (tên có "–") đổi nền nhẹ để phân biệt với ảnh chính của cùng Đặc sản.
+  const nen = nenCho(a.ten.includes("–") ? `${a.slug}#${a.ten}` : a.slug);
   return svg(w, h, a.ten, [
-    `<rect width="${w}" height="${h}" fill="${m.nen}"/>`,
-    `<rect x="24" y="24" width="${w - 48}" height="${h - 48}" fill="none" stroke="${m.chuPhu}" stroke-opacity="0.45" stroke-width="2"/>`,
-    `<circle cx="${cx}" cy="${yEmoji}" r="${banKinh}" fill="${m.diem}"/>`,
-    `<text x="${cx}" y="${yEmoji}" font-size="${bia ? 220 : 240}" text-anchor="middle" dominant-baseline="central">${escapeXml(a.emoji)}</text>`,
-    khoiChu(dong, cx, yTen, coChu, m.chu, FONT_SERIF),
-    `<text x="${cx}" y="${h - 60}" font-family="${escapeXml(FONT_SANS)}" font-size="${bia ? 30 : 24}" letter-spacing="4" fill="${m.chuPhu}" text-anchor="middle">${escapeXml(`${nhanLoai.toUpperCase()} · ẢNH MINH HOẠ`)}</text>`,
+    `<rect width="${w}" height="${h}" fill="${nen}"/>`,
+    `<text x="${w / 2}" y="${h / 2}" font-size="${bia ? 300 : 260}" text-anchor="middle" dominant-baseline="central">${escapeXml(a.emoji)}</text>`,
   ]);
 }
 
+/** Ảnh nhãn: một tấm nhãn giả lập (emoji + các dòng kẻ thay cho chữ) trên nền nhạt. */
 function veAnhNhan(a: AnhCanSinh): string {
-  const m = boMauCho(a.slug);
   const [w, h] = [800, 1000];
-  const the = { x: 120, y: 150, w: 560, h: 700 };
+  const the = { x: 170, y: 180, w: 460, h: 640 };
   const cx = w / 2;
-  const dongGiaLap = [0, 1, 2, 3, 4, 5].map((i) => {
-    const y = 560 + i * 40;
-    const dai = [420, 380, 440, 300, 400, 260][i];
-    return `<rect x="${cx - 220}" y="${y}" width="${dai}" height="14" rx="7" fill="${MAU.navy}" fill-opacity="0.15"/>`;
+  const dongGiaLap = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+    const dai = [300, 360, 340, 380, 260, 340, 220][i];
+    return `<rect x="${cx - 180}" y="${470 + i * 42}" width="${dai}" height="14" rx="7" fill="${MAU.navy}" fill-opacity="${i === 0 ? 0.35 : 0.14}"/>`;
   });
   return svg(w, h, `Nhãn sản phẩm ${a.ten}`, [
-    `<rect width="${w}" height="${h}" fill="${m.nen}"/>`,
-    `<rect x="${the.x + 10}" y="${the.y + 12}" width="${the.w}" height="${the.h}" rx="18" fill="${MAU.navy}" fill-opacity="0.18"/>`,
-    `<rect x="${the.x}" y="${the.y}" width="${the.w}" height="${the.h}" rx="18" fill="${MAU.cream}" stroke="${MAU.bronze}" stroke-width="4"/>`,
-    `<rect x="${the.x + 20}" y="${the.y + 20}" width="${the.w - 40}" height="${the.h - 40}" rx="10" fill="none" stroke="${MAU.gold}" stroke-width="2" stroke-dasharray="8 6"/>`,
-    `<text x="${cx}" y="${the.y + 90}" font-family="${escapeXml(FONT_SANS)}" font-size="28" font-weight="600" letter-spacing="6" fill="${MAU.bronze}" text-anchor="middle">ẢNH NHÃN</text>`,
-    `<text x="${cx}" y="${the.y + 190}" font-size="110" text-anchor="middle" dominant-baseline="central">${escapeXml(a.emoji)}</text>`,
-    khoiChu(ngatDong(a.ten, 18), cx, 450, 46, MAU.navy, FONT_SERIF),
+    `<rect width="${w}" height="${h}" fill="${tron(nenCho(a.slug), MAU.cream, 0.4)}"/>`,
+    `<rect x="${the.x + 8}" y="${the.y + 10}" width="${the.w}" height="${the.h}" rx="16" fill="${MAU.navy}" fill-opacity="0.08"/>`,
+    `<rect x="${the.x}" y="${the.y}" width="${the.w}" height="${the.h}" rx="16" fill="${MAU.cream}" stroke="${MAU.bronze}" stroke-opacity="0.5" stroke-width="2"/>`,
+    `<text x="${cx}" y="${the.y + 150}" font-size="130" text-anchor="middle" dominant-baseline="central">${escapeXml(a.emoji)}</text>`,
     ...dongGiaLap,
-    `<text x="${cx}" y="${the.y + the.h + 70}" font-family="${escapeXml(FONT_SANS)}" font-size="22" fill="${m.chu}" text-anchor="middle">Thay bằng ảnh chụp nhãn thật, đọc rõ chữ</text>`,
   ]);
 }
 
