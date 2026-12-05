@@ -43,6 +43,8 @@ const envSchema = z
     CRON_SECRET: optionalString,
     /** "bat": bật giới hạn tần suất ngoài production (để test tay). Production luôn bật. */
     GIOI_HAN_TAN_SUAT: optionalString,
+    /** Sentry (tùy chọn): báo lỗi server. Thiếu thì tắt. Lỗi trình duyệt dùng NEXT_PUBLIC_SENTRY_DSN. */
+    SENTRY_DSN: optionalString,
   })
   .superRefine((env, ctx) => {
     const isFile = env.DATABASE_URL.startsWith("file:");

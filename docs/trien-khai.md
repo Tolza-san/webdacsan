@@ -55,7 +55,7 @@ Mất điện thoại và hết mã dự phòng: chạy lại lệnh `admin:tao`
 
 ## 3. Vercel
 
-1. New Project → Import repo GitHub. Framework: Next.js. Build command để mặc định (`pnpm build` = áp migration rồi `next build`).
+1. New Project → Import repo GitHub. Framework: Next.js. Build command để mặc định (`pnpm build` = áp migration rồi `next build`). Riêng **Production**, bước build bỏ qua migrate: GitHub Actions migrate trước (mục 6).
 2. Settings → Environment Variables. Tách cột **Preview** và **Production**:
 
    | Biến | Preview | Production |
@@ -70,12 +70,14 @@ Mất điện thoại và hết mã dự phòng: chạy lại lệnh `admin:tao`
    | `BLOB_READ_WRITE_TOKEN` | tự có khi nối Blob store | tự có khi nối Blob store |
    | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | nhóm test (tùy chọn) | nhóm "Đơn hàng" (tùy chọn) |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | tùy chọn | tùy chọn |
+   | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | tùy chọn | tùy chọn (mục 8) |
    | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | `1` |
 
    `ENABLE_EXPERIMENTAL_COREPACK=1` để Vercel dùng đúng pnpm trong trường `packageManager` của `package.json`.
 3. Storage → Create Blob store → nối vào project (cả Preview và Production).
 4. Settings → Deployment Protection → bật **Vercel Authentication** cho Preview (mục 15.1).
-5. Cron: `vercel.json` đã khai báo `/api/cron/huy-qua-han` lúc 20:00 UTC (03:00 giờ VN). Vercel tự gửi `Authorization: Bearer $CRON_SECRET`; cron chỉ chạy ở Production.
+5. Cron: `vercel.json` khai báo `/api/cron/huy-qua-han` lúc 20:00 UTC (03:00 giờ VN; kèm email tổng kết cho admin) và `/api/cron/an-danh-hoa` lúc 20:30 UTC. Vercel tự gửi `Authorization: Bearer $CRON_SECRET`; cron chỉ chạy ở Production.
+6. `vercel.json` tắt tự deploy nhánh `main` (`git.deploymentEnabled.main = false`). Tạo **Deploy Hook**: Settings → Git → Deploy Hooks → tên `github-actions`, nhánh `main` → chép URL vào secret `VERCEL_DEPLOY_HOOK_PRODUCTION` (mục 6). URL này là bí mật: ai có nó là gọi deploy được.
 
 Thiếu biến bắt buộc thì build hoặc lần chạy đầu báo lỗi ngay, ghi rõ tên biến (`src/lib/env.ts`).
 
@@ -89,7 +91,37 @@ Webhook URL: `https://<tên miền>/api/webhook/sepay`, kiểu xác thực "API 
 - Production: `/dev` trả 404; `/robots.txt` cho phép index và có sitemap; `/sitemap.xml` dùng đúng tên miền; ảnh OG (`/opengraph-image`) hiện chữ tiếng Việt đúng font.
 - Xem log: Vercel → Logs (log runtime chỉ giữ 1 giờ trên Hobby).
 
+## 6. Triển khai production và sao lưu (GitHub Actions)
+
+GitHub → Settings → Secrets and variables → Actions → New repository secret:
+
+| Secret | Giá trị |
+|---|---|
+| `PROD_DATABASE_URL`, `PROD_DATABASE_AUTH_TOKEN` | DB production (token **full-access**, vì migrate phải ghi) |
+| `VERCEL_DEPLOY_HOOK_PRODUCTION` | URL Deploy Hook ở mục 3 bước 6 |
+| `SAO_LUU_MAT_KHAU` | mật khẩu mã hoá bản sao lưu, ≥ 20 ký tự (`openssl rand -base64 32`). **Lưu ở nơi khác nữa** (trình quản lý mật khẩu): mất mật khẩu là mất bản sao lưu. |
+
+- **Triển khai production** (`.github/workflows/trien-khai-production.yml`): mỗi lần merge vào `main` → migrate DB production → gọi Deploy Hook. Migrate lỗi thì không deploy. Chạy tay: Actions → "Triển khai production" → Run workflow.
+  - Migration phải **tương thích ngược** (thêm cột/bảng; không đổi tên hay xoá cột ngay), vì code cũ còn chạy vài phút trên schema mới trong lúc Vercel build.
+- **Sao lưu** (`.github/workflows/sao-luu.yml`): 02:00 giờ VN hằng ngày, xuất SQL → nén → mã hoá AES-256 → artifact giữ 30 ngày. Repo public nên artifact ai cũng tải được: chỉ bản mã hoá mới được tải lên.
+- **Khôi phục** một bản sao lưu:
+  1. Actions → "Sao lưu DB" → chọn lần chạy → tải artifact, giải nén zip ra `sao-luu-YYYY-MM-DD.sql.gz.enc`.
+  2. Giải mã và giải nén:
+     ```bash
+     openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sao-luu-YYYY-MM-DD.sql.gz.enc -out sao-luu.sql.gz   # nhập SAO_LUU_MAT_KHAU
+     gunzip sao-luu.sql.gz
+     ```
+  3. Thử trên máy: `sqlite3 thu.db < sao-luu.sql`. Khôi phục lên Turso: `turso db create webdacsan-prod-moi --from-dump sao-luu.sql`, rồi đổi `DATABASE_URL`/token của Production (Vercel và secrets GitHub) sang DB mới.
+- Xuất tay ở máy: `DATABASE_URL=… DATABASE_AUTH_TOKEN=… pnpm db:sao-luu file.sql` (chỉ đọc DB).
+
+## 7. Sentry (tùy chọn)
+
+1. Tạo tài khoản sentry.io → Create Project → Next.js → chép **DSN**.
+2. Vercel → Environment Variables (Production, có thể cả Preview): `SENTRY_DSN` (lỗi server) và `NEXT_PUBLIC_SENTRY_DSN` (lỗi trình duyệt), cùng một DSN. Redeploy.
+3. Không gửi IP, cookie, header, body; token trong URL trang đơn được thay bằng `[token]` (`src/lib/theo-doi/lam-sach.ts`). Chỉ báo lỗi, không ghi phiên hay đo hiệu năng.
+4. Sentry là bên thứ ba nhận dữ liệu (máy chủ ở nước ngoài): khi bật, thêm Sentry vào danh sách bên thứ ba trong Chính sách bảo mật (mục 10.4 của đặc tả) và xuất bản phiên bản mới.
+
 ## Lưu ý
 
 - Hobby chỉ cho dùng cá nhân, phi thương mại. Bán thật thì lên Pro (mục 17).
-- Khôi phục DB: Turso Free cho khôi phục về thời điểm bất kỳ trong 24 giờ (tạo DB mới).
+- Khôi phục DB: Turso Free cho khôi phục về thời điểm bất kỳ trong 24 giờ (tạo DB mới); xa hơn thì dùng bản sao lưu hằng ngày (mục 6, giữ 30 ngày).

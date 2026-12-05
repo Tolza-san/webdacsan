@@ -607,7 +607,7 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
   - `drizzle-kit generate`, commit thư mục SQL; không dùng `push` trên preview hay production.
   - Áp migration trong bước build Vercel (`pnpm db:migrate && next build`), với `DATABASE_URL` tách theo môi trường.
   - Script migrate in ra tên DB đích và **từ chối chạy** nếu `APP_ENV=preview` mà URL trỏ vào DB production.
-  - [P2] Tách migration production thành bước GitHub Actions chạy trước, deploy bằng deploy hook.
+  - Production: GitHub Actions migrate trước rồi gọi deploy hook (Vercel không tự deploy `main`; build production bỏ qua migrate). Migration phải tương thích ngược.
 - **Biến môi trường**: `.env.local` (không commit) + `.env.example` (có commit, kèm chú thích). Trên Vercel tách biến cho Preview và Production. Kiểm tra bằng Zod khi khởi động, thiếu biến bắt buộc thì báo lỗi ngay. Biến tùy chọn được phép thiếu và tính năng tương ứng tự tắt.
 
   | Nhóm | Biến |
@@ -620,11 +620,12 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
   | Thanh toán | `SEPAY_WEBHOOK_KEY` |
   | Tác vụ định kỳ | `CRON_SECRET` |
   | Ảnh (tùy chọn) | `BLOB_READ_WRITE_TOKEN` |
+  | Theo dõi lỗi (tùy chọn) | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` |
   | Dev (tùy chọn) | `DEV_SEND_REAL`, `GIOI_HAN_TAN_SUAT` |
 
 - **Cron** (Vercel, 1 lần/ngày): `/api/cron/huy-qua-han` (kèm dọn lượt giới hạn tần suất cũ), `/api/cron/an-danh-hoa`. Cả hai yêu cầu `CRON_SECRET`.
-- **Log**: log của Vercel (log runtime chỉ giữ 1 giờ trên Hobby) + log JSON có cấu trúc ở webhook, tạo đơn, tác vụ định kỳ, gửi thông báo. [P2] Sentry, cảnh báo khi webhook lỗi liên tục.
-- **Sao lưu**: dựa vào khả năng khôi phục về thời điểm bất kỳ trong 24 giờ của Turso Free (tạo ra DB mới; không khôi phục được DB đã xoá). [P2] Xuất bản sao hằng ngày bằng GitHub Actions, lưu artifact 30 ngày.
+- **Log**: log của Vercel (log runtime chỉ giữ 1 giờ trên Hobby) + log JSON có cấu trúc ở webhook, tạo đơn, tác vụ định kỳ, gửi thông báo. Sentry (tùy chọn, bật bằng `SENTRY_DSN`; không gửi dữ liệu cá nhân, token trong URL được che). [P2] Cảnh báo khi webhook lỗi liên tục.
+- **Sao lưu**: dựa vào khả năng khôi phục về thời điểm bất kỳ trong 24 giờ của Turso Free (tạo ra DB mới; không khôi phục được DB đã xoá). Bản sao hằng ngày bằng GitHub Actions: xuất SQL, nén, mã hoá AES-256 (repo public), artifact giữ 30 ngày (`docs/trien-khai.md` mục 6).
 - **Tên miền**: chưa mua; dùng `*.vercel.app`. Khi có tên miền: tên miền gốc làm chính, `www` chuyển hướng 301 về tên miền gốc.
 - **Telegram**: tạo bot bằng @BotFather, thêm vào nhóm "Đơn hàng", lấy `chat_id` qua `getUpdates`. Gửi bằng `sendMessage`, `parse_mode: HTML`, escape dữ liệu người dùng nhập; gặp lỗi 429 thì chờ theo `retry_after`. Không log URL vì có token. Dùng nhóm riêng cho dev/preview.
 - **Resend**: gửi từ subdomain `mail.<domain>`, vùng Tokyo, có SPF, DKIM và DMARC `p=none` (cần tên miền thật).
@@ -642,7 +643,7 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
    - ✅ Nhận đơn mặc định tắt và chặn bật khi thiếu thông tin pháp lý;
    - ✅ 2FA cho admin.
 6. Tài khoản ngân hàng thật + tài khoản SePay thật (cân nhắc gói trả phí nếu vượt 50 giao dịch/tháng); thử quét QR bằng nhiều app.
-7. Sao lưu hằng ngày, Sentry; cân nhắc gói Turso trả phí (theo dõi việc Supabase mua lại Turso, thông báo 02/10/2026).
+7. ✅ Sao lưu hằng ngày, ✅ Sentry (cần tạo tài khoản và đặt DSN); cân nhắc gói Turso trả phí (theo dõi việc Supabase mua lại Turso, thông báo 02/10/2026).
 8. Ảnh sản phẩm thật, tên và logo thật.
 9. Hỏi người làm thuế về thời hạn lưu chứng từ; lưu hồ sơ tự công bố của nhà sản xuất (hoặc tự công bố nếu shop tự đóng gói); tránh thực phẩm bảo vệ sức khoẻ và quảng cáo công dụng chữa bệnh.
 10. Các mục [P2] còn lại: ✅ Ẩn danh hoá + tự ẩn danh sau 2 năm, ✅ soạn chính sách trong admin, ✅ hỏi lại đồng ý khi chính sách đổi, ✅ nhật ký tồn kho, ✅ các email phụ (trừ PDF đính kèm).
