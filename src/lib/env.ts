@@ -37,6 +37,8 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: optionalString,
     /** Vercel Blob (ảnh admin tải lên). Tùy chọn: thiếu thì ảnh lưu vào public/uploads (chỉ hợp với local). */
     BLOB_READ_WRITE_TOKEN: optionalString,
+    /** Vercel Blob kiểu mới (nối store vào project): xác thực bằng OIDC của Vercel, thay cho token. */
+    BLOB_STORE_ID: optionalString,
     /** Khoá xác thực webhook SePay (header `Authorization: Apikey <khoá>`). */
     SEPAY_WEBHOOK_KEY: optionalString,
     /** Khoá cho tác vụ định kỳ (Vercel Cron gửi `Authorization: Bearer <khoá>`). */
@@ -70,7 +72,10 @@ const envSchema = z
         ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_SECRET"], message: "BETTER_AUTH_SECRET (≥ 32 ký tự) là bắt buộc ở production" });
       }
       // Vercel không ghi được vào public/uploads, nên production phải có Blob để tải ảnh.
-      for (const key of ["RESEND_API_KEY", "EMAIL_FROM", "BLOB_READ_WRITE_TOKEN", "SEPAY_WEBHOOK_KEY", "CRON_SECRET"] as const) {
+      if (!env.BLOB_READ_WRITE_TOKEN && !env.BLOB_STORE_ID) {
+        ctx.addIssue({ code: "custom", path: ["BLOB_STORE_ID"], message: "Vercel Blob là bắt buộc ở production (BLOB_STORE_ID hoặc BLOB_READ_WRITE_TOKEN)" });
+      }
+      for (const key of ["RESEND_API_KEY", "EMAIL_FROM", "SEPAY_WEBHOOK_KEY", "CRON_SECRET"] as const) {
         if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} là bắt buộc ở production` });
       }
     }

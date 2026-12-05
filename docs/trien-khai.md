@@ -43,7 +43,7 @@ DB production **không seed**. Sau lần deploy production đầu tiên (bảng 
 APP_ENV=production DATABASE_URL=libsql://webdacsan-prod-... DATABASE_AUTH_TOKEN=... pnpm admin:tao <email-admin-thật>
 ```
 
-Lệnh này kiểm tra biến môi trường như production, nên cần đặt đủ các biến bắt buộc của production (bảng ở mục 3), không chỉ ba biến trên. Nó tạo luôn Cấu hình cửa hàng ban đầu với **Nhận đơn tắt**.
+Lệnh chỉ cần ba biến trên (chốt chặn: `APP_ENV=production` chỉ chạy với DB có `-prod` trong tên). Nó tạo luôn Cấu hình cửa hàng ban đầu với **Nhận đơn tắt**. Chạy **sau** lần triển khai production đầu tiên (workflow ở mục 6 đã tạo bảng).
 
 Sau đó:
 

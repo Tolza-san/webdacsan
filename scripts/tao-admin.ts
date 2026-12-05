@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { user, xacMinhHaiBuoc } from "../src/db/schema";
 import { taoCauHinhBanDau } from "../src/db/tasks";
-import { fail, prepare, run } from "./lib";
+import { fail, prepareDb, run } from "./lib";
 
 /**
  * Cấp quyền admin cho một email: `pnpm admin:tao <email>`. Chạy được ở mọi môi trường
@@ -13,7 +13,8 @@ import { fail, prepare, run } from "./lib";
 void run(async () => {
   const email = process.argv[2]?.trim().toLowerCase();
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail("Cách dùng: pnpm admin:tao <email>");
-  const { db } = await prepare({ devOnly: false });
+  // Chỉ cần biến DB: chạy được từ máy với DB production mà không cần đủ biến Resend, Blob…
+  const { db } = prepareDb();
   if (await taoCauHinhBanDau(db)) console.log("✓ Đã tạo Cấu hình cửa hàng ban đầu (Nhận đơn đang tắt).");
   const bayGio = new Date();
   const [cu] = await db.select().from(user).where(eq(user.email, email!));

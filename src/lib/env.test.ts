@@ -131,6 +131,24 @@ describe("BLOB_READ_WRITE_TOKEN", () => {
     expect(parseEnv({ APP_ENV: "local", DATABASE_URL: "file:local.db", BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" }).BLOB_READ_WRITE_TOKEN).toBe("vercel_blob_rw_x");
   });
 });
+describe("Vercel Blob ở production", () => {
+  const prod = {
+    APP_ENV: "production",
+    DATABASE_URL: "libsql://webdacsan-prod-x.turso.io",
+    DATABASE_AUTH_TOKEN: "t",
+    RESEND_API_KEY: "re_x",
+    EMAIL_FROM: "Shop <a@b.c>",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    SEPAY_WEBHOOK_KEY: "k",
+    CRON_SECRET: "c",
+    APP_URL: "https://dacsan.example",
+  };
+  it("bắt buộc một trong hai: BLOB_STORE_ID (OIDC, store kiểu mới) hoặc BLOB_READ_WRITE_TOKEN", () => {
+    expect(() => parseEnv(prod)).toThrow(/Vercel Blob/);
+    expect(() => parseEnv({ ...prod, BLOB_STORE_ID: "store_abc" })).not.toThrow();
+    expect(() => parseEnv({ ...prod, BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" })).not.toThrow();
+  });
+});
 describe("guiThat", () => {
   it("production luôn gửi thật; nơi khác chỉ khi DEV_SEND_REAL=1", () => {
     expect(guiThat({ APP_ENV: "production" })).toBe(true);
