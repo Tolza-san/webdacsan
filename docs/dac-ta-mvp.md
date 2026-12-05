@@ -225,7 +225,8 @@ Quy tắc khác:
 Chống đơn ảo:
 
 - [P1] Mỗi dòng tối đa 20 sản phẩm.
-- [P2] Mỗi SĐT tối đa 2 đơn VietQR chưa thanh toán cùng lúc; mỗi IP khoảng 5 đơn/giờ.
+- Mỗi SĐT tối đa 2 đơn VietQR chưa thanh toán và 3 đơn Chờ xác nhận cùng lúc; mỗi IP tối đa 5 đơn/giờ. Bị chặn thì khách ở lại bước Xem lại, thấy lý do.
+- Các giới hạn tần suất (mục này, OTP ở mục 8, tra cứu ở mục 5.5, số email mỗi giờ ở mục 9.2) **chỉ bật ở production**; ngoài production bật bằng `GIOI_HAN_TAN_SUAT=bat` để thử. Lượt đếm lưu ở bảng `luot_tan_suat` (cửa sổ trượt), dọn bởi cron hằng ngày.
 
 ### 5.3 Máy trạng thái
 
@@ -261,6 +262,8 @@ Vercel Cron trên gói Hobby chỉ chạy được 1 lần/ngày, nên dùng cá
 Lưới an toàn: `/api/cron/huy-qua-han` chạy hằng ngày bằng Vercel Cron, yêu cầu `CRON_SECRET`.
 
 ### 5.5 Trang đơn và tra cứu
+
+Tra cứu đơn (`/tra-cuu-don`, Mã đơn + SĐT) giới hạn mỗi SĐT 5 lần và mỗi IP 10 lần trong 15 phút.
 
 Trang `/don-hang/<token>` (khách được chuyển tới ngay sau khi đặt; link cũng có trong email) gồm:
 
@@ -326,7 +329,7 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
   - **Google**: chỉ hiện khi có biến `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`.
 - OTP:
   - [P1] Hiệu lực 10 phút; nhập sai 5 lần thì mã bị huỷ. Gửi OTP không `await`, chạy trong `after()`.
-  - [P2] Mỗi email 3 mã/15 phút, mỗi IP 10 mã/giờ, nút "Gửi lại mã" chờ 60 giây.
+  - Mỗi email 3 mã/15 phút và 1 mã/60 giây, mỗi IP 10 mã/giờ (hook `before` của Better Auth); nút "Gửi lại mã" đếm ngược 60 giây.
 - **Lần đăng nhập đầu tiên** hiện 2 ô, không tick sẵn: đồng ý điều khoản + bảo mật (bắt buộc), nhận khuyến mãi (tùy chọn). Kết quả ghi thành Bản ghi đồng ý. [P2] Khi chính sách có phiên bản mới thì hỏi lại ở lần đăng nhập kế tiếp.
 - **Tài khoản khách**:
   - Xem lịch sử đơn: mọi đơn có `email` trùng với email đã xác minh, kể cả đơn đặt trước khi có tài khoản. Không gộp theo SĐT.
@@ -364,6 +367,7 @@ Gói FREE của SePay cho 50 giao dịch/tháng, đủ cho giai đoạn học. T
 
 ### 9.2 Email
 
+- **Giới hạn**: mỗi địa chỉ nhận tối đa 10 email gửi thật mỗi giờ (đếm từ log thông báo); vượt thì bỏ qua và log ghi "Vượt giới hạn email mỗi giờ".
 - **Người gửi**: `<tên cửa hàng> <don-hang@mail.<domain>>`, trả lời thì về email của shop. Tên và tên miền lấy từ cấu hình.
 - **Tiêu đề** mở đầu bằng `[Mã đơn]`:
   - "Đã nhận đơn hàng của bạn" (COD)
@@ -609,7 +613,7 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
   | Thanh toán | `SEPAY_WEBHOOK_KEY` |
   | Tác vụ định kỳ | `CRON_SECRET` |
   | Ảnh (tùy chọn) | `BLOB_READ_WRITE_TOKEN` |
-  | Dev (tùy chọn) | `DEV_SEND_REAL` |
+  | Dev (tùy chọn) | `DEV_SEND_REAL`, `GIOI_HAN_TAN_SUAT` |
 
 - **Cron** (Vercel, 1 lần/ngày): `/api/cron/huy-qua-han`, `/api/cron/an-danh-hoa` [P2]. Cả hai yêu cầu `CRON_SECRET`.
 - **Log**: log của Vercel (log runtime chỉ giữ 1 giờ trên Hobby) + log JSON có cấu trúc ở webhook, tạo đơn, tác vụ định kỳ, gửi thông báo. [P2] Sentry, cảnh báo khi webhook lỗi liên tục.
@@ -625,9 +629,9 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
 3. Đăng ký hộ kinh doanh; nộp thông báo website trên online.gov.vn; được xác nhận rồi mới mở Nhận đơn; gắn biểu tượng "Đã thông báo".
 4. Soạn nội dung thật cho 8 trang chính sách, xuất bản phiên bản.
 5. Bật các mục từng chuyển sang P2 vì cản trở test:
-   - giới hạn tần suất OTP;
-   - chống đơn ảo theo SĐT/IP (kể cả giới hạn số đơn Chờ xác nhận mỗi SĐT, để không ai giữ hết tồn kho bằng đơn COD giả);
-   - giới hạn tần suất tra cứu đơn (theo IP và SĐT) và số email gửi tới một địa chỉ mỗi giờ;
+   - ✅ giới hạn tần suất OTP;
+   - ✅ chống đơn ảo theo SĐT/IP (kể cả giới hạn số đơn Chờ xác nhận mỗi SĐT, để không ai giữ hết tồn kho bằng đơn COD giả);
+   - ✅ giới hạn tần suất tra cứu đơn (theo IP và SĐT) và số email gửi tới một địa chỉ mỗi giờ (10 email/giờ);
    - Nhận đơn mặc định tắt và chặn bật khi thiếu thông tin pháp lý;
    - 2FA cho admin.
 6. Tài khoản ngân hàng thật + tài khoản SePay thật (cân nhắc gói trả phí nếu vượt 50 giao dịch/tháng); thử quét QR bằng nhiều app.

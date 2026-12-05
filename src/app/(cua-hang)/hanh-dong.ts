@@ -13,6 +13,7 @@ import { tinhXemLai, type MaApDung, type XemLai } from "@/lib/dat-don/xem-lai";
 import { chuanHoaSdt } from "@/lib/sdt";
 import { layCauHinh, layDanhMucHang, TAG } from "@/lib/doc-du-lieu";
 import { getEnv } from "@/lib/env";
+import { gioiHanBat } from "@/lib/gioi-han/tan-suat";
 import { notify } from "@/lib/thong-bao/notify";
 import { layNguoiDung } from "@/lib/quyen";
 import { ipTinCay } from "@/lib/tai-khoan/duong-dan";
@@ -76,6 +77,7 @@ export async function datDonHang(input: DatDonInput & { luuVaoSo?: boolean }): P
     ip: ipTinCay(h),
     userAgent: h.get("user-agent")?.slice(0, 300) ?? null,
     userId: nd?.id ?? null,
+    gioiHan: gioiHanBat(getEnv()),
   });
   if (kq.ok && nd && luuVaoSo) {
     // "Lưu vào sổ địa chỉ" (mặc định bật khi nhập địa chỉ mới); bỏ qua nếu sổ đã có địa chỉ y hệt.

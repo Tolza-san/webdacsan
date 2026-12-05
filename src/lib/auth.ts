@@ -2,12 +2,16 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { getDb } from "@/db";
 import { account, cauHinhCuaHang, logThongBao, session, user, verification } from "@/db/schema";
 import { cacNguonTinCay, getEnv, googleBat, guiThat } from "@/lib/env";
+import { dinhDangCho, gioiHanBat, LUAT, thuLuot } from "@/lib/gioi-han/tan-suat";
+import { vuotGioiHanEmail } from "@/lib/gioi-han/email";
+import { ipTinCay } from "@/lib/tai-khoan/duong-dan";
 import { emailOtp } from "@/lib/thong-bao/email/otp";
 import { tuyChonSinhOtp } from "@/lib/otp-dev";
 import { guiEmailResend } from "@/lib/thong-bao/kenh";
@@ -38,6 +42,7 @@ async function guiOtp(email: string, otp: string) {
     otp,
   );
   const that = guiThat(env) && Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
+  const vuot = that && gioiHanBat(env) && (await vuotGioiHanEmail(db, email, new Date()));
   // Hộp thư dev: lưu cả mã (ngoài production). Khi gửi thật không lưu nội dung (có mã).
   const [log] = await db
     .insert(logThongBao)
@@ -45,12 +50,14 @@ async function guiOtp(email: string, otp: string) {
       suKien: "otp",
       kenh: "email",
       nguoiNhan: email,
-      trangThai: "da_luu",
+      trangThai: vuot ? "loi" : "da_luu",
+      loi: vuot ? "Vượt giới hạn email mỗi giờ" : null,
       tieuDe: that ? "Mã đăng nhập" : thu.tieuDe,
       noiDung: that ? "(không lưu nội dung khi gửi thật)" : thu.html,
       noiDungText: that ? null : thu.text,
     })
     .returning({ id: logThongBao.id });
+  if (vuot) return;
   if (!that) {
     if (env.APP_ENV === "local") console.info(`[hộp thư dev] OTP → ${email}: ${otp}`);
     return;
@@ -63,6 +70,38 @@ async function guiOtp(email: string, otp: string) {
   }
 }
 
+/** Mã lỗi riêng để form hiện đúng thông báo (429 mặc định của Better Auth là tiếng Anh). */
+export const MA_LOI_GIOI_HAN_OTP = "GIOI_HAN_OTP";
+
+/**
+ * Giới hạn gửi OTP (mục 8): mỗi email 3 mã/15 phút và 1 mã/60 giây, mỗi IP 10 mã/giờ.
+ * Chỉ bật ở production (hoặc GIOI_HAN_TAN_SUAT=bat). Chặn trước khi Better Auth tạo mã.
+ */
+const chanGuiOtpQuaNhieu = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== "/email-otp/send-verification-otp") return;
+  const env = getEnv();
+  if (!gioiHanBat(env)) return;
+  const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase();
+  if (!email) return;
+  const ip = ctx.headers ? ipTinCay(ctx.headers) : null;
+  const kq = await thuLuot(
+    getDb(),
+    [
+      { khoa: `otp-email:${email}`, luat: LUAT.otpEmail },
+      { khoa: `otp-email-60s:${email}`, luat: LUAT.otpEmailGuiLai },
+      ...(ip ? [{ khoa: `otp-ip:${ip}`, luat: LUAT.otpIp }] : []),
+    ],
+    new Date(),
+  );
+  if (!kq.ok) {
+    throw new APIError("TOO_MANY_REQUESTS", {
+      code: MA_LOI_GIOI_HAN_OTP,
+      message: `Bạn đã yêu cầu nhiều mã. Vui lòng chờ ${dinhDangCho(kq.thuLaiSauGiay)} rồi thử lại.`,
+      thuLaiSauGiay: kq.thuLaiSauGiay,
+    });
+  }
+});
+
 function taoAuth() {
   const env = getEnv();
   return betterAuth({
@@ -70,6 +109,7 @@ function taoAuth() {
     trustedOrigins: cacNguonTinCay(env.APP_URL, process.env),
     secret: env.BETTER_AUTH_SECRET ?? KHOA_DEV,
     database: drizzleAdapter(getDb(), { provider: "sqlite", schema: { user, session, account, verification } }),
+    hooks: { before: chanGuiOtpQuaNhieu },
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     user: {
       additionalFields: {

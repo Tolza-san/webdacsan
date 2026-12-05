@@ -41,6 +41,8 @@ const envSchema = z
     SEPAY_WEBHOOK_KEY: optionalString,
     /** Khoá cho tác vụ định kỳ (Vercel Cron gửi `Authorization: Bearer <khoá>`). */
     CRON_SECRET: optionalString,
+    /** "bat": bật giới hạn tần suất ngoài production (để test tay). Production luôn bật. */
+    GIOI_HAN_TAN_SUAT: optionalString,
   })
   .superRefine((env, ctx) => {
     const isFile = env.DATABASE_URL.startsWith("file:");

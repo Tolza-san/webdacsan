@@ -1,21 +1,20 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { donHang } from "@/db/schema";
-import { chuanHoaSdt } from "@/lib/sdt";
+import { traCuu } from "@/lib/don-hang/tra-cuu";
+import { getEnv } from "@/lib/env";
+import { gioiHanBat } from "@/lib/gioi-han/tan-suat";
+import { ipTinCay } from "@/lib/tai-khoan/duong-dan";
 
-/** Tra cứu đơn: Mã đơn + SĐT khớp thì chuyển tới trang đơn (mục 5.5). [P2] giới hạn tần suất theo IP. */
+/** Tra cứu đơn: Mã đơn + SĐT khớp thì chuyển tới trang đơn (mục 5.5); có giới hạn tần suất (mục 17.5). */
 export async function traCuuDon(_truoc: { loi: string | null }, form: FormData): Promise<{ loi: string | null }> {
-  const maDon = String(form.get("maDon") ?? "").trim().toUpperCase();
-  const sdt = chuanHoaSdt(String(form.get("sdt") ?? ""));
-  if (!/^DS[A-Z0-9]{6}$/.test(maDon) || !sdt) return { loi: "Vui lòng nhập đúng Mã đơn (DS + 6 ký tự) và số điện thoại." };
-  const [don] = await getDb()
-    .select({ token: donHang.token })
-    .from(donHang)
-    .where(and(eq(donHang.maDon, maDon), eq(donHang.sdt, sdt)));
-  // Cùng một thông báo cho mọi trường hợp không khớp, để không dò được Mã đơn.
-  if (!don) return { loi: "Không tìm thấy đơn khớp Mã đơn và số điện thoại này." };
-  redirect(`/don-hang/${don.token}`);
+  const kq = await traCuu(
+    getDb(),
+    { maDon: String(form.get("maDon") ?? ""), sdt: String(form.get("sdt") ?? "") },
+    { bayGio: new Date(), ip: ipTinCay(await headers()), gioiHan: gioiHanBat(getEnv()) },
+  );
+  if (!kq.ok) return { loi: kq.loi };
+  redirect(`/don-hang/${kq.token}`);
 }

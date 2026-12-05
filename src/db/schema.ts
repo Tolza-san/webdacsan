@@ -544,3 +544,17 @@ export const soDiaChi = sqliteTable(
   },
   (t) => [index("so_dia_chi_user_idx").on(t.userId)],
 );
+
+/**
+ * Lượt dùng cho giới hạn tần suất (mục 17.5): mỗi dòng là một lần dùng của một khoá
+ * (vd. `otp-email:a@b.vn`, `dat-don-ip:1.2.3.4`). Lưu trong DB vì hàm serverless không giữ bộ nhớ.
+ */
+export const luotTanSuat = sqliteTable(
+  "luot_tan_suat",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    khoa: text("khoa").notNull(),
+    luc: integer("luc", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("luot_tan_suat_khoa_luc_idx").on(t.khoa, t.luc)],
+);

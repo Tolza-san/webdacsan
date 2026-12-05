@@ -13,6 +13,8 @@ import {
 import { TRANG_CHINH_SACH } from "@/lib/chinh-sach";
 import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
 import { guiThat, type Env } from "@/lib/env";
+import { vuotGioiHanEmail } from "@/lib/gioi-han/email";
+import { gioiHanBat } from "@/lib/gioi-han/tan-suat";
 import { emailDaHuy, emailDaNhanThanhToan, emailDangGiao, emailXacNhanDon } from "./email";
 import { linkTraCuu } from "@/lib/don-hang/may-trang-thai";
 import { escapeHtml, guiEmailResend, guiTelegram } from "./kenh";
@@ -112,7 +114,7 @@ export async function duLieuEmailDon(db: Db, donId: number, appUrl: string): Pro
   };
 }
 
-type EnvThongBao = Pick<Env, "APP_ENV" | "APP_URL" | "DEV_SEND_REAL" | "RESEND_API_KEY" | "EMAIL_FROM" | "TELEGRAM_BOT_TOKEN" | "TELEGRAM_CHAT_ID">;
+type EnvThongBao = Pick<Env, "APP_ENV" | "APP_URL" | "DEV_SEND_REAL" | "RESEND_API_KEY" | "EMAIL_FROM" | "TELEGRAM_BOT_TOKEN" | "TELEGRAM_CHAT_ID" | "GIOI_HAN_TAN_SUAT">;
 
 type Thu = {
   kenh: KenhThongBao;
@@ -278,6 +280,12 @@ export async function notify(
         if (env.APP_ENV === "local") {
           console.info(`[hộp thư dev] ${thu.kenh} → ${thu.nguoiNhan}: ${thu.tieuDe ?? thu.noiDung}`);
         }
+        continue;
+      }
+      // Giới hạn số email gửi tới một địa chỉ mỗi giờ (mục 17.5): bỏ qua và ghi lý do vào log.
+      if (thu.kenh === "email" && gioiHanBat(env) && (await vuotGioiHanEmail(db, thu.nguoiNhan, new Date()))) {
+        await db.update(logThongBao).set({ trangThai: "loi", loi: "Vượt giới hạn email mỗi giờ" }).where(eq(logThongBao.id, log.id));
+        console.warn(JSON.stringify({ su_kien: "notify_gioi_han_email", donId }));
         continue;
       }
       try {

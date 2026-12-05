@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   banGhiDongY,
@@ -11,6 +11,13 @@ import {
   quyCach,
 } from "@/db/schema";
 import { THONG_BAO_LOI_MA } from "@/lib/tien/ma-giam-gia";
+import {
+  dinhDangCho,
+  LUAT,
+  thuLuot,
+  TOI_DA_DON_CHO_XAC_NHAN_MOI_SDT,
+  TOI_DA_DON_VIETQR_CHUA_TRA_MOI_SDT,
+} from "@/lib/gioi-han/tan-suat";
 import { sdtDaDungMa, timMaGiamGia } from "./ma-giam-gia";
 import type { TrangChinhSach } from "@/lib/chinh-sach";
 import { taiDanhMucHang } from "@/lib/danh-muc-hang/tai";
@@ -27,6 +34,8 @@ export type KetQuaDatDon =
   /** Dữ liệu không hợp lệ (lỗi theo trường). */
   | { ok: false; loi: "du_lieu"; truong: Record<string, string> }
   | { ok: false; loi: "tat_nhan_don"; thongBao: string }
+  /** Chống đơn ảo (mục 5.2, 17.5): quá nhiều đơn đang chờ theo SĐT hoặc quá nhiều đơn theo IP. */
+  | { ok: false; loi: "gioi_han"; thongBao: string }
   /** Có gì đó khác với lúc khách xem lại: đưa về bước Xem lại kèm thông báo cụ thể. */
   | { ok: false; loi: "can_xem_lai"; thongBao: string[]; xemLai: XemLai | null };
 
@@ -36,7 +45,33 @@ export type NguCanhDatDon = {
   ip: string | null;
   userAgent: string | null;
   userId: string | null;
+  /** Bật chống đơn ảo (production, hoặc GIOI_HAN_TAN_SUAT=bat). Mặc định tắt. */
+  gioiHan?: boolean;
 };
+
+/** Chống đơn ảo theo SĐT (đơn đang chờ) và theo IP (số đơn mỗi giờ). Trả thông báo nếu bị chặn. */
+async function kiemTraDonAo(db: Db, sdt: string, phuongThuc: "cod" | "vietqr", ip: string | null, bayGio: Date): Promise<string | null> {
+  const dem = async (...dk: Parameters<typeof and>) =>
+    (await db.select({ n: count() }).from(donHang).where(and(eq(donHang.sdt, sdt), ...dk)))[0].n;
+  if ((await dem(eq(donHang.trangThaiDon, "cho_xac_nhan"))) >= TOI_DA_DON_CHO_XAC_NHAN_MOI_SDT) {
+    return `Số điện thoại này đang có ${TOI_DA_DON_CHO_XAC_NHAN_MOI_SDT} đơn chờ cửa hàng xác nhận. Vui lòng chờ xác nhận hoặc liên hệ cửa hàng.`;
+  }
+  if (
+    phuongThuc === "vietqr" &&
+    (await dem(
+      eq(donHang.phuongThuc, "vietqr"),
+      eq(donHang.trangThaiThanhToan, "chua_thanh_toan"),
+      ne(donHang.trangThaiDon, "da_huy"),
+    )) >= TOI_DA_DON_VIETQR_CHUA_TRA_MOI_SDT
+  ) {
+    return `Số điện thoại này đang có ${TOI_DA_DON_VIETQR_CHUA_TRA_MOI_SDT} đơn chuyển khoản chưa thanh toán. Vui lòng thanh toán hoặc huỷ bớt đơn cũ, hoặc chọn COD.`;
+  }
+  if (ip) {
+    const kq = await thuLuot(db, [{ khoa: `dat-don-ip:${ip}`, luat: LUAT.datDonIp }], bayGio);
+    if (!kq.ok) return `Bạn đã đặt nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau ${dinhDangCho(kq.thuLaiSauGiay)}.`;
+  }
+  return null;
+}
 
 class HetHangKhiGhi extends Error {}
 class MaKhongConHopLe extends Error {}
@@ -130,6 +165,12 @@ export async function datDon(input: DatDonInput, ngu: NguCanhDatDon): Promise<Ke
     phienBan("doi_tra"),
     phienBan("bao_mat"),
   ]);
+
+  // Chống đơn ảo: kiểm ở cuối, khi đơn đã hợp lệ, để chỉ tính những lần sắp tạo đơn thật.
+  if (ngu.gioiHan) {
+    const chan = await kiemTraDonAo(db, d.nguoiNhan.sdt, d.phuongThuc, ngu.ip, bayGio);
+    if (chan) return { ok: false, loi: "gioi_han", thongBao: chan };
+  }
 
   // 5. Một transaction. Mã đơn trùng (rất hiếm) thì thử lại với mã mới.
   for (let lan = 0; lan < 3; lan++) {

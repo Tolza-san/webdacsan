@@ -162,3 +162,41 @@ describe("datDon", () => {
     expect(tra.tonKho).toBe(2);
   });
 });
+
+describe("datDon: chống đơn ảo (gioiHan bật)", () => {
+  beforeEach(async () => {
+    // Đủ hàng để chỉ giới hạn mới là lý do bị chặn.
+    await db.update(quyCach).set({ tonKho: 100 });
+    await db.update(cauHinhCuaHang).set({ nganHangBin: "970436", nganHangTen: "VCB", soTaiKhoan: "0123456789", tenChuTaiKhoan: "TEST" });
+  });
+  const bat = () => ({ ...ngu(), gioiHan: true });
+  const voiSdt = (sdt: string, phuongThuc: "cod" | "vietqr" = "cod") =>
+    dauVao({ nguoiNhan: { hoTen: "Nguyễn An", sdt, email: "an@example.com" }, phuongThuc });
+
+  it("mỗi SĐT tối đa 3 đơn Chờ xác nhận; đơn đã xác nhận không tính", async () => {
+    for (let i = 0; i < 3; i++) expect(await datDon(voiSdt("0912345678"), bat())).toMatchObject({ ok: true });
+    expect(await datDon(voiSdt("0912345678"), bat())).toMatchObject({ ok: false, loi: "gioi_han" });
+    await db.update(donHang).set({ trangThaiDon: "dang_chuan_bi" }).where(eq(donHang.id, 1));
+    expect(await datDon(voiSdt("0912345678"), bat())).toMatchObject({ ok: true });
+  });
+
+  it("mỗi SĐT tối đa 2 đơn VietQR chưa thanh toán; đơn đã huỷ không tính; COD vẫn đặt được", async () => {
+    for (let i = 0; i < 2; i++) expect(await datDon(voiSdt("0912345678", "vietqr"), bat())).toMatchObject({ ok: true });
+    expect(await datDon(voiSdt("0912345678", "vietqr"), bat())).toMatchObject({ ok: false, loi: "gioi_han" });
+    expect(await datDon(voiSdt("0912345678", "cod"), bat())).toMatchObject({ ok: true });
+    await db.update(donHang).set({ trangThaiDon: "da_huy" }).where(eq(donHang.id, 1));
+    // Huỷ một đơn VietQR: còn 1 đơn chưa trả (và 2 đơn chờ xác nhận) nên đặt được.
+    expect(await datDon(voiSdt("0912345678", "vietqr"), bat())).toMatchObject({ ok: true });
+  });
+
+  it("mỗi IP tối đa 5 đơn/giờ, kể cả khác SĐT", async () => {
+    for (let i = 0; i < 5; i++) expect(await datDon(voiSdt(`091234567${i}`), bat())).toMatchObject({ ok: true });
+    const kq = await datDon(voiSdt("0912345679"), bat());
+    expect(kq).toMatchObject({ ok: false, loi: "gioi_han" });
+    if (!kq.ok && kq.loi === "gioi_han") expect(kq.thongBao).toContain("60 phút");
+  });
+
+  it("tắt giới hạn (mặc định ngoài production) thì không chặn", async () => {
+    for (let i = 0; i < 6; i++) expect(await datDon(voiSdt("0912345678"), ngu())).toMatchObject({ ok: true });
+  });
+});

@@ -168,6 +168,9 @@ export function FormThanhToan({
         setBuoc(truong.startsWith("nguoiNhan") ? 1 : truong.startsWith("diaChi") ? 2 : 4);
       } else if (kq.loi === "tat_nhan_don") {
         setDongCua(kq.thongBao);
+      } else if (kq.loi === "gioi_han") {
+        // Chống đơn ảo: ở lại bước Xem lại, hiện lý do; không cần tính lại.
+        setThongBao([kq.thongBao]);
       } else {
         // Có thay đổi so với lúc xem lại: ở lại bước Xem lại, tính lại tóm tắt với số liệu mới.
         setThongBao(kq.thongBao);

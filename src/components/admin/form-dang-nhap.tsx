@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { CHO_GUI_LAI_GIAY, thongBaoLoiGuiMa, useDemNguoc } from "@/lib/tai-khoan/dung-otp";
 
 /** Đăng nhập admin bằng OTP qua email (mục 8). Ở dev, mã nằm trong /dev/hop-thu; ở local là 000000. */
 export function FormDangNhap() {
@@ -18,15 +19,20 @@ export function FormDangNhap() {
   const [daGui, setDaGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [dangXuLy, setDangXuLy] = useState(false);
+  const [guiLaiLuc, setGuiLaiLuc] = useState<number | null>(null);
+  const conCho = useDemNguoc(guiLaiLuc);
 
-  async function guiMa(e: React.FormEvent) {
-    e.preventDefault();
+  async function guiMa(e?: React.FormEvent) {
+    e?.preventDefault();
     setDangXuLy(true);
     setLoi(null);
     const { error } = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" });
     setDangXuLy(false);
-    if (error) setLoi(error.status === 429 ? "Bạn yêu cầu mã quá nhanh. Vui lòng chờ khoảng 1 phút rồi thử lại." : "Không gửi được mã. Vui lòng thử lại.");
-    else setDaGui(true);
+    if (error) setLoi(thongBaoLoiGuiMa(error));
+    else {
+      setDaGui(true);
+      setGuiLaiLuc(Date.now() + CHO_GUI_LAI_GIAY * 1000);
+    }
   }
 
   async function xacNhan(e: React.FormEvent) {
@@ -73,9 +79,14 @@ export function FormDangNhap() {
             <Button type="submit" disabled={dangXuLy} className="w-full">
               Đăng nhập
             </Button>
-            <Button type="button" variant="ghost" className="w-full" onClick={() => setDaGui(false)}>
-              Đổi email
-            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" className="flex-1" onClick={() => setDaGui(false)}>
+                Đổi email
+              </Button>
+              <Button type="button" variant="ghost" className="flex-1" disabled={conCho > 0 || dangXuLy} onClick={() => guiMa()}>
+                {conCho > 0 ? `Gửi lại sau ${conCho}s` : "Gửi lại mã"}
+              </Button>
+            </div>
           </form>
         )}
         {loi && <p role="alert" className="text-sm text-destructive">{loi}</p>}

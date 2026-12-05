@@ -112,3 +112,16 @@ Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ 
 - `/admin` (Tổng quan): Việc cần xử lý (bấm vào ra danh sách đã lọc), Doanh thu hôm nay / 7 ngày / 30 ngày (đơn Đã thanh toán, theo ngày thanh toán, giờ VN), Quy cách sắp hết hàng (tồn kho ≤ ngưỡng trong Cài đặt).
 - `/admin/khach-hang`: khách gom theo email từ đơn và tài khoản; tìm theo email, tên, SĐT; "Xem các đơn" mở danh sách đơn đã lọc.
 - Triển khai lên Vercel + Turso: xem [docs/trien-khai.md](docs/trien-khai.md). Trên Vercel không cần đặt `APP_URL`: preview tự dùng URL theo nhánh, production dùng tên miền production của dự án.
+
+## Chống lạm dụng (bước 11, đợt A)
+
+Giới hạn tần suất **chỉ bật ở production**. Muốn thử ở local, thêm `GIOI_HAN_TAN_SUAT=bat` vào `.env.local` rồi khởi động lại `pnpm dev`:
+
+| Hành động | Giới hạn |
+|---|---|
+| Gửi OTP | mỗi email 3 mã/15 phút và 1 mã/60 giây; mỗi IP 10 mã/giờ |
+| Đặt đơn | mỗi SĐT tối đa 3 đơn Chờ xác nhận và 2 đơn VietQR chưa trả; mỗi IP 5 đơn/giờ |
+| Tra cứu đơn | mỗi SĐT 5 lần, mỗi IP 10 lần trong 15 phút |
+| Email gửi thật | mỗi địa chỉ 10 email/giờ |
+
+Thử nhanh: ở `/tai-khoan/dang-nhap` gửi mã, bấm "Đổi email" rồi gửi lại ngay → báo phải chờ; nút "Gửi lại mã" luôn đếm ngược 60 giây. Đặt 4 đơn COD cùng một SĐT → đơn thứ 4 bị chặn ở bước Xem lại. Lượt đếm nằm ở bảng `luot_tan_suat` (xoá bảng này trong `pnpm db:studio` để thử lại).

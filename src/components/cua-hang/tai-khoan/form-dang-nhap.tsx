@@ -4,12 +4,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { duongQuayLaiAnToan } from "@/lib/tai-khoan/duong-dan";
+import { CHO_GUI_LAI_GIAY, thongBaoLoiGuiMa, useDemNguoc } from "@/lib/tai-khoan/dung-otp";
 
 /**
  * Đăng nhập Tài khoản khách bằng OTP qua email (mục 8): đăng nhập cũng là đăng ký.
  * Ở local mã luôn là 000000 (cũng hiện trong /dev/hop-thu).
- * TODO [P2] (mục 8): mỗi email 3 mã/15 phút, mỗi IP 10 mã/giờ, nút "Gửi lại mã" chờ 60 giây.
- * Hiện chỉ có giới hạn tần suất mặc định của Better Auth (báo 429).
+ * Giới hạn gửi mã (mỗi email 3 mã/15 phút, mỗi IP 10 mã/giờ) kiểm ở server; nút "Gửi lại mã" chờ 60 giây.
  */
 export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
   const router = useRouter();
@@ -19,6 +19,8 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
   const [daGui, setDaGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [dangXuLy, setDangXuLy] = useState(false);
+  const [guiLaiLuc, setGuiLaiLuc] = useState<number | null>(null);
+  const conCho = useDemNguoc(guiLaiLuc);
   const idEmail = useId();
   const idMa = useId();
   const idLoi = useId();
@@ -36,17 +38,18 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
     (daGui ? oMa : oEmail).current?.focus();
   }, [daGui]);
 
-  async function guiMa(e: React.FormEvent) {
-    e.preventDefault();
+  async function guiMa(e?: React.FormEvent) {
+    e?.preventDefault();
     setDangXuLy(true);
     setLoi(null);
     const { error } = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" });
     setDangXuLy(false);
     if (error) {
-      setLoi(error.status === 429 ? "Bạn yêu cầu mã quá nhanh. Vui lòng chờ khoảng 1 phút rồi thử lại." : "Không gửi được mã. Vui lòng kiểm tra email và thử lại.");
+      setLoi(thongBaoLoiGuiMa(error));
     } else {
       setOtp("");
       setDaGui(true);
+      setGuiLaiLuc(Date.now() + CHO_GUI_LAI_GIAY * 1000);
     }
   }
 
@@ -124,16 +127,27 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
           <button type="submit" disabled={dangXuLy} className="w-full bg-son-mai px-7 py-3 text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800">
             {dangXuLy ? "Đang kiểm tra…" : "Đăng nhập"}
           </button>
-          <button
-            type="button"
-            className="w-full px-7 py-2 text-sm underline"
-            onClick={() => {
-              setLoi(null);
-              setDaGui(false);
-            }}
-          >
-            Đổi email hoặc gửi lại mã
-          </button>
+          <div className="flex justify-between gap-4 text-sm">
+            <button
+              type="button"
+              className="min-h-11 underline"
+              onClick={() => {
+                setLoi(null);
+                setDaGui(false);
+              }}
+            >
+              Đổi email
+            </button>
+            {/* aria-disabled thay cho disabled để nút vẫn nhận focus, đọc được thời gian chờ. */}
+            <button
+              type="button"
+              aria-disabled={conCho > 0 || dangXuLy}
+              onClick={() => conCho === 0 && !dangXuLy && guiMa()}
+              className="min-h-11 underline aria-disabled:text-stone-500 aria-disabled:no-underline"
+            >
+              {conCho > 0 ? `Gửi lại mã sau ${conCho} giây` : "Gửi lại mã"}
+            </button>
+          </div>
         </form>
       )}
 
