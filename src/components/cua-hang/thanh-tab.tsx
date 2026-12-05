@@ -24,7 +24,7 @@ export function KhungThanhTab({ duongDan }: { duongDan: string }) {
   return (
     <nav
       aria-label="Điều hướng"
-      className="fixed inset-x-0 bottom-0 z-30 flex bg-navy pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex bg-son-mai pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
     >
       {TAB.map((t) => {
         const dangChon = t.khop(duongDan);

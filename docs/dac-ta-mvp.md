@@ -536,9 +536,9 @@ Thứ tự hiển thị: Danh mục và Địa danh theo `thuTu`. Trong một Da
 ## 14. Thương hiệu
 
 - Tên tạm **"Đặc Sản Quê Nhà"**, khẩu hiệu **"Quà quê ba miền, gói trọn trong từng hộp quà"**. Cả hai nằm trong Cấu hình cửa hàng, không viết cứng ở đâu cả. [P2] Chọn tên thật và kiểm tra trùng thương hiệu.
-- **Logo** là tên viết bằng Playfair Display. **Favicon** là chữ "Đ" màu đồng trên ô xanh than. **Ảnh OG mặc định** tạo bằng `next/og`. Cả ba sinh từ cấu hình. [P2] Logo thật.
-- **Design token** (trang bán hàng): `navy #14213d`, `gold #d4a84b`, `bronze #b0893a`, `cream #fffdf8`, `cream-deep #f6efe1`. Font qua `next/font` (Playfair Display, Be Vietnam Pro, có bộ ký tự tiếng Việt).
-- **Ảnh mẫu** [P1]: một script sinh ảnh giữ chỗ (4:5 cho sản phẩm, 16:9 cho ảnh bìa Địa danh: nền màu, emoji, tên), commit vào repo. Được thay bằng ảnh Unsplash hoặc Pexels, ghi nguồn trong `CREDITS.md`. **Không** lấy ảnh của người bán khác.
+- **Logo** là tên viết bằng Playfair Display. **Favicon** là chữ "Đ" màu vàng đồng trên ô đỏ sơn mài. **Ảnh OG mặc định** tạo bằng `next/og`. Cả ba sinh từ cấu hình. [P2] Logo thật.
+- **Design token** (trang bán hàng): `son-mai #5c1a1b` (khung trang: header, footer, thanh tab; favicon, ảnh OG), `navy #14213d` (chữ tiêu đề, nút chính), `gold #d4a84b`, `bronze #b0893a`, `cream #fffdf8`, `cream-deep #f6efe1`. Font qua `next/font` (Playfair Display, Be Vietnam Pro, có bộ ký tự tiếng Việt).
+- **Ảnh mẫu** [P1]: một script sinh ảnh giữ chỗ (4:5 cho sản phẩm, 16:9 cho ảnh bìa Địa danh: nền pastel, emoji ở giữa, không chữ), commit vào repo. Được thay bằng ảnh Unsplash hoặc Pexels, ghi nguồn trong `CREDITS.md`. **Không** lấy ảnh của người bán khác.
 - **Hướng dẫn chụp ảnh thật** [P2]: tỉ lệ 4:5, cạnh dài ≥ 1.600px, nền trơn sáng hoặc kem, ánh sáng tự nhiên, ít nhất 3 ảnh (chính diện, cận chất liệu, nhãn thật đọc rõ chữ); ảnh riêng của Quy cách chụp đúng bao bì; ảnh bìa Địa danh 16:9, tự chụp hoặc có giấy phép.
 
 ## 15. Chế độ phát triển và kiểm thử

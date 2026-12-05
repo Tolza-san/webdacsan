@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 /**
- * Ảnh sinh bằng `next/og` theo thương hiệu (mục 14): favicon chữ "Đ" màu đồng trên ô xanh than,
+ * Ảnh sinh bằng `next/og` theo thương hiệu (mục 14): favicon chữ "Đ" màu vàng đồng trên ô đỏ sơn mài,
  * ảnh OG mặc định và thẻ OG cho Đặc sản/Hộp quà.
  *
  * Font: Playfair Display 700 và Be Vietnam Pro 400/600 (giấy phép SIL OFL 1.1), file .woff lấy từ
@@ -16,6 +16,7 @@ import { ImageResponse } from "next/og";
 
 export const MAU = {
   navy: "#14213d",
+  sonMai: "#5c1a1b",
   gold: "#d4a84b",
   bronze: "#b0893a",
   cream: "#fffdf8",
@@ -47,7 +48,7 @@ const FONT_OG: Font[] = await Promise.all(
   ).map(async ([name, weight, tep]) => ({ name, weight, style: "normal" as const, data: await docFont(tep) })),
 );
 
-/** Favicon / apple-icon: chữ "Đ" (cố định theo đặc tả) màu đồng trên ô xanh than. */
+/** Favicon / apple-icon: chữ "Đ" (cố định theo đặc tả) màu vàng đồng trên ô đỏ sơn mài. */
 export async function veIconChuD(canh: number): Promise<ImageResponse> {
   const fonts = FONT_OG.filter((f) => f.name.startsWith("Playfair"));
   return new ImageResponse(
@@ -59,8 +60,8 @@ export async function veIconChuD(canh: number): Promise<ImageResponse> {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: MAU.navy,
-          color: MAU.bronze,
+          background: MAU.sonMai,
+          color: MAU.gold,
           fontFamily: SERIF,
           fontWeight: 700,
           fontSize: Math.round(canh * 0.78),
@@ -83,7 +84,7 @@ export type NoiDungTheOg = {
   phuDe?: string;
 };
 
-/** Thẻ OG 1200×630: nền xanh than, khung viền đồng, tiêu đề Playfair màu kem. */
+/** Thẻ OG 1200×630: nền đỏ sơn mài, khung viền đồng, tiêu đề Playfair màu kem. */
 export async function veTheOg({ tenCuaHang, nhan, tieuDe, phuDe }: NoiDungTheOg): Promise<ImageResponse> {
   const fonts = FONT_OG;
   const coChu = tieuDe.length > 40 ? 64 : tieuDe.length > 24 ? 80 : 96;
@@ -95,7 +96,7 @@ export async function veTheOg({ tenCuaHang, nhan, tieuDe, phuDe }: NoiDungTheOg)
           height: "100%",
           display: "flex",
           padding: 40,
-          background: MAU.navy,
+          background: MAU.sonMai,
           fontFamily: SANS,
         }}
       >
