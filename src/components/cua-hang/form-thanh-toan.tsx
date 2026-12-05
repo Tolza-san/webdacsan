@@ -19,6 +19,8 @@ type Buoc = 1 | 2 | 3 | 4;
 const TEN_VUNG = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien: "Liên miền" } as const;
 /** Điện thoại: 3 bước gộp từ 4 mục của máy tính. */
 const BUOC_DIEN_THOAI: Record<Buoc, 1 | 2 | 3> = { 1: 1, 2: 2, 3: 2, 4: 3 };
+const TIEU_DE = { 1: "Người nhận", 2: "Địa chỉ giao", 3: "Thanh toán", 4: "Xem lại & đặt hàng" } as const;
+const TIEU_DE_DT = { 1: "Ai nhận quà?", 2: "Giao tới đâu, trả thế nào?", 3: "Kiểm tra lần cuối" } as const;
 
 const loiTheoTruong = (issues: { path: PropertyKey[]; message: string }[]) => {
   const loi: Record<string, string> = {};
@@ -86,6 +88,42 @@ export function FormThanhToan({
   const maYeuCau = useRef<string | null>(null);
   const { gio, xemLai } = useXemGio(diaChi.tinhMa || null, maApDung ?? undefined, nguoiNhan.sdt || undefined, lanTinh);
 
+  // Truy cập (WCAG 2.4.3): đổi bước thì đưa focus tới tiêu đề bước mới, không để rơi về <body>
+  // (nội dung bước cũ bị ẩn khi đang giữ focus). Máy tính: nút tiêu đề mục; điện thoại: <h1>.
+  const goc = useRef<HTMLDivElement>(null);
+  const tieuDeDtRef = useRef<HTMLHeadingElement>(null);
+  const nutMuc = useRef<Partial<Record<Buoc, HTMLButtonElement | null>>>({});
+  const buocTruoc = useRef(buoc);
+  const tieuDeTrang = useRef<string | null>(null);
+  useEffect(() => {
+    // So với bước trước (không dùng cờ "lần đầu") để effect chạy hai lần ở Strict Mode không tự focus khi mở trang.
+    if (buocTruoc.current === buoc) return;
+    buocTruoc.current = buoc;
+    tieuDeTrang.current ??= document.title;
+    const mayTinh = window.matchMedia("(min-width: 768px)").matches;
+    const tenBuoc = mayTinh ? TIEU_DE[buoc] : TIEU_DE_DT[BUOC_DIEN_THOAI[buoc]];
+    document.title = `${tenBuoc} · ${tieuDeTrang.current}`;
+    if (mayTinh) {
+      nutMuc.current[buoc]?.focus();
+    } else {
+      window.scrollTo(0, 0);
+      tieuDeDtRef.current?.focus({ preventScroll: true });
+    }
+  }, [buoc]);
+
+  // Vừa báo lỗi (baoLoi): focus ô lỗi đầu tiên (WCAG 3.3.1). Chạy sau effect đổi bước nên thắng khi cả hai
+  // cùng xảy ra. Gỡ bớt lỗi (tick lại một ô) thì không chuyển focus.
+  const canFocusLoi = useRef(false);
+  function baoLoi(l: Record<string, string>) {
+    canFocusLoi.current = true;
+    setLoi(l);
+  }
+  useEffect(() => {
+    if (!canFocusLoi.current) return;
+    canFocusLoi.current = false;
+    goc.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [loi]);
+
   const ktNguoiNhan = nguoiNhanSchema.safeParse(nguoiNhan);
   const ktDiaChi = diaChiSchema.safeParse(diaChi);
   const tien = xemLai?.tien?.ok ? xemLai.tien : null;
@@ -93,8 +131,8 @@ export function FormThanhToan({
   const xongBuoc = { 1: ktNguoiNhan.success, 2: ktDiaChi.success && !!tien, 3: true, 4: false };
 
   function tiep(tu: Buoc) {
-    if (tu === 1 && !ktNguoiNhan.success) return setLoi(loiTheoTruong(ktNguoiNhan.error.issues));
-    if (tu === 2 && !ktDiaChi.success) return setLoi(loiTheoTruong(ktDiaChi.error.issues));
+    if (tu === 1 && !ktNguoiNhan.success) return baoLoi(loiTheoTruong(ktNguoiNhan.error.issues));
+    if (tu === 2 && !ktDiaChi.success) return baoLoi(loiTheoTruong(ktDiaChi.error.issues));
     setLoi({});
     setBuoc((Math.min(4, tu + 1) as Buoc));
   }
@@ -125,7 +163,7 @@ export function FormThanhToan({
         return;
       }
       if (kq.loi === "du_lieu") {
-        setLoi(Object.fromEntries(Object.entries(kq.truong).map(([k, v]) => [k.replace(/^(nguoiNhan|diaChi)\./, ""), v])));
+        baoLoi(Object.fromEntries(Object.entries(kq.truong).map(([k, v]) => [k.replace(/^(nguoiNhan|diaChi)\./, ""), v])));
         const truong = Object.keys(kq.truong)[0] ?? "";
         setBuoc(truong.startsWith("nguoiNhan") ? 1 : truong.startsWith("diaChi") ? 2 : 4);
       } else if (kq.loi === "tat_nhan_don") {
@@ -151,8 +189,31 @@ export function FormThanhToan({
   }
 
   const buocDt = BUOC_DIEN_THOAI[buoc];
-  const tieuDe = { 1: "Người nhận", 2: "Địa chỉ giao", 3: "Thanh toán", 4: "Xem lại & đặt hàng" } as const;
-  const tieuDeDt = { 1: "Ai nhận quà?", 2: "Giao tới đâu, trả thế nào?", 3: "Kiểm tra lần cuối" } as const;
+  const tieuDe = TIEU_DE;
+  const tieuDeDt = TIEU_DE_DT;
+  // Chặn hẳn (không đặt được dù đã đồng ý) và chưa đồng ý: cả hai làm nút trông bị khoá (aria-disabled),
+  // nhưng nút vẫn nhận focus để người dùng bàn phím biết lý do (WCAG 3.3.2).
+  const chanDat = !tien || dangDat || (xemLai?.loi.length ?? 0) > 0;
+  const chuaDongY = !dongY.dieuKhoan || !dongY.duLieu;
+
+  function bamDatHang() {
+    if (chanDat) return; // gồm cả lúc đang gửi: không bấm hai lần
+    if (chuaDongY) {
+      const thieu: Record<string, string> = {};
+      if (!dongY.dieuKhoan) thieu["dongY.dieuKhoan"] = "Vui lòng đồng ý Điều khoản giao dịch chung và Chính sách đổi trả.";
+      if (!dongY.duLieu) thieu["dongY.duLieu"] = "Vui lòng đồng ý cho Cửa hàng xử lý dữ liệu cá nhân để giao đơn.";
+      baoLoi(thieu);
+      return;
+    }
+    datHang();
+  }
+
+  /** Tick một đồng ý thì gỡ lỗi của chính ô đó. */
+  function doiDongY(k: keyof typeof dongY, v: boolean) {
+    setDongY({ ...dongY, [k]: v });
+    // Gỡ lỗi không chuyển focus (setLoi trực tiếp, không qua baoLoi).
+    if (v && loi[`dongY.${k}`]) setLoi(Object.fromEntries(Object.entries(loi).filter(([t]) => t !== `dongY.${k}`)));
+  }
 
   const muc = (k: Buoc, noiDung: React.ReactNode) => {
     const mo = buoc === k;
@@ -162,6 +223,9 @@ export function FormThanhToan({
       <section className={cn("md:border-b md:border-stone-300", !hienDt && "hidden md:block")}>
         <h2 className="hidden md:block">
           <button
+            ref={(el) => {
+              nutMuc.current[k] = el;
+            }}
             type="button"
             aria-expanded={mo}
             disabled={k > buoc && !xongBuoc[(k - 1) as Buoc]}
@@ -186,7 +250,7 @@ export function FormThanhToan({
   );
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-12 px-4 pt-4 pb-28 md:grid-cols-[1fr_380px] md:py-10">
+    <div ref={goc} className="mx-auto grid max-w-6xl gap-12 px-4 pt-4 pb-28 md:grid-cols-[1fr_380px] md:py-10">
       <div>
         {/* Điện thoại: thanh tiến độ + nút ✕ về giỏ. */}
         <div className="md:hidden">
@@ -196,12 +260,15 @@ export function FormThanhToan({
                 <div key={k} className={cn("h-1 flex-1 rounded", k <= buocDt ? "bg-gold" : "bg-stone-200")} />
               ))}
             </div>
-            <Link href="/gio-hang" aria-label="Về giỏ hàng" className="text-lg">
+            {/* Vùng bấm 44px (WCAG 2.5.8). */}
+            <Link href="/gio-hang" aria-label="Về giỏ hàng" className="-mr-3 inline-flex size-11 items-center justify-center text-lg">
               ✕
             </Link>
           </div>
           <p className="mt-2 text-xs text-stone-600">Bước {buocDt}/3</p>
-          <h1 className="mt-2 mb-4 font-heading text-2xl">{tieuDeDt[buocDt]}</h1>
+          <h1 ref={tieuDeDtRef} tabIndex={-1} className="mt-2 mb-4 font-heading text-2xl">
+            {tieuDeDt[buocDt]}
+          </h1>
         </div>
         <h1 className="mb-4 hidden font-heading text-4xl md:block">Thanh toán</h1>
 
@@ -219,17 +286,16 @@ export function FormThanhToan({
         {muc(
           1,
           <>
-            <O nhan="Họ tên" loi={loi.hoTen}>
-              {(id, mo) => <input id={id} aria-describedby={mo} autoComplete="name" value={nguoiNhan.hoTen} onChange={(e) => setNguoiNhan({ ...nguoiNhan, hoTen: e.target.value })} className="o-nhap" />}
+            <O nhan="Họ tên" loi={loi.hoTen} batBuoc>
+              {(a) => <input {...a} autoComplete="name" value={nguoiNhan.hoTen} onChange={(e) => setNguoiNhan({ ...nguoiNhan, hoTen: e.target.value })} className="o-nhap" />}
             </O>
-            <O nhan="Số điện thoại" loi={loi.sdt}>
-              {(id, mo) => <input id={id} aria-describedby={mo} type="tel" inputMode="tel" autoComplete="tel" value={nguoiNhan.sdt} onChange={(e) => setNguoiNhan({ ...nguoiNhan, sdt: e.target.value })} className="o-nhap" />}
+            <O nhan="Số điện thoại" loi={loi.sdt} batBuoc>
+              {(a) => <input {...a} type="tel" inputMode="tel" autoComplete="tel" value={nguoiNhan.sdt} onChange={(e) => setNguoiNhan({ ...nguoiNhan, sdt: e.target.value })} className="o-nhap" />}
             </O>
-            <O nhan="Email (nhận xác nhận đơn)" loi={loi.email}>
-              {(id, mo) => (
+            <O nhan="Email (nhận xác nhận đơn)" loi={loi.email} batBuoc>
+              {(a) => (
                 <input
-                  id={id}
-                  aria-describedby={mo}
+                  {...a}
                   type="email"
                   autoComplete="email"
                   readOnly={taiKhoan !== null}
@@ -260,7 +326,7 @@ export function FormThanhToan({
               <fieldset className="space-y-2">
                 <legend className="mb-1 text-sm">Chọn từ sổ địa chỉ</legend>
                 {taiKhoan.soDiaChi.map((dc) => (
-                  <label key={dc.id} className={cn("flex items-start gap-3 border p-3 text-sm", diaChiChon === dc.id ? "border-son-mai" : "border-stone-300")}>
+                  <label key={dc.id} className={cn("flex items-start gap-3 border p-3 text-sm", diaChiChon === dc.id ? "border-son-mai" : "border-stone-500")}>
                     <input type="radio" name="so-dia-chi" checked={diaChiChon === dc.id} onChange={() => chonTuSo(dc)} className="mt-1" />
                     <span>
                       {dc.nguoiNhan} · {dc.sdt}
@@ -270,7 +336,7 @@ export function FormThanhToan({
                     </span>
                   </label>
                 ))}
-                <label className={cn("flex items-center gap-3 border p-3 text-sm", diaChiChon === "moi" ? "border-son-mai" : "border-stone-300")}>
+                <label className={cn("flex items-center gap-3 border p-3 text-sm", diaChiChon === "moi" ? "border-son-mai" : "border-stone-500")}>
                   <input
                     type="radio"
                     name="so-dia-chi"
@@ -286,11 +352,11 @@ export function FormThanhToan({
               </fieldset>
             )}
             <div className={cn("space-y-4", taiKhoan && diaChiChon !== "moi" && "hidden")}>
-            <O nhan="Tỉnh/Thành" loi={loi.tinhMa}>
-              {(id, mo) => (
+            <O nhan="Tỉnh/Thành" loi={loi.tinhMa} batBuoc>
+              {(a) => (
                 <select
-                  id={id}
-                  aria-describedby={mo}
+                  {...a}
+                  autoComplete="address-level1"
                   value={diaChi.tinhMa}
                   onChange={(e) => setDiaChi({ ...diaChi, tinhMa: e.target.value, xaMa: "" })}
                   className="o-nhap"
@@ -305,8 +371,8 @@ export function FormThanhToan({
               )}
             </O>
             <OXa key={`${diaChi.tinhMa}|${tenXaBanDau}`} tenBanDau={tenXaBanDau} tinhMa={diaChi.tinhMa} xaMa={diaChi.xaMa} loi={loi.xaMa} onChon={(xaMa) => setDiaChi((d) => ({ ...d, xaMa }))} />
-            <O nhan="Số nhà, tên đường" loi={loi.diaChiChiTiet}>
-              {(id, mo) => <input id={id} aria-describedby={mo} autoComplete="street-address" value={diaChi.diaChiChiTiet} onChange={(e) => setDiaChi({ ...diaChi, diaChiChiTiet: e.target.value })} className="o-nhap" />}
+            <O nhan="Số nhà, tên đường" loi={loi.diaChiChiTiet} batBuoc>
+              {(a) => <input {...a} autoComplete="address-line1" value={diaChi.diaChiChiTiet} onChange={(e) => setDiaChi({ ...diaChi, diaChiChiTiet: e.target.value })} className="o-nhap" />}
             </O>
             {taiKhoan && (
               <label className="flex items-center gap-2 text-sm">
@@ -316,7 +382,7 @@ export function FormThanhToan({
             )}
             </div>
             <O nhan="Ghi chú (không bắt buộc)">
-              {(id) => <textarea id={id} rows={2} value={diaChi.ghiChu} onChange={(e) => setDiaChi({ ...diaChi, ghiChu: e.target.value })} className="o-nhap" />}
+              {(a) => <textarea {...a} rows={2} value={diaChi.ghiChu} onChange={(e) => setDiaChi({ ...diaChi, ghiChu: e.target.value })} className="o-nhap" />}
             </O>
             {quaCan && (
               <p role="alert" className="text-sm text-red-700">
@@ -333,7 +399,7 @@ export function FormThanhToan({
             <fieldset>
               <legend className="mb-2 text-sm font-medium md:sr-only">Hình thức thanh toán</legend>
               <div className="space-y-2">
-                <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "cod" ? "border-son-mai" : "border-stone-300")}>
+                <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "cod" ? "border-son-mai" : "border-stone-500")}>
                   <input type="radio" name="phuong-thuc" checked={phuongThuc === "cod"} onChange={() => setPhuongThuc("cod")} className="mt-1" />
                   <span>
                     Thanh toán khi nhận hàng (COD)
@@ -341,7 +407,7 @@ export function FormThanhToan({
                   </span>
                 </label>
                 {coVietQr && (
-                  <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "vietqr" ? "border-son-mai" : "border-stone-300")}>
+                  <label className={cn("flex items-start gap-3 border p-3", phuongThuc === "vietqr" ? "border-son-mai" : "border-stone-500")}>
                     <input type="radio" name="phuong-thuc" checked={phuongThuc === "vietqr"} onChange={() => setPhuongThuc("vietqr")} className="mt-1" />
                     <span>
                       Chuyển khoản VietQR
@@ -399,7 +465,7 @@ export function FormThanhToan({
             </div>
             <fieldset className="space-y-3 text-sm">
               <legend className="sr-only">Đồng ý</legend>
-              <OTick checked={dongY.dieuKhoan} onChange={(v) => setDongY({ ...dongY, dieuKhoan: v })} loi={loi["dongY.dieuKhoan"]}>
+              <OTick checked={dongY.dieuKhoan} onChange={(v) => doiDongY("dieuKhoan", v)} loi={loi["dongY.dieuKhoan"]}>
                 Tôi đồng ý với{" "}
                 <Link href="/chinh-sach/dieu-khoan" target="_blank" className="underline">
                   Điều khoản giao dịch chung
@@ -410,22 +476,23 @@ export function FormThanhToan({
                 </Link>
                 .
               </OTick>
-              <OTick checked={dongY.duLieu} onChange={(v) => setDongY({ ...dongY, duLieu: v })} loi={loi["dongY.duLieu"]}>
+              <OTick checked={dongY.duLieu} onChange={(v) => doiDongY("duLieu", v)} loi={loi["dongY.duLieu"]}>
                 Tôi đồng ý cho Cửa hàng xử lý dữ liệu cá nhân để giao đơn này, theo{" "}
                 <Link href="/chinh-sach/bao-mat" target="_blank" className="underline">
                   Chính sách bảo mật
                 </Link>
                 . Thông tin giao hàng được chia sẻ cho đơn vị vận chuyển và các bên cung cấp dịch vụ nêu trong chính sách.
               </OTick>
-              <OTick checked={dongY.khuyenMai} onChange={(v) => setDongY({ ...dongY, khuyenMai: v })}>
+              <OTick checked={dongY.khuyenMai} onChange={(v) => doiDongY("khuyenMai", v)}>
                 Nhận email khuyến mãi (không bắt buộc).
               </OTick>
             </fieldset>
+            {/* aria-disabled thay disabled: nút vẫn nhận focus; bấm khi chưa đồng ý thì báo lỗi ở ô cần tick (WCAG 3.3.2). */}
             <button
               type="button"
-              onClick={datHang}
-              disabled={!tien || !dongY.dieuKhoan || !dongY.duLieu || dangDat || (xemLai?.loi.length ?? 0) > 0}
-              className="w-full bg-son-mai py-3 tracking-wide text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800 md:w-auto md:px-10"
+              onClick={bamDatHang}
+              aria-disabled={chanDat || chuaDongY}
+              className="w-full bg-son-mai py-3 tracking-wide text-[#f1e3c6] aria-disabled:bg-stone-300 aria-disabled:text-stone-800 md:w-auto md:px-10"
             >
               {dangDat ? "Đang đặt hàng…" : `Đặt hàng · ${tien ? dinhDangTien(tien.tongTien) : "…"}`}
             </button>
@@ -491,11 +558,25 @@ function TomTatTien({
   maApDung: string | null;
   onDoiMa: (ma: string | null) => void;
 }) {
-  if (!xemLai) return <p className="text-sm text-stone-600">Đang tính…</p>;
-  const tien = xemLai.tien?.ok ? xemLai.tien : null;
+  const tien = xemLai?.tien?.ok ? xemLai.tien : null;
+  // Đọc tổng tiền khi nó đổi (đổi tỉnh, áp mã…): vùng này luôn có trong DOM, chỉ đổi chữ (WCAG 4.1.3).
+  const tongKet = tien ? `Số tiền cần trả: ${dinhDangTien(tien.tongTien)}, vận chuyển ${tien.phiShip === 0 ? "không mất tiền" : dinhDangTien(tien.phiShip)}.` : "";
+  const vungDoc = (
+    <p role="status" className="sr-only">
+      {tongKet}
+    </p>
+  );
+  if (!xemLai)
+    return (
+      <div className="text-sm">
+        {vungDoc}
+        <p className="text-stone-600">Đang tính…</p>
+      </div>
+    );
   const loiMa = xemLai.tien && !xemLai.tien.ok && xemLai.tien.loi === "ma_giam_gia" ? THONG_BAO_LOI_MA[xemLai.tien.lyDo] : null;
   return (
     <div className="space-y-3 text-sm">
+      {vungDoc}
       <OMaGiamGia maApDung={maApDung} loi={loiMa} onDoiMa={onDoiMa} />
       {xemLai.matMienPhiShip && tien && (
         <p role="status" className="border border-amber-300 bg-amber-50 p-2 text-xs">
@@ -535,17 +616,47 @@ function TomTatTien({
   );
 }
 
-/** Một ô nhập có nhãn và lỗi gắn bằng aria-describedby. */
-function O({ nhan, loi, children }: { nhan: string; loi?: string; children: (id: string, moTa?: string) => React.ReactNode }) {
+/** Thuộc tính truy cập O gắn cho ô nhập: trải `{...a}` vào input/select. */
+type ThuocTinhO = {
+  id: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
+  "aria-required"?: true;
+};
+
+/**
+ * Một ô nhập có nhãn; lỗi gắn bằng aria-describedby + aria-invalid và đọc ngay (role="alert").
+ * `batBuoc`: aria-required (không thêm chữ vào nhãn để giữ nguyên tên truy cập của ô).
+ */
+function O({
+  nhan,
+  loi,
+  batBuoc = false,
+  moTaThem,
+  children,
+}: {
+  nhan: string;
+  loi?: string;
+  batBuoc?: boolean;
+  /** id của phần mô tả khác (ví dụ gợi ý), nối vào aria-describedby. */
+  moTaThem?: string;
+  children: (a: ThuocTinhO) => React.ReactNode;
+}) {
   const id = useId();
+  const moTa = [loi ? `${id}-loi` : null, moTaThem].filter(Boolean).join(" ") || undefined;
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-sm">
         {nhan}
       </label>
-      {children(id, loi ? `${id}-loi` : undefined)}
+      {children({
+        id,
+        "aria-describedby": moTa,
+        ...(loi ? { "aria-invalid": true as const } : {}),
+        ...(batBuoc ? { "aria-required": true as const } : {}),
+      })}
       {loi && (
-        <p id={`${id}-loi`} className="mt-1 text-sm text-red-700">
+        <p id={`${id}-loi`} role="alert" className="mt-1 text-sm text-red-700">
           {loi}
         </p>
       )}
@@ -554,13 +665,25 @@ function O({ nhan, loi, children }: { nhan: string; loi?: string; children: (id:
 }
 
 function OTick({ checked, onChange, loi, children }: { checked: boolean; onChange: (v: boolean) => void; loi?: string; children: React.ReactNode }) {
+  const id = useId();
   return (
     <div>
       <label className="flex items-start gap-3">
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-4 shrink-0" />
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          aria-invalid={loi ? true : undefined}
+          aria-describedby={loi ? `${id}-loi` : undefined}
+          className="mt-1 size-4 shrink-0"
+        />
         <span>{children}</span>
       </label>
-      {loi && <p className="mt-1 text-red-700">{loi}</p>}
+      {loi && (
+        <p id={`${id}-loi`} role="alert" className="mt-1 text-red-700">
+          {loi}
+        </p>
+      )}
     </div>
   );
 }
@@ -594,12 +717,11 @@ function OXa({
   }, [tinhMa]);
 
   return (
-    <O nhan="Phường/Xã" loi={loi}>
-      {(id, mo) => (
+    <O nhan="Phường/Xã" loi={loi} batBuoc moTaThem={`${idDs}-goi-y`}>
+      {(a) => (
         <>
           <input
-            id={id}
-            aria-describedby={mo}
+            {...a}
             list={idDs}
             disabled={!tinhMa}
             placeholder={tinhMa ? "Gõ để tìm Phường/Xã" : "Chọn Tỉnh/Thành trước"}
@@ -616,7 +738,10 @@ function OXa({
               <option key={x.ma} value={x.ten} />
             ))}
           </datalist>
-          {chu && !xaMa && <p className="mt-1 text-xs text-stone-600">Chọn một Phường/Xã trong danh sách gợi ý.</p>}
+          {/* Luôn có trong DOM (chỉ đổi chữ) để trình đọc màn hình đọc khi gợi ý xuất hiện (WCAG 4.1.3). */}
+          <p id={`${idDs}-goi-y`} aria-live="polite" className="mt-1 text-xs text-stone-600">
+            {chu && !xaMa ? "Chọn một Phường/Xã trong danh sách gợi ý." : ""}
+          </p>
         </>
       )}
     </O>
@@ -626,30 +751,72 @@ function OXa({
 /** Ô Mã giảm giá (mục 4.3, 11.2): mỗi đơn tối đa 1 mã; lỗi nêu lý do cụ thể. */
 function OMaGiamGia({ maApDung, loi, onDoiMa }: { maApDung: string | null; loi: string | null; onDoiMa: (ma: string | null) => void }) {
   const [nhap, setNhap] = useState("");
+  const [daBoMa, setDaBoMa] = useState(false);
   const id = useId();
-  if (maApDung) {
-    return (
-      <div className={cn("flex items-center justify-between gap-2 border p-2", loi ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50")}>
-        <p role={loi ? "alert" : "status"} className="text-xs">
-          {loi ? loi : <>Đã áp dụng mã <strong>{maApDung.toUpperCase()}</strong></>}
-        </p>
-        <button type="button" onClick={() => onDoiMa(null)} className="shrink-0 text-xs underline">
-          Bỏ mã
-        </button>
-      </div>
-    );
-  }
+  const nutBo = useRef<HTMLButtonElement>(null);
+  const oNhap = useRef<HTMLInputElement>(null);
+  // Ô nhập và khung "đã áp dụng" thay chỗ cho nhau: chuyển focus sang phần mới hiện (WCAG 2.4.3).
+  // So với giá trị trước để effect chạy hai lần ở Strict Mode không tự focus khi mở trang.
+  const maTruoc = useRef(maApDung);
+  useEffect(() => {
+    if (maTruoc.current === maApDung) return;
+    const vuaBo = maTruoc.current !== null && maApDung === null;
+    maTruoc.current = maApDung;
+    // Chỉ một bản của ô này đang hiện (bản trong cột tóm tắt hoặc bản điện thoại); focus() vào phần tử bị ẩn không có tác dụng.
+    if (vuaBo) oNhap.current?.focus();
+    else nutBo.current?.focus();
+  }, [maApDung]);
+
+  // Vùng đọc cố định (chỉ đổi chữ) để trình đọc màn hình đọc kết quả; lỗi mã đọc bằng role="alert" bên dưới.
+  const thongBao = maApDung && !loi ? `Mã ${maApDung.toUpperCase()} đã được áp dụng.` : !maApDung && daBoMa ? "Đã gỡ mã khỏi đơn." : "";
   return (
-    <form
-      className="flex gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (nhap.trim()) onDoiMa(nhap.trim());
-      }}
-    >
-      <label htmlFor={id} className="sr-only">Mã giảm giá</label>
-      <input id={id} value={nhap} onChange={(e) => setNhap(e.target.value)} placeholder="Mã giảm giá" autoCapitalize="characters" className="o-nhap uppercase" />
-      <button type="submit" className="shrink-0 border border-son-mai px-3 text-sm">Áp dụng</button>
-    </form>
+    <div>
+      <p role="status" className="sr-only">
+        {thongBao}
+      </p>
+      {maApDung ? (
+        <div className={cn("flex items-center justify-between gap-2 border p-2", loi ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50")}>
+          {loi ? (
+            <p role="alert" className="text-xs">
+              {loi}
+            </p>
+          ) : (
+            <p className="text-xs">
+              Đã áp dụng mã <strong>{maApDung.toUpperCase()}</strong>
+            </p>
+          )}
+          <button
+            ref={nutBo}
+            type="button"
+            onClick={() => {
+              setDaBoMa(true);
+              onDoiMa(null);
+            }}
+            className="shrink-0 text-xs underline"
+          >
+            Bỏ mã
+          </button>
+        </div>
+      ) : (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (nhap.trim()) {
+              setDaBoMa(false);
+              onDoiMa(nhap.trim());
+            }
+          }}
+        >
+          <label htmlFor={id} className="sr-only">
+            Mã giảm giá
+          </label>
+          <input ref={oNhap} id={id} value={nhap} onChange={(e) => setNhap(e.target.value)} placeholder="Mã giảm giá" autoCapitalize="characters" className="o-nhap uppercase" />
+          <button type="submit" className="shrink-0 border border-son-mai px-3 text-sm">
+            Áp dụng
+          </button>
+        </form>
+      )}
+    </div>
   );
 }

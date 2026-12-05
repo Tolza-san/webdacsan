@@ -21,7 +21,8 @@ export function NutThemVaoGio({
   children: React.ReactNode;
   className?: string;
 }) {
-  const [daThem, setDaThem] = useState(false);
+  // Đếm số lần thêm để nội dung vùng thông báo đổi mỗi lần, trình đọc màn hình đọc lại (WCAG 4.1.3).
+  const [lanThem, setLanThem] = useState(0);
   return (
     <div className={cn("flex flex-col", className)}>
       <button
@@ -30,20 +31,23 @@ export function NutThemVaoGio({
         onClick={() => {
           themVaoGio(dong);
           if (window.matchMedia("(min-width: 768px)").matches) moNganKeo(true);
-          else setDaThem(true);
+          else setLanThem((n) => n + 1);
         }}
         className="h-full min-h-11 w-full rounded-[inherit] bg-son-mai px-7 tracking-wide text-[#f1e3c6] disabled:bg-stone-300 disabled:text-stone-800"
       >
         {children}
       </button>
-      {daThem && (
-        <p role="status" className="mt-2 text-center text-sm md:hidden">
-          Đã thêm vào giỏ ·{" "}
-          <Link href="/gio-hang" className="underline">
-            Xem giỏ
-          </Link>
-        </p>
-      )}
+      {/* Vùng thông báo luôn có mặt (chỉ đổi nội dung) để chắc chắn được đọc. */}
+      <p role="status" className="text-center text-sm not-empty:mt-2 md:hidden">
+        {lanThem > 0 && (
+          <>
+            {lanThem > 1 ? `Đã thêm vào giỏ (lần ${lanThem})` : "Đã thêm vào giỏ"} ·{" "}
+            <Link href="/gio-hang" className="underline">
+              Xem giỏ
+            </Link>
+          </>
+        )}
+      </p>
     </div>
   );
 }

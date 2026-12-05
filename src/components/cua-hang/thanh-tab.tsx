@@ -35,7 +35,7 @@ export function KhungThanhTab({ duongDan }: { duongDan: string }) {
             href={t.href}
             aria-current={dangChon ? "page" : undefined}
             className={cn(
-              "flex flex-1 flex-col items-center py-1.5 text-[11px]",
+              "flex flex-1 flex-col items-center py-1.5 text-xs",
               dangChon ? "text-gold" : "text-[#f1e3c6]/70",
             )}
           >

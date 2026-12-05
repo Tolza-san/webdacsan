@@ -9,7 +9,7 @@ export function TheDacSan({ dacSan, className }: { dacSan: DuLieuThe; className?
   return (
     <Link href={`/dac-san/${dacSan.slug}`} className={cn("group block", className)}>
       <Anh src={dacSan.anh.url} alt="" className="aspect-[4/5] group-hover:opacity-90" />
-      <p className="mt-3 text-[11px] uppercase tracking-widest text-bronze-dam">{dacSan.diaDanhTen}</p>
+      <p className="mt-3 text-xs uppercase tracking-widest text-bronze-dam">{dacSan.diaDanhTen}</p>
       <p className="font-heading text-base leading-snug md:text-lg">{dacSan.ten}</p>
       <p className="mt-1 text-sm">
         {dacSan.nhieuQuyCach && "Từ "}

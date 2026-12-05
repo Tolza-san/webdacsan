@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { khachHuyDon } from "@/app/(cua-hang)/don-hang/[token]/hanh-dong";
 
 /** Nút Huỷ đơn của khách, có bước xác nhận. */
@@ -10,10 +10,19 @@ export function NutHuyDon({ token }: { token: string }) {
   const [hoi, setHoi] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [dangHuy, batDau] = useTransition();
+  // Mở hộp xác nhận thì focus vào lựa chọn an toàn; đóng thì trả focus về nút Huỷ đơn (WCAG 2.4.3).
+  const nutMo = useRef<HTMLButtonElement>(null);
+  const nutKhong = useRef<HTMLButtonElement>(null);
+  const daMo = useRef(false);
+  useEffect(() => {
+    if (hoi) nutKhong.current?.focus();
+    else if (daMo.current) nutMo.current?.focus();
+    daMo.current ||= hoi;
+  }, [hoi]);
 
   if (!hoi) {
     return (
-      <button type="button" onClick={() => setHoi(true)} className="px-6 py-3 text-red-800 underline">
+      <button ref={nutMo} type="button" onClick={() => setHoi(true)} className="px-6 py-3 text-red-800 underline">
         Huỷ đơn
       </button>
     );
@@ -36,7 +45,7 @@ export function NutHuyDon({ token }: { token: string }) {
         >
           {dangHuy ? "Đang huỷ…" : "Huỷ đơn"}
         </button>
-        <button type="button" onClick={() => setHoi(false)} className="px-5 py-2 underline">
+        <button ref={nutKhong} type="button" onClick={() => setHoi(false)} className="px-5 py-2 underline">
           Không huỷ
         </button>
       </div>

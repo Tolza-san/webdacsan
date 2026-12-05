@@ -45,8 +45,14 @@ async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params"
       <h1 className="mt-2 font-heading text-3xl md:text-4xl">{don.maDon}</h1>
       <p className="mt-1 text-sm text-stone-600">Đặt ngày {dinhDangNgay(don.taoLuc)}</p>
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
-        <span className="bg-cream-deep px-3 py-1">{TEN_TRANG_THAI_DON[don.trangThaiDon]}</span>
-        <span className="bg-cream-deep px-3 py-1">{TEN_TRANG_THAI_THANH_TOAN[don.trangThaiThanhToan]}</span>
+        <span className="bg-cream-deep px-3 py-1">
+          <span className="sr-only">Trạng thái đơn: </span>
+          <span>{TEN_TRANG_THAI_DON[don.trangThaiDon]}</span>
+        </span>
+        <span className="bg-cream-deep px-3 py-1">
+          <span className="sr-only">Thanh toán: </span>
+          <span>{TEN_TRANG_THAI_THANH_TOAN[don.trangThaiThanhToan]}</span>
+        </span>
       </div>
 
       {don.phuongThuc === "cod" && don.trangThaiDon === "cho_xac_nhan" && (

@@ -22,6 +22,7 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
   const idEmail = useId();
   const idMa = useId();
   const idLoi = useId();
+  const idDaGui = useId();
   const oEmail = useRef<HTMLInputElement>(null);
   const oMa = useRef<HTMLInputElement>(null);
   const daDoiBuoc = useRef(false);
@@ -98,7 +99,7 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
         </form>
       ) : (
         <form onSubmit={xacNhan} className="space-y-4">
-          <p className="text-sm text-stone-700" role="status">
+          <p id={idDaGui} className="text-sm text-stone-700" role="status">
             Chúng tôi đã gửi mã 6 số tới <strong>{email}</strong>. Mã có hiệu lực 10 phút.
           </p>
           <div>
@@ -116,7 +117,7 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               aria-invalid={loi ? true : undefined}
-              aria-describedby={moTaLoi}
+              aria-describedby={moTaLoi ? `${idDaGui} ${moTaLoi}` : idDaGui}
               className="o-nhap tracking-[0.4em]"
             />
           </div>

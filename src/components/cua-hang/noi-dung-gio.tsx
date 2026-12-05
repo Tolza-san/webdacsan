@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { xemGio } from "@/app/(cua-hang)/hanh-dong";
 import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/gio";
 import type { XemLai } from "@/lib/dat-don/xem-lai";
@@ -48,6 +48,14 @@ export function useXemGio(tinhMa: string | null = null, ma?: string, sdt?: strin
 /** Các dòng giỏ + tạm tính + nút Thanh toán. Dùng cho ngăn kéo (máy tính) và trang /gio-hang. */
 export function NoiDungGio({ nguongMienPhi, nutThanhToanDinh = false }: { nguongMienPhi: number | null; nutThanhToanDinh?: boolean }) {
   const { gio, xemLai, dangTai } = useXemGio();
+  // Xoá một dòng làm mất nút đang focus: chuyển focus về khung giỏ và thông báo (WCAG 2.4.3, 4.1.3).
+  const khung = useRef<HTMLDivElement>(null);
+  const [thongBao, setThongBao] = useState("");
+  const xoa = (khoa: string, ten?: string) => {
+    xoaDong(khoa);
+    setThongBao(ten ? `Đã xoá ${ten} khỏi giỏ` : "Đã xoá khỏi giỏ");
+    khung.current?.focus();
+  };
 
   if (gio.length === 0) {
     return (
@@ -62,14 +70,18 @@ export function NoiDungGio({ nguongMienPhi, nutThanhToanDinh = false }: { nguong
   if (!xemLai) return <p className="py-6 text-stone-600">Đang tải giỏ…</p>;
 
   return (
-    <div aria-busy={dangTai} className="flex flex-1 flex-col">
+    <div ref={khung} tabIndex={-1} aria-busy={dangTai} className="flex flex-1 flex-col outline-none">
+      <p role="status" className="sr-only">
+        {thongBao}
+        {thongBao && ". "}Tạm tính {dinhDangTien(xemLai.tienHang)}
+      </p>
       {xemLai.loi.length > 0 && (
         <div role="alert" className="mb-4 space-y-2 border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {xemLai.loi.map((l) => (
             <p key={l.khoa} className="flex items-start justify-between gap-3">
               <span>{THONG_BAO_LOI_DONG[l.loai](l)}</span>
               {l.loai !== "khong_du_hang" && (
-                <button type="button" onClick={() => xoaDong(l.khoa)} className="shrink-0 underline">
+                <button type="button" onClick={() => xoa(l.khoa)} className="shrink-0 underline">
                   Bỏ khỏi giỏ
                 </button>
               )}
@@ -92,7 +104,7 @@ export function NoiDungGio({ nguongMienPhi, nutThanhToanDinh = false }: { nguong
                   aria-label={`Giảm số lượng ${d.ten}`}
                   aria-disabled={d.soLuong <= 1}
                   onClick={() => d.soLuong > 1 && datSoLuong(d.khoa, d.soLuong - 1)}
-                  className="size-7 border border-stone-300 aria-disabled:opacity-40"
+                  className="size-7 border border-stone-500 aria-disabled:opacity-40"
                 >
                   −
                 </button>
@@ -102,11 +114,11 @@ export function NoiDungGio({ nguongMienPhi, nutThanhToanDinh = false }: { nguong
                   aria-label={`Tăng số lượng ${d.ten}`}
                   aria-disabled={d.soLuong >= d.toiDa}
                   onClick={() => d.soLuong < d.toiDa && datSoLuong(d.khoa, d.soLuong + 1)}
-                  className="size-7 border border-stone-300 aria-disabled:opacity-40"
+                  className="size-7 border border-stone-500 aria-disabled:opacity-40"
                 >
                   +
                 </button>
-                <button type="button" onClick={() => xoaDong(d.khoa)} className="ml-2 text-xs text-stone-600 underline">
+                <button type="button" onClick={() => xoa(d.khoa, d.ten)} className="ml-2 text-xs text-stone-600 underline">
                   Xoá
                 </button>
               </div>

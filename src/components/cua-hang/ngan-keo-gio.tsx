@@ -29,7 +29,7 @@ export function NganKeoGio({ nguongMienPhi }: { nguongMienPhi: number | null }) 
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-stone-200 p-5">
             <h2 className="font-heading text-2xl">Giỏ quà ({n})</h2>
-            <button type="button" aria-label="Đóng giỏ" onClick={() => moNganKeo(false)} className="text-2xl">
+            <button type="button" aria-label="Đóng giỏ" onClick={() => moNganKeo(false)} className="-mr-2 inline-flex size-11 items-center justify-center text-2xl">
               ×
             </button>
           </div>

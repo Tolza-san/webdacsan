@@ -104,7 +104,7 @@ export function KhuMua({
         </NhanNho>
       </Link>
       <h1 className="mt-2 font-heading text-2xl leading-tight md:text-4xl">{dacSan.ten}</h1>
-      <p className="mt-2 text-2xl md:mt-4">
+      <p className="mt-2 text-2xl md:mt-4" aria-live="polite" aria-atomic="true">
         {dinhDangTien(qc.giaBan)}{" "}
         {qc.giaGoc && qc.giaGoc > qc.giaBan && (
           <s className="text-base text-stone-600">
@@ -129,7 +129,7 @@ export function KhuMua({
                 onChange={() => chonQuyCach(q.slug)}
                 className="peer sr-only"
               />
-              <span className="block cursor-pointer rounded-full border border-stone-300 px-4 py-2 text-sm peer-checked:border-son-mai peer-checked:bg-son-mai peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-son-mai peer-disabled:cursor-not-allowed peer-disabled:text-stone-600 peer-disabled:line-through">
+              <span className="block cursor-pointer rounded-full border border-stone-500 px-4 py-2 text-sm peer-checked:border-son-mai peer-checked:bg-son-mai peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-son-mai peer-disabled:cursor-not-allowed peer-disabled:text-stone-600 peer-disabled:line-through">
                 {q.ten}
                 {!conHang(q) && <span className="sr-only"> (hết hàng)</span>}
               </span>
@@ -142,7 +142,7 @@ export function KhuMua({
         <select
           value={qc.slug}
           onChange={(e) => chonQuyCach(e.target.value)}
-          className="w-full border border-stone-400 bg-white px-3 py-3"
+          className="w-full border border-stone-500 bg-white px-3 py-3"
         >
           {dacSan.quyCach.map((q) => (
             <option key={q.slug} value={q.slug} disabled={!conHang(q)}>
@@ -153,7 +153,7 @@ export function KhuMua({
         </select>
       </label>
 
-      <p className="mt-2 text-sm">
+      <p className="mt-2 text-sm" aria-live="polite" aria-atomic="true">
         <span
           className={cn(
             tonKho.loai === "con_hang" && "text-emerald-800",
@@ -167,7 +167,7 @@ export function KhuMua({
       </p>
 
       <div className="mt-4 flex gap-3">
-        <div className="flex items-center rounded-full border border-stone-400 md:rounded-none">
+        <div className="flex items-center rounded-full border border-stone-500 md:rounded-none">
           {/* aria-disabled thay cho disabled để không mất focus khi chạm giới hạn. */}
           <button type="button" aria-label="Giảm số lượng" aria-disabled={soLuong <= 1} onClick={() => doiSoLuong(-1)} className="h-11 w-10 aria-disabled:opacity-30">
             −
@@ -272,7 +272,7 @@ function ThongTinThem({ muc }: { muc: MucThongTin[] }) {
           ))}
         </Tabs.List>
         {muc.map((m) => (
-          <Tabs.Panel key={m.ma} value={m.ma} className="mt-4 outline-none">
+          <Tabs.Panel key={m.ma} value={m.ma} className="mt-4">
             {m.noiDung}
           </Tabs.Panel>
         ))}

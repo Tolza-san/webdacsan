@@ -150,20 +150,27 @@
 }
 
 @layer base {
-  /* Vòng focus rõ trên nền kem và nền xanh than (WCAG 2.4.7, 1.4.11). */
+  /* Vòng focus rõ trên nền kem, nền xanh than và nền đỏ sơn mài (WCAG 2.4.7, 1.4.11). */
   :focus-visible {
     outline: 2px solid var(--color-navy);
     outline-offset: 2px;
   }
-  .bg-navy :focus-visible {
+  .bg-navy :focus-visible,
+  .bg-son-mai :focus-visible {
     outline-color: var(--color-gold);
+  }
+  /* Header dính (56px) và các thanh cố định ở đáy (tab + thanh thanh toán) không che phần tử
+     đang focus khi trình duyệt cuộn tới (WCAG 2.4.11). */
+  html {
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: 9rem;
   }
 }
 
-/* Ô nhập của form bán hàng: góc vuông, viền đá (phong cách C). */
+/* Ô nhập của form bán hàng: góc vuông, viền đá (phong cách C). Viền stone-500 đạt 4.7:1 (WCAG 1.4.11). */
 @utility o-nhap {
   width: 100%;
-  border: 1px solid var(--color-stone-400);
+  border: 1px solid var(--color-stone-500);
   background: white;
   padding: 0.625rem 0.75rem;
 }
