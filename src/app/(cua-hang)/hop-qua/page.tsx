@@ -6,11 +6,17 @@ import { ChiTietGiaHop, NutMuaHopQua, ThanhPhanHop } from "@/components/cua-hang
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
 import { danhSachHopQua } from "@/lib/danh-muc-hang/xem";
 import { layCauHinh, layDanhMucHang } from "@/lib/doc-du-lieu";
+import { JsonLd } from "@/components/cua-hang/json-ld";
+import { getEnv } from "@/lib/env";
+import { openGraphTrang } from "@/lib/seo";
+import { jsonLdBreadcrumb } from "@/lib/seo/json-ld";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Hộp quà",
   description: "Hộp quà gom đặc sản nhiều vùng, tiết kiệm hơn mua lẻ.",
+  alternates: { canonical: "/hop-qua" },
+  openGraph: openGraphTrang("/hop-qua"),
 };
 
 export default async function TrangHopQua() {
@@ -19,6 +25,7 @@ export default async function TrangHopQua() {
 
   return (
     <>
+      <JsonLd data={jsonLdBreadcrumb(getEnv().APP_URL, [{ ten: "Hộp quà", duongDan: "/hop-qua" }])} />
       <div className="px-4 pt-5 md:bg-navy md:py-16 md:text-center md:text-[#f1e3c6]">
         <NhanNho className="hidden md:block md:text-gold">Quà biếu</NhanNho>
         <h1 className="font-heading text-3xl md:mt-2 md:text-5xl">Hộp quà</h1>

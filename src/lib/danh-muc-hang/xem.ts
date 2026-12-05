@@ -146,9 +146,9 @@ export function danhSachHopQua(dm: DanhMucHang): TheHopQua[] {
     .map((h) => theHopQua(dm, h));
 }
 
-export function chiTietHopQua(dm: DanhMucHang, slug: string): TheHopQua | null {
+export function chiTietHopQua(dm: DanhMucHang, slug: string) {
   const hq = dm.hopQua.find((h) => h.slug === slug);
-  return hq ? theHopQua(dm, hq) : null;
+  return hq ? { ...theHopQua(dm, hq), seoTitle: hq.seoTitle, seoDesc: hq.seoDesc } : null;
 }
 
 // ---------------------------------------------------------------------------

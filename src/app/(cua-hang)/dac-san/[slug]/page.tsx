@@ -10,7 +10,10 @@ import { chiTietDacSan, slugDacSan, TEN_MIEN } from "@/lib/danh-muc-hang/xem";
 import { dinhDangTien } from "@/lib/dinh-dang";
 import { layCauHinh, layDanhMucHang } from "@/lib/doc-du-lieu";
 import { phiShipThapNhat } from "@/lib/phi-ship-hien-thi";
-import { catMoTa } from "@/lib/seo";
+import { JsonLd } from "@/components/cua-hang/json-ld";
+import { getEnv } from "@/lib/env";
+import { catMoTa, openGraphTrang } from "@/lib/seo";
+import { jsonLdBreadcrumb, jsonLdDacSan, laAnhRaster } from "@/lib/seo/json-ld";
 
 export async function generateStaticParams() {
   const slugs = slugDacSan(await layDanhMucHang());
@@ -22,10 +25,14 @@ export async function generateMetadata({ params }: PageProps<"/dac-san/[slug]">)
   const { slug } = await params;
   const ct = chiTietDacSan(await layDanhMucHang(), slug);
   if (!ct) return {};
+  const duongDan = `/dac-san/${ct.slug}`;
+  const anhChinh = ct.anh[0];
   return {
     title: ct.seoTitle ?? ct.ten,
     description: ct.seoDesc ?? catMoTa(ct.cauChuyen),
-    alternates: { canonical: `/dac-san/${ct.slug}` },
+    alternates: { canonical: duongDan },
+    // Ảnh OG = ảnh chính khi là ảnh raster; ảnh SVG (ảnh mẫu) thì dùng thẻ ./opengraph-image.
+    openGraph: openGraphTrang(duongDan, anhChinh && laAnhRaster(anhChinh.url) ? anhChinh : null),
     // Đặc sản Ẩn vẫn mở được nhưng không lập chỉ mục (mục 11.1).
     robots: ct.dangBan ? undefined : { index: false },
   };
@@ -46,6 +53,14 @@ async function NoiDung({ params }: Pick<PageProps<"/dac-san/[slug]">, "params">)
   if (!ct) notFound();
 
   const [anhChinh, ...anhPhu] = ct.anh;
+  const goc = getEnv().APP_URL;
+  const jsonLd = [
+    jsonLdDacSan({ goc, tenCuaHang: cauHinh.tenCuaHang, dacSan: ct }),
+    jsonLdBreadcrumb(goc, [
+      { ten: ct.danhMuc.ten, duongDan: `/danh-muc/${ct.danhMuc.slug}` },
+      { ten: ct.ten, duongDan: `/dac-san/${ct.slug}` },
+    ]),
+  ];
   const props: KhuMuaProps = {
     dacSan: {
       slug: ct.slug,
@@ -71,6 +86,7 @@ async function NoiDung({ params }: Pick<PageProps<"/dac-san/[slug]">, "params">)
 
   return (
     <div className="mx-auto max-w-6xl md:px-4 md:py-10">
+      <JsonLd data={jsonLd} />
       <div className="grid gap-4 md:grid-cols-[1.4fr_1fr] md:gap-12">
         <div className="space-y-3">
           {anhChinh && (

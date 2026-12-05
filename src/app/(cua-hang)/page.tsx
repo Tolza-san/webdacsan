@@ -1,18 +1,39 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Anh } from "@/components/cua-hang/anh";
 import { GiaHopQua } from "@/components/cua-hang/gia-hop-qua";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
 import { TheDacSan } from "@/components/cua-hang/the-dac-san";
 import { trangChu } from "@/lib/danh-muc-hang/xem";
-import { layDanhMucHang } from "@/lib/doc-du-lieu";
+import { layCauHinh, layDanhMucHang } from "@/lib/doc-du-lieu";
+import { JsonLd } from "@/components/cua-hang/json-ld";
+import { getEnv } from "@/lib/env";
+import { openGraphTrang } from "@/lib/seo";
+import { jsonLdToChuc, jsonLdWebSite } from "@/lib/seo/json-ld";
+
+// Tiêu đề và mô tả lấy từ layout gốc (tên + khẩu hiệu cửa hàng).
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: openGraphTrang("/"),
+};
 
 /** Trang chủ (mục 11.2): máy tính theo C, điện thoại theo M2. */
 export default async function TrangChu() {
-  const { hopQuaNoiBat, hopQuaKhac, bangDanhMuc, goiY } = trangChu(await layDanhMucHang());
+  const [dm, cauHinh] = await Promise.all([layDanhMucHang(), layCauHinh()]);
+  const { hopQuaNoiBat, hopQuaKhac, bangDanhMuc, goiY } = trangChu(dm);
+  const goc = getEnv().APP_URL;
+  const { tenCuaHang, khauHieu } = cauHinh;
   const tatCaHop = hopQuaNoiBat ? [hopQuaNoiBat, ...hopQuaKhac] : hopQuaKhac;
 
   return (
     <>
+      {/* Trang chủ không có BreadcrumbList: chỉ một cấp. Logo = apple-icon 180px (Google cần ≥ 112px). */}
+      <JsonLd
+        data={[
+          jsonLdToChuc({ goc, tenCuaHang, logo: "/apple-icon", email: cauHinh.phapLyEmail, sdt: cauHinh.phapLySdt }),
+          jsonLdWebSite({ goc, tenCuaHang, khauHieu }),
+        ]}
+      />
       <h1 className="sr-only">Quà biếu đặc sản ba miền</h1>
       {/* ---------- Máy tính (C) ---------- */}
       <div className="hidden md:block">

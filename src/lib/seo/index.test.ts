@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catMoTa } from "./seo";
+import { catMoTa } from ".";
 
 describe("catMoTa", () => {
   it("giữ nguyên văn bản ngắn, bỏ ký hiệu Markdown và gộp khoảng trắng", () => {

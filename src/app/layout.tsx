@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Playfair_Display } from "next/font/google";
 import { layCauHinh } from "@/lib/doc-du-lieu";
+import { getEnv } from "@/lib/env";
 import "./globals.css";
 
 // Font nội dung: Be Vietnam Pro. Font tiêu đề: Playfair Display (mục 14 của đặc tả).
@@ -20,6 +21,8 @@ const playfairDisplay = Playfair_Display({
 export async function generateMetadata(): Promise<Metadata> {
   const { tenCuaHang, khauHieu } = await layCauHinh();
   return {
+    // URL gốc cho link tuyệt đối trong metadata (canonical, Open Graph).
+    metadataBase: new URL(getEnv().APP_URL),
     title: { default: `${tenCuaHang} | ${khauHieu}`, template: `%s | ${tenCuaHang}` },
     description: khauHieu,
   };

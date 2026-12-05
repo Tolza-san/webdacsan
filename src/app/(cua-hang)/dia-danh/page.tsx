@@ -6,10 +6,16 @@ import { NhanNho } from "@/components/cua-hang/nhan-nho";
 import { MIEN, type Mien } from "@/lib/dia-gioi";
 import { TEN_MIEN, tongHopDiaDanh } from "@/lib/danh-muc-hang/xem";
 import { layDanhMucHang } from "@/lib/doc-du-lieu";
+import { JsonLd } from "@/components/cua-hang/json-ld";
+import { getEnv } from "@/lib/env";
+import { openGraphTrang } from "@/lib/seo";
+import { jsonLdBreadcrumb } from "@/lib/seo/json-ld";
 
 export const metadata: Metadata = {
   title: "Địa danh",
   description: "Đặc sản theo địa danh ba miền Bắc, Trung, Nam.",
+  alternates: { canonical: "/dia-danh" },
+  openGraph: openGraphTrang("/dia-danh"),
 };
 
 /** Tổng hợp Địa danh: máy tính 3 cột Bắc/Trung/Nam; điện thoại chọn miền. */
@@ -39,6 +45,7 @@ export default async function TongHopDiaDanh() {
 
   return (
     <>
+      <JsonLd data={jsonLdBreadcrumb(getEnv().APP_URL, [{ ten: "Địa danh", duongDan: "/dia-danh" }])} />
       <div className="px-4 pt-5 md:bg-cream-deep md:py-14 md:text-center">
         <NhanNho>Ba miền</NhanNho>
         <h1 className="font-heading text-3xl md:mt-2 md:text-5xl">Địa danh</h1>

@@ -88,3 +88,9 @@ Trang đọc dữ liệu qua `use cache`. Sau khi sửa DB bằng tay (ví dụ 
 - Đơn hàng: mọi đơn có cùng email, kể cả đơn đặt trước khi có tài khoản. Sổ địa chỉ (một mặc định), Hồ sơ (họ tên, SĐT), Xoá tài khoản (xác nhận bằng mã; đơn cũ giữ lại, tách khỏi tài khoản).
 - Thanh toán khi đã đăng nhập: email khoá theo tài khoản, tên/SĐT tự điền, chọn địa chỉ từ sổ hoặc nhập mới kèm "Lưu vào sổ địa chỉ".
 - Google: đặt `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (redirect URI `<APP_URL>/api/auth/callback/google`); thiếu thì chỉ có OTP.
+
+## SEO và thương hiệu (bước 9)
+
+- `sitemap.xml` tự sinh (chỉ món đang bán, Danh mục/Địa danh đang hiện, trang chính sách); `robots.txt` chặn giỏ, thanh toán, đơn, tài khoản, admin, dev, API — và chặn toàn bộ khi `APP_ENV` không phải production.
+- Slug cũ chuyển hướng **301** sang slug mới, xử lý trong `src/proxy.ts` trước khi render (bảng chuyển hướng làm mới mỗi 60 giây). Thử: đổi slug một Đặc sản trong admin, chờ tối đa 1 phút, mở slug cũ.
+- JSON-LD (Product/Offer, BreadcrumbList, Organization, WebSite), ảnh OG sinh bằng `next/og`, favicon chữ "Đ".

@@ -131,3 +131,15 @@ export function demDongYTaiKhoan(email: string): Promise<number> {
     ),
   );
 }
+
+/** Thêm một slug cũ trỏ tới một Đặc sản (giả lập admin đã đổi slug). */
+export function themSlugCuDacSan(slugCu: string, slugDacSan: string): Promise<void> {
+  return voiDb(async (db) => {
+    const r = await db.execute({ sql: "SELECT id FROM dac_san WHERE slug = ?", args: [slugDacSan] });
+    const id = Number(r.rows[0]?.id);
+    await db.execute({
+      sql: "INSERT OR IGNORE INTO slug_cu (loai, slug_cu, doi_tuong_id) VALUES ('dac_san', ?, ?)",
+      args: [slugCu, id],
+    });
+  });
+}

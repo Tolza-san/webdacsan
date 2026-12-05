@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Ảnh OG sinh lúc chạy (slug mới) đọc font qua process.cwd(): đóng gói kèm để không thiếu trên Vercel.
+  outputFileTracingIncludes: {
+    "/**": ["./src/assets/fonts/**/*"],
+  },
   // Ảnh admin tải lên Vercel Blob (mục 13); khi không có token, ảnh nằm ở /uploads (cùng origin).
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
