@@ -47,6 +47,7 @@ export default defineConfig({
     stderr: "pipe",
     env: {
       APP_ENV: "local",
+      // Trùng với URL_DB trong e2e/ho-tro/db.ts (helper đọc trực tiếp DB này).
       DATABASE_URL: "file:e2e.db",
       APP_URL: URL_GOC,
       SEPAY_WEBHOOK_KEY: process.env.SEPAY_WEBHOOK_KEY as string,

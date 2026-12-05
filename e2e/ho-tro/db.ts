@@ -1,7 +1,9 @@
 import { createClient } from "@libsql/client";
 
 /** Truy cập trực tiếp e2e.db (cùng file với server) để đọc tồn kho, đổi Cấu hình cửa hàng. */
-const URL_DB = process.env.DATABASE_URL ?? "file:e2e.db";
+// Cố định, không đọc DATABASE_URL: ở CI biến đó trỏ vào ci.db (DB của bước build), khác DB của server e2e.
+// Phải trùng với DATABASE_URL trong webServer.env của playwright.config.ts.
+const URL_DB = "file:e2e.db";
 
 async function voiDb<T>(f: (db: ReturnType<typeof createClient>) => Promise<T>): Promise<T> {
   const db = createClient({ url: URL_DB });
