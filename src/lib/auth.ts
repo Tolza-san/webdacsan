@@ -4,10 +4,12 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
+import { after } from "next/server";
 import { getDb } from "@/db";
 import { account, cauHinhCuaHang, logThongBao, session, user, verification } from "@/db/schema";
 import { cacNguonTinCay, getEnv, googleBat, guiThat } from "@/lib/env";
 import { emailOtp } from "@/lib/thong-bao/email/otp";
+import { tuyChonSinhOtp } from "@/lib/otp-dev";
 import { guiEmailResend } from "@/lib/thong-bao/kenh";
 
 /**
@@ -87,10 +89,11 @@ function taoAuth() {
         allowedAttempts: 5,
         storeOTP: "hashed",
         // Chỉ ở local: mã luôn là 000000 để test nhanh (mã vẫn hiện trong hộp thư dev).
-        generateOTP: env.APP_ENV === "local" ? () => "000000" : undefined,
-        // Không chờ gửi xong (tránh lộ qua thời gian phản hồi); lỗi đã được ghi log.
+        ...tuyChonSinhOtp(env.APP_ENV),
+        // Gửi sau khi phản hồi (không lộ qua thời gian phản hồi). Dùng after() để Vercel chờ việc gửi
+        // xong rồi mới dừng hàm; `void promise` thì hàm có thể bị dừng trước khi thư được lưu/gửi.
         sendVerificationOTP: async ({ email, otp }) => {
-          void guiOtp(email, otp).catch((e) => console.error(JSON.stringify({ su_kien: "otp_loi", loi: String(e) })));
+          after(() => guiOtp(email, otp).catch((e) => console.error(JSON.stringify({ su_kien: "otp_loi", loi: String(e) }))));
         },
       }),
       nextCookies(), // phải đứng cuối
