@@ -53,6 +53,7 @@ next-env.d.ts
 # Playwright (e2e)
 /test-results
 /playwright-report
+/e2e-logs
 /e2e.db*
 
 # Vercel CLI (vercel link)
