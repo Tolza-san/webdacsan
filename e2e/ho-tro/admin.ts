@@ -59,3 +59,19 @@ export async function moDonTrongAdmin(page: Page, maDon: string) {
   await page.getByRole("link", { name: maDon, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: maDon })).toBeVisible();
 }
+
+/**
+ * Chờ tới khi giới hạn tần suất của Better Auth (gửi mã OTP và xác nhận mã, đếm theo IP) hết 429.
+ * Dùng trước khi đăng nhập OTP bằng form ở spec đứng sau nhiều spec khác cũng đăng nhập.
+ */
+export async function choHetGioiHanDangNhap(request: import("@playwright/test").APIRequestContext, toiDaMs = 120_000) {
+  const goi = (duong: string, data: Record<string, string>) =>
+    request.post(duong, { data, headers: { origin: "http://localhost:3100" } }).then((r) => r.status());
+  const ten = () => `cho.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@example.com`;
+  await expect
+    .poll(() => goi("/api/auth/sign-in/email-otp", { email: ten(), otp: "000000" }), { timeout: toiDaMs, intervals: [3_000] })
+    .not.toBe(429);
+  await expect
+    .poll(() => goi("/api/auth/email-otp/send-verification-otp", { email: ten(), type: "sign-in" }), { timeout: toiDaMs, intervals: [3_000] })
+    .not.toBe(429);
+}

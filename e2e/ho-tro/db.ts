@@ -183,3 +183,43 @@ export function docCotCauHinh(cot: "phap_ly_mst" | "nhan_don"): Promise<string> 
 export function idDon(maDon: string): Promise<number> {
   return voiDb(async (db) => Number((await db.execute({ sql: "SELECT id AS n FROM don_hang WHERE ma_don = ?", args: [maDon] })).rows[0].n));
 }
+
+/** Nhật ký tồn kho của một Quy cách (cũ → mới), theo slug Đặc sản + slug Quy cách. */
+export function nhatKyTonKhoCuaQuyCach(dacSan: string, quyCach: string): Promise<{ soCu: number; soMoi: number; lyDo: string; ghiChu: string | null }[]> {
+  return voiDb(async (db) => {
+    const r = await db.execute({
+      sql: `SELECT n.so_cu AS cu, n.so_moi AS moi, n.ly_do AS ly, n.ghi_chu AS gc
+            FROM nhat_ky_ton_kho n JOIN quy_cach q ON q.id = n.quy_cach_id JOIN dac_san d ON d.id = q.dac_san_id
+            WHERE d.slug = ? AND q.slug = ? ORDER BY n.id`,
+      args: [dacSan, quyCach],
+    });
+    return r.rows.map((x) => ({ soCu: Number(x.cu), soMoi: Number(x.moi), lyDo: String(x.ly), ghiChu: x.gc === null ? null : String(x.gc) }));
+  });
+}
+
+/** Chạy một câu SELECT tuỳ ý trên e2e.db (chỉ dùng để đọc kiểm tra). */
+export function docDb(sql: string, args: (string | number)[] = []): Promise<Record<string, unknown>[]> {
+  return voiDb(async (db) => (await db.execute({ sql, args })).rows.map((r) => ({ ...r })));
+}
+
+/** Số thư trong log_thong_bao theo sự kiện bắt đầu bằng tiền tố (vd. "tong_ket_ngay:"). */
+export function demThuTheoSuKien(tienTo: string): Promise<number> {
+  return voiDb(async (db) => Number((await db.execute({ sql: "SELECT COUNT(*) AS n FROM log_thong_bao WHERE su_kien LIKE ?", args: [`${tienTo}%`] })).rows[0].n));
+}
+
+/** Đặt thẳng tồn kho của một Quy cách (để dựng tình huống, rồi khôi phục trong finally). */
+export function datTonKho(so: number, dacSan = SLUG_DAC_SAN, quyCach = SLUG_QUY_CACH): Promise<void> {
+  return voiDb(async (db) => {
+    await db.execute({
+      sql: "UPDATE quy_cach SET ton_kho = ? WHERE slug = ? AND dac_san_id = (SELECT id FROM dac_san WHERE slug = ?)",
+      args: [so, quyCach, dacSan],
+    });
+  });
+}
+
+/** Xoá các thư trong log_thong_bao có sự kiện bắt đầu bằng tiền tố (để dựng lại tình huống "chưa gửi"). */
+export function xoaThuTheoSuKien(tienTo: string): Promise<void> {
+  return voiDb(async (db) => {
+    await db.execute({ sql: "DELETE FROM log_thong_bao WHERE su_kien LIKE ?", args: [`${tienTo}%`] });
+  });
+}
