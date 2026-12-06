@@ -44,4 +44,5 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            e2e-logs/
           retention-days: 7

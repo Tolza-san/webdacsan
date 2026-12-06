@@ -39,7 +39,9 @@ export default defineConfig({
   ],
   webServer: {
     // Reset DB e2e → build (migrate + prerender từ DB) → chạy server production.
-    command: `pnpm db:reset && pnpm build && pnpm start -p ${PORT}`,
+    // Log của server (kèm log debug cache của Next, rất nhiều dòng) ghi vào e2e-logs/server.log thay vì console;
+    // CI tải file này lên khi test lỗi. Dùng để tìm lỗi trang Đặc sản còn cache cũ sau khi chuyển Ẩn (gặp ngắt quãng).
+    command: `pnpm db:reset && pnpm build && node -e "require('fs').mkdirSync('e2e-logs',{recursive:true})" && pnpm start -p ${PORT} > e2e-logs/server.log 2>&1`,
     url: URL_GOC,
     reuseExistingServer: !process.env.CI,
     timeout: 600_000,
@@ -53,6 +55,8 @@ export default defineConfig({
       SEPAY_WEBHOOK_KEY: process.env.SEPAY_WEBHOOK_KEY as string,
       CRON_SECRET: process.env.CRON_SECRET as string,
       NEXT_TELEMETRY_DISABLED: "1",
+      NEXT_PRIVATE_DEBUG_CACHE: "1",
+      FORCE_COLOR: "0", // log ghi ra file: bỏ mã màu ANSI
     },
   },
 });
