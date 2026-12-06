@@ -13,3 +13,11 @@ export async function guiGiaoDich(maDon: string, soTien: number, id = taoIdGiaLa
   return { id, ...kq };
 }
 
+
+/** Giao dịch có nội dung không chứa Mã đơn nào (sẽ vào danh sách "Chưa khớp"). */
+export async function guiGiaoDichKhongMa(soTien: number, id = taoIdGiaLap()) {
+  const tk = await taiKhoanNhan();
+  const payload = taoPayloadSePay({ id, maDon: null, soTien, soTaiKhoan: tk.soTaiKhoan, nganHang: tk.nganHang, bayGio: new Date() });
+  const kq = await guiWebhookSePay({ appUrl: URL_APP, khoa: KHOA_SEPAY, payload });
+  return { id, ...kq };
+}

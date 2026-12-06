@@ -145,3 +145,41 @@ export function themSlugCuDacSan(slugCu: string, slugDacSan: string): Promise<vo
     });
   });
 }
+
+/** Các Bản ghi đồng ý loại `khuyen_mai` của tài khoản (cũ → mới): true là bật, false là tắt. */
+export function banGhiKhuyenMai(email: string): Promise<boolean[]> {
+  return voiDb(async (db) => {
+    const r = await db.execute({
+      sql: `SELECT b.dong_y AS d FROM ban_ghi_dong_y b JOIN "user" u ON u.id = b.user_id WHERE u.email = ? AND b.loai = 'khuyen_mai' ORDER BY b.id`,
+      args: [email],
+    });
+    return r.rows.map((x) => Boolean(Number(x.d)));
+  });
+}
+
+/** Ghi chú + cờ Cần kiểm tra của đơn. */
+export function canKiemTraDon(maDon: string): Promise<boolean> {
+  return voiDb(async (db) => Boolean(Number((await db.execute({ sql: "SELECT can_kiem_tra AS n FROM don_hang WHERE ma_don = ?", args: [maDon] })).rows[0].n)));
+}
+
+/** Các dòng Nhật ký tồn kho gắn với một đơn: [slugDacSan/slugQuyCach, soCu, soMoi, lyDo]. */
+export function nhatKyTonKhoCuaDon(maDon: string): Promise<{ quyCach: string; soCu: number; soMoi: number; lyDo: string }[]> {
+  return voiDb(async (db) => {
+    const r = await db.execute({
+      sql: `SELECT d.slug AS ds, q.slug AS qc, n.so_cu AS cu, n.so_moi AS moi, n.ly_do AS ly
+            FROM nhat_ky_ton_kho n JOIN quy_cach q ON q.id = n.quy_cach_id JOIN dac_san d ON d.id = q.dac_san_id
+            WHERE n.don_id = (SELECT id FROM don_hang WHERE ma_don = ?) ORDER BY n.id`,
+      args: [maDon],
+    });
+    return r.rows.map((x) => ({ quyCach: `${x.ds}/${x.qc}`, soCu: Number(x.cu), soMoi: Number(x.moi), lyDo: String(x.ly) }));
+  });
+}
+
+/** Giá trị một cột của Cấu hình cửa hàng (để khôi phục sau khi test sửa qua trang admin). */
+export function docCotCauHinh(cot: "phap_ly_mst" | "nhan_don"): Promise<string> {
+  return voiDb(async (db) => String((await db.execute(`SELECT ${cot} AS v FROM cau_hinh_cua_hang WHERE id = 1`)).rows[0].v ?? ""));
+}
+
+export function idDon(maDon: string): Promise<number> {
+  return voiDb(async (db) => Number((await db.execute({ sql: "SELECT id AS n FROM don_hang WHERE ma_don = ?", args: [maDon] })).rows[0].n));
+}
