@@ -13,6 +13,9 @@ export function createDb(env: Pick<Env, "DATABASE_URL" | "DATABASE_AUTH_TOKEN">)
 }
 
 export type Db = ReturnType<typeof createDb>;
+/** Transaction của Db; hàm nhận `DbHoacTx` chạy được độc lập hoặc bên trong transaction của nơi gọi. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type DbHoacTx = Db | Tx;
 
 let cached: Db | undefined;
 

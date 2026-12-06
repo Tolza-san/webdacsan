@@ -1,5 +1,5 @@
 import { and, eq, lt, sql } from "drizzle-orm";
-import type { Db } from "@/db";
+import type { Db, DbHoacTx } from "@/db";
 import { cauHinhCuaHang, dongDon, donHang, maGiamGia, nhatKyDon, quyCach } from "@/db/schema";
 import { timTinh, timXa } from "@/lib/dia-gioi";
 import { dinhDangTien } from "@/lib/dinh-dang";
@@ -17,9 +17,10 @@ class XungDot extends Error {}
  * Thực hiện một thao tác trên đơn trong một transaction (mục 5.3). Cập nhật có điều kiện
  * theo trạng thái cũ: hai thao tác đồng thời thì chỉ một thao tác thành công.
  * Nơi gọi gửi thông báo theo `suKien` (trong after()).
+ * Gọi bên trong transaction của nơi gọi thì chạy như savepoint: xung đột chỉ huỷ phần của thao tác này.
  */
 export async function thucHienThaoTac(
-  db: Db,
+  db: DbHoacTx,
   donId: number,
   thaoTac: ThaoTac,
   nguoiLam: NguoiLam,
