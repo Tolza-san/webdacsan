@@ -1,33 +1,36 @@
 import { expect, test } from "@playwright/test";
 
-// Trang không tồn tại (slug lạ) ở các route động: nội dung "Không tìm thấy trang" + noindex (đang đúng).
-// LỖI ĐÃ BIẾT: lần đầu mở một URL lạ, /dac-san/[slug], /hop-qua/[slug], /danh-muc/[slug], /dia-danh/[slug] trả HTTP 200 (soft 404)
-// vì notFound() chạy trong <Suspense> sau khi đã bắt đầu stream; các lần sau mới trả 404 (đã cache). Bộ máy tìm kiếm thấy 200 ở
-// lần đầu (được giảm nhẹ nhờ noindex). Mỗi URL thử dùng slug ngẫu nhiên mới để luôn là "lần đầu".
-// Test mã trạng thái dùng test.fail(): khi sửa xong (trả 404 ngay lần đầu) nó báo đỏ để gỡ test.fail.
+// Trang không tồn tại: nội dung "Không tìm thấy trang" của cửa hàng, noindex, và mã 404 thật ngay lần đầu.
+// Slug lạ ở /dac-san, /hop-qua, /danh-muc, /dia-danh bị Proxy chặn trước khi render (với Cache Components,
+// notFound() trong trang chạy sau khi khung trang mã 200 đã gửi). Mỗi lần thử dùng slug ngẫu nhiên mới để luôn là "lần đầu".
 const GOC = ["/dac-san/", "/hop-qua/", "/danh-muc/", "/dia-danh/"];
 const moi = () => `khong-co-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 for (const goc of GOC) {
-  test(`${goc}<slug lạ>: hiện trang không tìm thấy và noindex`, async ({ page }) => {
-    await page.goto(goc + moi());
+  test(`${goc}<slug lạ>: 404 ngay lần đầu, hiện trang không tìm thấy của cửa hàng và noindex`, async ({ page }) => {
+    const res = await page.goto(goc + moi());
+    expect(res?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: "Không tìm thấy trang" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Về trang chủ" })).toBeVisible();
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   });
-
-  test(`${goc}<slug lạ>: lần thứ hai trả 404`, async ({ request }) => {
-    const duongDan = goc + moi();
-    await request.get(duongDan);
-    expect((await request.get(duongDan)).status()).toBe(404);
-  });
 }
 
-test("slug lạ trả HTTP 404 ngay lần đầu (hiện là 200: soft 404)", async ({ request }) => {
-  test.fail(true, "Soft 404 ở lần mở đầu tiên: notFound() trong Suspense khi đã stream");
-  for (const goc of GOC) expect((await request.get(goc + moi())).status(), goc).toBe(404);
+test("slug lạ trả 404 cả lần đầu lẫn lần sau (request thẳng, không qua trình duyệt)", async ({ request }) => {
+  for (const goc of GOC) {
+    const duongDan = goc + moi();
+    expect((await request.get(duongDan)).status(), duongDan).toBe(404);
+    expect((await request.get(duongDan)).status(), duongDan).toBe(404);
+  }
 });
 
-test("đường dẫn không có route trả 404 thật", async ({ request }) => {
-  expect((await request.get("/trang-khong-co-that")).status()).toBe(404);
+test("slug đang có vẫn trả 200", async ({ request }) => {
+  expect((await request.get("/dac-san/me-xung-hue")).status()).toBe(200);
+});
+
+test("đường dẫn không có route: 404 thật, có khung cửa hàng", async ({ page }) => {
+  const res = await page.goto("/trang-khong-co-that/con-nua");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Không tìm thấy trang" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Bỏ qua tới nội dung" })).toBeAttached();
 });
