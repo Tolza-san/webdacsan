@@ -173,3 +173,31 @@ describe("lỗi giữa chừng (DB/mạng chập chờn): không để giao dị
     expect((await layDon()).trangThaiThanhToan).toBe("da_thanh_toan");
   });
 });
+
+describe("hai admin gán tay cùng một giao dịch cùng lúc", () => {
+  // Không chạy song song thật được trong một tiến trình (driver SQLite local chờ khoá đồng bộ, chặn event loop).
+  // Dựng đúng khe hở: admin 2 đã qua bước kiểm tra "chưa khớp", rồi admin 1 gán xong trước khi transaction
+  // của admin 2 bắt đầu.
+  it("chỉ một người thành công; đơn chỉ nhận tiền một lần", async () => {
+    const kq = await xuLyGiaoDich(db, gd({ noiDung: "chuyen tien hang" }), bayGio);
+    let a: Awaited<ReturnType<typeof ganGiaoDich>> | undefined;
+    const dbAdmin2 = new Proxy(db, {
+      get(dich, ten) {
+        if (ten === "transaction") {
+          return async (...thamSo: Parameters<Db["transaction"]>) => {
+            a = await ganGiaoDich(db, kq.giaoDichId!, don.maDon, "admin-1", bayGio);
+            return dich.transaction(...thamSo);
+          };
+        }
+        const v = Reflect.get(dich, ten);
+        return typeof v === "function" ? v.bind(dich) : v;
+      },
+    });
+    const b = await ganGiaoDich(dbAdmin2, kq.giaoDichId!, don.maDon, "admin-2", bayGio);
+    expect(a).toMatchObject({ ok: true, ketQua: "tu_xac_nhan" });
+    expect(b).toMatchObject({ ok: false });
+    expect(await layDon()).toMatchObject({ trangThaiDon: "dang_chuan_bi", trangThaiThanhToan: "da_thanh_toan", canKiemTra: false });
+    const nhatKy = await db.run(sql`SELECT COUNT(*) AS n FROM nhat_ky_don WHERE don_id = ${don.donId} AND loai = 'nhan_tien'`);
+    expect(Number(nhatKy.rows[0].n)).toBe(1);
+  });
+});

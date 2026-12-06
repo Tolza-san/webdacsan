@@ -202,6 +202,13 @@ export function docDb(sql: string, args: (string | number)[] = []): Promise<Reco
   return voiDb(async (db) => (await db.execute({ sql, args })).rows.map((r) => ({ ...r })));
 }
 
+/** Chạy một lệnh ghi bất kỳ trên e2e.db (vd. tạo trigger giả lập lỗi). */
+export function ghiDb(sql: string, args: (string | number)[] = []): Promise<void> {
+  return voiDb(async (db) => {
+    await db.execute({ sql, args });
+  });
+}
+
 /** Số thư trong log_thong_bao theo sự kiện bắt đầu bằng tiền tố (vd. "tong_ket_ngay:"). */
 export function demThuTheoSuKien(tienTo: string): Promise<number> {
   return voiDb(async (db) => Number((await db.execute({ sql: "SELECT COUNT(*) AS n FROM log_thong_bao WHERE su_kien LIKE ?", args: [`${tienTo}%`] })).rows[0].n));

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { khachDatDon } from "./ho-tro/dat-don";
-import { canKiemTraDon, demGiaoDich, docDb, tongTienDon, trangThaiDon } from "./ho-tro/db";
+import { canKiemTraDon, demGiaoDich, docDb, ghiDb, tongTienDon, trangThaiDon } from "./ho-tro/db";
 import { KHOA_SEPAY } from "./ho-tro/sepay";
 import { taoIdGiaLap } from "../src/lib/dev/gia-lap-sepay";
 
@@ -131,5 +131,32 @@ test.describe("giao dịch hợp lệ", () => {
     await expect
       .poll(async () => Number((await docDb("SELECT COUNT(*) AS n FROM log_thong_bao WHERE su_kien = 'nhan_tien_tu_dong' AND kenh = 'email' AND don_id = (SELECT id FROM don_hang WHERE ma_don = ?)", [maDon]))[0].n))
       .toBe(1);
+  });
+
+  test("lỗi DB giữa chừng → 500 để SePay gửi lại; lần gửi lại tự xác nhận đơn bình thường", async ({ page, request }) => {
+    const { maDon } = await khachDatDon(page, "vietqr", `webhook.loi.${Date.now().toString(36)}@example.com`);
+    const tong = await tongTienDon(maDon);
+    const donId = Number((await docDb("SELECT id FROM don_hang WHERE ma_don = ?", [maDon]))[0].id);
+    const id = taoIdGiaLap();
+    const body = thanThuong(id, { content: `${maDon} chuyen tien`, transferAmount: tong });
+
+    // Giả lập lỗi ở bước cuối của transaction (ghi Nhật ký đơn), chỉ với đơn này.
+    const trigger = `loi_gia_${donId}`;
+    await ghiDb(`CREATE TRIGGER ${trigger} BEFORE INSERT ON nhat_ky_don WHEN NEW.don_id = ${donId} BEGIN SELECT RAISE(ABORT, 'lỗi giả'); END`);
+    try {
+      const loi = await request.post(DUONG_DAN, { headers: co(), data: body });
+      expect(loi.status()).toBe(500);
+      expect(await demGiaoDich(`sepay:${id}`)).toBe(0);
+      expect(await trangThaiDon(maDon)).toEqual({ trangThaiDon: "cho_xac_nhan", trangThaiThanhToan: "chua_thanh_toan" });
+    } finally {
+      await ghiDb(`DROP TRIGGER IF EXISTS ${trigger}`);
+    }
+
+    const lai = await request.post(DUONG_DAN, { headers: co(), data: body });
+    expect(lai.status()).toBe(200);
+    expect(await lai.json()).toEqual({ success: true });
+    expect(await demGiaoDich(`sepay:${id}`)).toBe(1);
+    expect(await trangThaiDon(maDon)).toEqual({ trangThaiDon: "dang_chuan_bi", trangThaiThanhToan: "da_thanh_toan" });
+    expect(await canKiemTraDon(maDon)).toBe(false);
   });
 });
