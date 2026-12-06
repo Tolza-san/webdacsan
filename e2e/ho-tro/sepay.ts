@@ -21,3 +21,16 @@ export async function guiGiaoDichKhongMa(soTien: number, id = taoIdGiaLap()) {
   const kq = await guiWebhookSePay({ appUrl: URL_APP, khoa: KHOA_SEPAY, payload });
   return { id, ...kq };
 }
+
+/**
+ * Như `guiGiaoDich` nhưng thử lại khi server trả 5xx, giống cách SePay thật gửi lại webhook không phải 200.
+ * (Với DB file cục bộ, webhook đôi khi gặp SQLITE_BUSY khi trùng lúc tác vụ nền `after()` của đơn vừa tạo.)
+ * Cùng id giao dịch nên xử lý trùng vẫn idempotent. Trả về số lần gửi để test ghi nhận.
+ */
+export async function guiGiaoDichCoThuLai(maDon: string, soTien: number, toiDa = 4) {
+  const id = taoIdGiaLap();
+  let lan = 0;
+  let kq = await guiGiaoDich(maDon, soTien, id);
+  while (kq.status >= 500 && ++lan < toiDa) kq = await guiGiaoDich(maDon, soTien, id);
+  return { ...kq, soLanThuLai: lan };
+}
