@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@/db";
 import { cauHinhCuaHang, donHang, giaoDichChuyenKhoan, quyCach } from "@/db/schema";
@@ -134,5 +134,42 @@ describe("xuLyGiaoDich", () => {
     const sau = new Date(bayGio.getTime() + 25 * 3_600_000);
     expect(await quetDonQuaHan(db, sau)).toHaveLength(1);
     expect(await quetDonQuaHan(db, sau)).toEqual([]);
+  });
+});
+
+describe("lỗi giữa chừng (DB/mạng chập chờn): không để giao dịch đã ghi mà đơn chưa xử lý", () => {
+  // Giả lập lỗi ở bước cuối: mọi lệnh ghi Nhật ký đơn đều hỏng cho tới khi gỡ trigger.
+  const batLoi = () => db.run(sql`CREATE TRIGGER loi_gia BEFORE INSERT ON nhat_ky_don BEGIN SELECT RAISE(ABORT, 'lỗi giả'); END`);
+  const tatLoi = () => db.run(sql`DROP TRIGGER loi_gia`);
+
+  it("đủ tiền: lần đầu lỗi thì không ghi giao dịch; SePay gửi lại thì tự xác nhận bình thường", async () => {
+    const g = gd();
+    await batLoi();
+    await expect(xuLyGiaoDich(db, g, bayGio)).rejects.toThrow();
+    expect(await db.select().from(giaoDichChuyenKhoan)).toHaveLength(0);
+    expect((await layDon()).trangThaiThanhToan).toBe("chua_thanh_toan");
+    await tatLoi();
+    expect(await xuLyGiaoDich(db, g, bayGio)).toMatchObject({ ketQua: "tu_xac_nhan" });
+    expect(await layDon()).toMatchObject({ trangThaiDon: "dang_chuan_bi", trangThaiThanhToan: "da_thanh_toan" });
+  });
+
+  it("thiếu tiền: lần đầu lỗi thì không ghi giao dịch; gửi lại thì gắn Cần kiểm tra", async () => {
+    const g = gd({ soTien: 150_000 });
+    await batLoi();
+    await expect(xuLyGiaoDich(db, g, bayGio)).rejects.toThrow();
+    expect(await db.select().from(giaoDichChuyenKhoan)).toHaveLength(0);
+    await tatLoi();
+    expect(await xuLyGiaoDich(db, g, bayGio)).toMatchObject({ ketQua: "can_kiem_tra" });
+    expect((await layDon()).canKiemTra).toBe(true);
+  });
+
+  it("admin gán tay: lỗi thì giao dịch vẫn Chưa khớp để gán lại được", async () => {
+    const kq = await xuLyGiaoDich(db, gd({ noiDung: "chuyen tien hang" }), bayGio);
+    await batLoi();
+    await expect(ganGiaoDich(db, kq.giaoDichId!, don.maDon, "admin-1", bayGio)).rejects.toThrow();
+    expect((await db.select().from(giaoDichChuyenKhoan))[0]).toMatchObject({ ketQua: "chua_khop", donId: null });
+    await tatLoi();
+    expect(await ganGiaoDich(db, kq.giaoDichId!, don.maDon, "admin-1", bayGio)).toMatchObject({ ok: true, ketQua: "tu_xac_nhan" });
+    expect((await layDon()).trangThaiThanhToan).toBe("da_thanh_toan");
   });
 });
