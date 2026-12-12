@@ -1,13 +1,28 @@
 "use client";
 
+import { ShoppingBag } from "lucide-react";
 import { moNganKeo, tongSoLuong, useGio } from "@/lib/gio/kho-gio";
 
-/** Máy tính: nút "Giỏ · N" trên header, mở ngăn kéo giỏ. */
+/** Máy tính: nút giỏ (icon + số) trên header, mở ngăn kéo giỏ. */
 export function NutGioHeader() {
   const n = tongSoLuong(useGio());
   return (
-    <button type="button" onClick={() => moNganKeo(true)} aria-label={`Giỏ · ${n} sản phẩm`} aria-haspopup="dialog" className="hover:underline">
-      Giỏ · {n}
+    <button
+      type="button"
+      onClick={() => moNganKeo(true)}
+      aria-label={`Giỏ · ${n} sản phẩm`}
+      aria-haspopup="dialog"
+      className="relative -m-2 p-2 hover:text-gold"
+    >
+      <ShoppingBag aria-hidden className="size-5" strokeWidth={1.75} />
+      {n > 0 && (
+        <span
+          aria-hidden
+          className="absolute top-0 -right-1 h-4 min-w-4 rounded-full bg-gold px-1 text-center text-[10px] leading-4 font-semibold text-navy"
+        >
+          {n}
+        </span>
+      )}
     </button>
   );
 }

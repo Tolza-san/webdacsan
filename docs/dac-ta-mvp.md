@@ -479,6 +479,7 @@ Phong cách **"Quà biếu sang"**: xanh than, vàng đồng, nền kem, tiêu �
 | Hộp quà | `/hop-qua`, `/hop-qua/<slug>` | có |
 | Chính sách | mục 10.3 | có |
 | Giỏ hàng | `/gio-hang` (máy tính: mở ngăn kéo; điện thoại: trang riêng) | không |
+| Tìm kiếm | `/tim-kiem?q=<từ khoá>`: Đặc sản (tên, Quy cách, Địa danh) và Hộp quà đang hiện; không phân biệt dấu, hoa thường | không (`noindex`, vẫn theo link) |
 | Thanh toán, đơn, tra cứu, tài khoản, admin, dev | `/thanh-toan`, `/don-hang/<token>`, `/tra-cuu-don`, `/tai-khoan`, `/admin`, `/dev` | không (`noindex` + chặn trong robots.txt) |
 
 Slug cũ chuyển hướng 301 sang slug mới. Đặc sản hoặc Hộp quà bị Ẩn vẫn mở được: hiện "Tạm ngừng bán", không có nút mua, gợi ý món cùng Địa danh, gắn `noindex`, bỏ khỏi sitemap.
@@ -487,7 +488,7 @@ Slug cũ chuyển hướng 301 sang slug mới. Đặc sản hoặc Hộp quà b
 
 | Trang | Máy tính (C) | Điện thoại (M2) |
 |---|---|---|
-| Khung | Header dính nền xanh than: trái là Hộp quà (màu đồng), Mua lẻ, Địa danh; giữa là tên cửa hàng; phải là Tra cứu đơn, Đăng nhập, Giỏ · N. Footer 3 cột | Header mảnh (tên cửa hàng + tìm kiếm). **5 tab cố định ở đáy**: Trang chủ · Hộp quà · Địa danh · Giỏ (số lượng) · Tài khoản. Footer có mục mở rộng "Chính sách & hỗ trợ", chừa khoảng trống cho thanh tab |
+| Khung | Header dính nền xanh than: trái là Hộp quà (màu đồng), Mua lẻ, Địa danh; giữa là tên cửa hàng; phải là ô tìm kiếm, Tra cứu đơn, Đăng nhập, Giỏ (icon + số). Mỗi mục có icon nét; màn hẹp thì bên phải chỉ còn icon để không đè tên cửa hàng. Footer 3 cột | Header mảnh (tên cửa hàng + nút kính lúp mở trang Tìm kiếm). **5 tab cố định ở đáy**: Trang chủ · Hộp quà · Địa danh · Giỏ (số lượng) · Tài khoản. Footer có mục mở rộng "Chính sách & hỗ trợ", chừa khoảng trống cho thanh tab |
 | Trang chủ | Mở đầu chia đôi màn hình: Hộp quà **Nổi bật** (không có thì lấy hộp mới nhất), giá, giá "mua lẻ" gạch ngang, nút. Các Hộp quà khác dạng thẻ ngang. Mỗi Danh mục một băng cuộn ngang thẻ ảnh dọc + "Xem tất cả" | Nhãn "Quà biếu…", các Hộp quà dạng thẻ lớn vuốt ngang (hộp Nổi bật đứng đầu), hàng chip Danh mục, lưới 2 cột "Gợi ý cho bạn" |
 | Danh mục / Địa danh | Băng tiêu đề nền kem, nút chuyển Danh mục, lưới 4 cột. Trang Địa danh thêm ảnh bìa 16:9 và đoạn giới thiệu | Tiêu đề, chip Danh mục, lưới 2 cột (Địa danh thêm ảnh bìa và giới thiệu) |
 | `/dia-danh` | 3 cột Bắc / Trung / Nam, mỗi Địa danh có mô tả ngắn và ảnh nhỏ các món | Nút chọn **Bắc \| Trung \| Nam**, thẻ Địa danh |

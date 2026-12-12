@@ -1,0 +1,78 @@
+import { devices, expect, test, type Page } from "@playwright/test";
+
+// Tìm kiếm Đặc sản/Hộp quà và icon trên header. Không đếm số kết quả cố định vì các test khác có sửa dữ liệu.
+
+const khung = (page: Page) => page.getByRole("banner");
+
+test("máy tính: gõ không dấu ở ô tìm kiếm trên header, Enter ra kết quả và mở được sản phẩm", async ({ page }) => {
+  await page.goto("/hop-qua");
+  await khung(page).getByRole("searchbox", { name: "Từ khoá" }).fill("banh pia");
+  await khung(page).getByRole("searchbox", { name: "Từ khoá" }).press("Enter");
+
+  await expect(page).toHaveURL(/\/tim-kiem\?q=banh\+pia$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Tìm kiếm" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("kết quả cho “banh pia”");
+  // Ô trên trang giữ từ khoá vừa tìm.
+  await expect(page.getByRole("main").getByRole("searchbox", { name: "Từ khoá" })).toHaveValue("banh pia");
+  // Trang kết quả không cho lập chỉ mục.
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+
+  const dacSan = page.getByRole("region", { name: /^Đặc sản/ });
+  await dacSan.getByRole("link", { name: /Bánh pía Sóc Trăng/ }).click();
+  await expect(page).toHaveURL(/\/dac-san\/banh-pia-soc-trang/);
+});
+
+test("tìm theo vùng có dấu: ra Đặc sản của vùng, không ra Hộp quà/Đặc sản bị Ẩn", async ({ page }) => {
+  await page.goto("/tim-kiem?q=Đà+Lạt");
+  await expect(page.getByRole("region", { name: /^Đặc sản/ }).getByRole("link", { name: /Dâu tây sấy dẻo Đà Lạt/ })).toBeVisible();
+  // "Hộp quà Đà Lạt" trong dữ liệu mẫu đang Ẩn.
+  await expect(page.getByRole("link", { name: /Hộp quà Đà Lạt/ })).toHaveCount(0);
+
+  await page.goto("/tim-kiem?q=mac+khen"); // Mắc khén Tây Bắc đang Ẩn
+  await expect(page.getByRole("status")).toHaveText("Không tìm thấy sản phẩm nào cho “mac khen”.");
+  await expect(page.getByRole("link", { name: "mọi hộp quà" })).toBeVisible();
+});
+
+test("vào /tim-kiem không có từ khoá thì ô nhập được focus sẵn, có gợi ý", async ({ page }) => {
+  await page.goto("/tim-kiem");
+  await expect(page.getByRole("main").getByRole("searchbox", { name: "Từ khoá" })).toBeFocused();
+  await expect(page.getByText("Gõ tên đặc sản, hộp quà")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+for (const rong of [768, 1024, 1280]) {
+  test(`header ${rong}px: có icon, tên cửa hàng ở giữa không bị đè`, async ({ page }) => {
+    await page.setViewportSize({ width: rong, height: 800 });
+    await page.goto("/");
+    const header = khung(page);
+    const ten = (await header.getByRole("link", { name: "Đặc Sản Quê Nhà" }).boundingBox())!;
+    const trai = (await header.getByRole("navigation", { name: "Danh mục chính" }).boundingBox())!;
+    const traCuu = (await header.getByRole("link", { name: "Tra cứu đơn" }).boundingBox())!;
+    const timKiem = rong >= 1024 ? header.getByRole("search") : header.getByRole("link", { name: "Tìm kiếm" });
+    await expect(timKiem).toBeVisible();
+    const phai = (await timKiem.boundingBox())!;
+
+    expect(trai.x + trai.width).toBeLessThan(ten.x);
+    expect(Math.min(phai.x, traCuu.x)).toBeGreaterThan(ten.x + ten.width);
+    await expect(header.getByRole("button", { name: /^Giỏ · \d+ sản phẩm$/ }).locator("svg")).toBeVisible();
+    await expect(header.getByRole("link", { name: "Tra cứu đơn" }).locator("svg")).toBeVisible();
+  });
+}
+
+test.describe("điện thoại", () => {
+  const { defaultBrowserType: _bo, ...pixel7 } = devices["Pixel 7"];
+  test.use(pixel7);
+
+  test("bấm kính lúp trên header mở trang Tìm kiếm, gõ rồi tìm", async ({ page }) => {
+    await page.goto("/");
+    await khung(page).getByRole("link", { name: "Tìm kiếm" }).click();
+    await expect(page).toHaveURL(/\/tim-kiem$/);
+    const o = page.getByRole("main").getByRole("searchbox", { name: "Từ khoá" });
+    await expect(o).toBeFocused();
+    await o.fill("tra");
+    await o.press("Enter");
+    await expect(page).toHaveURL(/\?q=tra$/);
+    await expect(page.getByRole("region", { name: /^Đặc sản/ }).getByRole("link", { name: /Trà nõn tôm Tân Cương/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});

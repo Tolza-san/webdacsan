@@ -9,6 +9,7 @@ import {
   chiTietHopQua,
   danhSachHopQua,
   nhanTonKho,
+  timKiem,
   tongHopDiaDanh,
   trangChu,
   trangDanhMuc,
@@ -149,5 +150,46 @@ describe("Hộp quà", () => {
   it("hộp Ẩn vẫn mở được qua chi tiết", () => {
     expect(chiTietHopQua(dm, "hop-an")).toMatchObject({ dangBan: false });
     expect(chiTietHopQua(dm, "khong-co")).toBeNull();
+  });
+});
+
+describe("timKiem", () => {
+  const tim = (q: string) => {
+    const kq = timKiem(dm, q);
+    return kq && { dacSan: slugs(kq.dacSan), hopQua: slugs(kq.hopQua) };
+  };
+
+  it("từ khoá rỗng hoặc chỉ khoảng trắng thì không tìm", () => {
+    expect(tim("")).toBeNull();
+    expect(tim("   ")).toBeNull();
+  });
+
+  it("không phân biệt dấu, hoa thường; khớp một phần từ, các từ theo thứ tự bất kỳ", () => {
+    expect(tim("banh pia")).toEqual({ dacSan: ["pia"], hopQua: [] });
+    expect(tim("BÁNH PÍA")).toEqual({ dacSan: ["pia"], hopQua: [] });
+    expect(tim("pia")).toEqual({ dacSan: ["pia"], hopQua: [] });
+    expect(tim("trang  pía soc")).toEqual({ dacSan: ["pia"], hopQua: [] });
+    expect(tim("dừa")).toEqual({ dacSan: ["keo-dua"], hopQua: [] });
+    expect(tim("tết")).toEqual({ dacSan: [], hopQua: ["tet-ba-mien"] });
+  });
+
+  it("Đặc sản khớp theo tên Quy cách đang bán và tên Địa danh", () => {
+    expect(tim("gói 250")).toEqual({ dacSan: ["me-xung"], hopQua: [] });
+    expect(tim("hue")).toEqual({ dacSan: ["me-xung"], hopQua: [] });
+    expect(tim("thai nguyen")).toEqual({ dacSan: ["tra-thai"], hopQua: [] });
+  });
+
+  it("không trả Đặc sản/Quy cách/Hộp quà bị Ẩn", () => {
+    expect(tim("nuoc mam")).toEqual({ dacSan: [], hopQua: [] }); // Đặc sản Ẩn
+    expect(tim("goi an keo")).toEqual({ dacSan: [], hopQua: [] }); // Quy cách Ẩn của Kẹo dừa
+    expect(tim("hộp đang")).toEqual({ dacSan: [], hopQua: [] }); // Hộp quà Ẩn
+  });
+
+  it("một từ khớp cả Đặc sản lẫn Hộp quà thì trả cả hai nhóm", () => {
+    expect(tim("hop")).toEqual({ dacSan: ["pia"], hopQua: ["tet-ba-mien"] });
+  });
+
+  it("từ khoá quá dài bị cắt, không lỗi", () => {
+    expect(tim("pia " + "x".repeat(500))).toEqual({ dacSan: [], hopQua: [] });
   });
 });
