@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Anh } from "@/components/cua-hang/anh";
+import { BoAnh } from "@/components/cua-hang/bo-anh";
 import { KhuMua, KhuMuaTheoUrl, type KhuMuaProps } from "@/components/cua-hang/khu-mua";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
 import { LuoiDacSan } from "@/components/cua-hang/the-dac-san";
@@ -88,12 +89,13 @@ async function NoiDung({ params }: Pick<PageProps<"/dac-san/[slug]">, "params">)
     <div className="mx-auto max-w-6xl md:px-4 md:py-10">
       <JsonLd data={jsonLd} />
       <div className="grid gap-4 md:grid-cols-[1.4fr_1fr] md:gap-12">
-        <div className="space-y-3">
+        <BoAnh anh={ct.anh} className="md:hidden" />
+        <div className="hidden space-y-3 md:block">
           {anhChinh && (
-            <Anh src={anhChinh.url} alt={anhChinh.alt} co="lon" uuTien className="aspect-square md:aspect-[4/5]" />
+            <Anh src={anhChinh.url} alt={anhChinh.alt} co="lon" uuTien className="aspect-[4/5]" />
           )}
           {anhPhu.length > 0 && (
-            <div className="hidden grid-cols-2 gap-3 md:grid">
+            <div className="grid grid-cols-2 gap-3">
               {anhPhu.map((a) => (
                 <Anh key={a.url} src={a.url} alt={a.alt} className="aspect-square" />
               ))}

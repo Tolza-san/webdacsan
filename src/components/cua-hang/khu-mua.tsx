@@ -1,9 +1,9 @@
 "use client";
 
-import { Tabs } from "@base-ui/react/tabs";
+import { CalendarClock, ChevronDown, MapPin, PackageCheck } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { ChiTietDacSan } from "@/lib/danh-muc-hang/xem";
 import { nhanTonKho } from "@/lib/danh-muc-hang/xem";
 import { dinhDangTien } from "@/lib/dinh-dang";
@@ -41,9 +41,9 @@ export function KhuMuaTheoUrl(props: KhuMuaProps) {
 }
 
 /**
- * Cột mua. Máy tính (C): dính bên phải, chọn Quy cách bằng ô chọn. Điện thoại (M2): chip
- * Quy cách (radio gốc của trình duyệt, dùng được phím mũi tên), nút ngay trong trang.
- * Thông tin chi tiết dùng mục mở rộng ở cả hai kích thước.
+ * Cột mua. Máy tính (C): dính bên phải, chọn Quy cách bằng ô chọn. Điện thoại: mỗi Quy cách một
+ * dòng kèm giá (radio gốc của trình duyệt, dùng được phím mũi tên), nút ngay trong trang; cuộn qua nút
+ * thì hiện thanh mua dính đáy. Thông tin chi tiết dùng mục mở rộng ở cả hai kích thước.
  */
 export function KhuMua({
   dacSan,
@@ -61,6 +61,8 @@ export function KhuMua({
   const tonKho = nhanTonKho(qc.tonKho, nguongSapHet);
   const toiDa = Math.max(1, Math.min(SO_LUONG_TOI_DA, qc.tonKho));
   const hetHang = !conHang(qc);
+  const hangNut = useRef<HTMLDivElement>(null);
+  const daCuonQuaNut = useDaCuonQua(hangNut);
 
   function chonQuyCach(slug: string) {
     setChon(slug);
@@ -103,23 +105,19 @@ export function KhuMua({
           <span className="hidden md:inline"> · {dacSan.diaDanh.tenMien}</span>
         </NhanNho>
       </Link>
-      <h1 className="mt-2 font-heading text-2xl leading-tight md:text-4xl">{dacSan.ten}</h1>
-      <p className="mt-2 text-2xl md:mt-4" aria-live="polite" aria-atomic="true">
-        {dinhDangTien(qc.giaBan)}{" "}
-        {qc.giaGoc && qc.giaGoc > qc.giaBan && (
-          <s className="text-base text-stone-600">
-            <span className="sr-only">Giá gốc </span>
-            {dinhDangTien(qc.giaGoc)}
-          </s>
-        )}
-      </p>
+      <div className="mt-1 flex items-baseline justify-between gap-4 md:mt-2 md:block">
+        <h1 className="font-heading text-2xl leading-tight md:text-4xl">{dacSan.ten}</h1>
+        <p className="shrink-0 text-xl md:mt-4 md:text-2xl" aria-live="polite" aria-atomic="true">
+          <Gia qc={qc} />
+        </p>
+      </div>
 
-      {/* Điện thoại: chip. Hết hàng thì vô hiệu và ghi rõ cho trình đọc màn hình. */}
-      <fieldset className="mt-3 md:hidden">
+      {/* Điện thoại: mỗi Quy cách một dòng, thấy ngay giá để so sánh. */}
+      <fieldset className="mt-4 md:hidden">
         <legend className="sr-only">Quy cách</legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="space-y-2">
           {dacSan.quyCach.map((q) => (
-            <label key={q.slug} className="relative">
+            <label key={q.slug} className="relative block">
               <input
                 type="radio"
                 name="quy-cach"
@@ -129,9 +127,12 @@ export function KhuMua({
                 onChange={() => chonQuyCach(q.slug)}
                 className="peer sr-only"
               />
-              <span className="block cursor-pointer rounded-full border border-stone-500 px-4 py-2 text-sm peer-checked:border-son-mai peer-checked:bg-son-mai peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-son-mai peer-disabled:cursor-not-allowed peer-disabled:text-stone-600 peer-disabled:line-through">
-                {q.ten}
-                {!conHang(q) && <span className="sr-only"> (hết hàng)</span>}
+              <span className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-stone-500 px-4 py-2 text-sm peer-checked:border-son-mai peer-checked:bg-cream-deep peer-checked:ring-1 peer-checked:ring-son-mai peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-son-mai peer-disabled:cursor-not-allowed peer-disabled:border-stone-300 peer-disabled:text-stone-600">
+                <span>
+                  {q.ten}
+                  {!conHang(q) && " (hết hàng)"}
+                </span>
+                <span className="shrink-0 text-base font-medium">{dinhDangTien(q.giaBan)}</span>
               </span>
             </label>
           ))}
@@ -166,24 +167,24 @@ export function KhuMua({
         <span className="md:hidden"> · {dongShip}</span>
       </p>
 
-      <div className="mt-4 flex gap-3">
+      <div ref={hangNut} className="mt-4 flex gap-3">
         <div className="flex items-center rounded-full border border-stone-500 md:rounded-none">
           {/* aria-disabled thay cho disabled để không mất focus khi chạm giới hạn. */}
-          <button type="button" aria-label="Giảm số lượng" aria-disabled={soLuong <= 1} onClick={() => doiSoLuong(-1)} className="h-11 w-10 aria-disabled:opacity-30">
+          <button type="button" aria-label="Giảm số lượng" aria-disabled={soLuong <= 1} onClick={() => doiSoLuong(-1)} className="h-11 w-11 aria-disabled:opacity-30 md:w-10">
             −
           </button>
           <span role="status" className="w-8 text-center">
             <span className="sr-only">Số lượng: </span>
             {soLuong}
           </span>
-          <button type="button" aria-label="Tăng số lượng" aria-disabled={soLuong >= toiDa || hetHang} onClick={() => doiSoLuong(1)} className="h-11 w-10 aria-disabled:opacity-30">
+          <button type="button" aria-label="Tăng số lượng" aria-disabled={soLuong >= toiDa || hetHang} onClick={() => doiSoLuong(1)} className="h-11 w-11 aria-disabled:opacity-30 md:w-10">
             +
           </button>
         </div>
         <NutThemVaoGio
           dong={{ loai: "quy_cach", dacSan: dacSan.slug, quyCach: qc.slug, soLuong }}
           disabled={!nhanDon || hetHang}
-          className="flex-1 rounded-full md:rounded-none"
+          className="flex-1 rounded-full max-md:[&>button]:px-3 md:rounded-none"
         >
           {!nhanDon ? "Sắp mở bán" : hetHang ? "Hết hàng" : <span className="md:uppercase">Thêm vào giỏ</span>}
         </NutThemVaoGio>
@@ -206,13 +207,29 @@ export function KhuMua({
         )}
       </p>
 
+      {/* Điện thoại: ba điều khách hay hỏi nhất, luôn hiện. */}
+      <dl className="mt-5 divide-y divide-stone-200 border-y border-stone-200 text-sm md:hidden">
+        {[
+          { icon: MapPin, ten: "Xuất xứ", chu: dacSan.nhan.xuatXu },
+          { icon: CalendarClock, ten: "Hạn sử dụng", chu: dacSan.nhan.hanSuDung },
+          { icon: PackageCheck, ten: "Nhận hàng", chu: "Được kiểm hàng khi nhận" },
+        ].map((d) => (
+          <div key={d.ten} className="flex items-center gap-3 py-2.5">
+            <dt className="flex w-32 shrink-0 items-center gap-3 text-stone-600">
+              <d.icon aria-hidden className="size-4 shrink-0 text-bronze-dam" />
+              {d.ten}
+            </dt>
+            <dd>{d.chu}</dd>
+          </div>
+        ))}
+      </dl>
+
       <ThongTinThem
         muc={[
-          { ma: "cau-chuyen", tieuDe: "Câu chuyện", tab: "Câu chuyện", noiDung: <p className="text-sm leading-relaxed">{dacSan.cauChuyen}</p> },
+          { ma: "cau-chuyen", tieuDe: "Câu chuyện", noiDung: <p className="text-sm leading-relaxed">{dacSan.cauChuyen}</p> },
           {
             ma: "nhan",
             tieuDe: "Thông tin nhãn",
-            tab: "Nhãn",
             noiDung: (
               <dl className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-1.5 text-sm">
                 {nhan
@@ -229,7 +246,6 @@ export function KhuMua({
           {
             ma: "giao-hang",
             tieuDe: "Giao hàng & đổi trả",
-            tab: "Giao hàng",
             noiDung: (
               <p className="text-sm">
                 Giao toàn quốc. Được kiểm hàng khi nhận. Xem{" "}
@@ -246,46 +262,77 @@ export function KhuMua({
           },
         ]}
       />
+
+      {daCuonQuaNut && nhanDon && !hetHang && (
+        <section
+          aria-label="Mua nhanh"
+          className="fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 border-t border-stone-300 bg-cream px-4 py-2 shadow-[0_-4px_12px_rgb(0_0_0/0.08)] md:hidden print:hidden"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs text-stone-600">
+              {qc.ten} × {soLuong}
+            </p>
+            <p className="font-medium">
+              <Gia qc={qc} />
+            </p>
+          </div>
+          <NutThemVaoGio
+            dong={{ loai: "quy_cach", dacSan: dacSan.slug, quyCach: qc.slug, soLuong }}
+            className="shrink-0 rounded-full"
+          >
+            Thêm vào giỏ
+          </NutThemVaoGio>
+        </section>
+      )}
     </div>
   );
 }
 
-type MucThongTin = { ma: string; tieuDe: string; tab: string; noiDung: React.ReactNode };
-
-/**
- * Câu chuyện · Nhãn · Giao hàng. Điện thoại (M2): tab dạng viên thuốc. Máy tính (C): các mục
- * xổ xuống, mục đầu mở sẵn. Cùng một nội dung, hai cách trình bày theo kích thước màn hình.
- */
-function ThongTinThem({ muc }: { muc: MucThongTin[] }) {
+function Gia({ qc }: { qc: QuyCach }) {
   return (
     <>
-      <Tabs.Root defaultValue={muc[0].ma} className="mt-6 md:hidden">
-        <Tabs.List aria-label="Thông tin thêm" className="flex rounded-full bg-cream-deep p-1">
-          {muc.map((m) => (
-            <Tabs.Tab
-              key={m.ma}
-              value={m.ma}
-              className="flex-1 rounded-full py-2 text-sm text-stone-700 outline-none focus-visible:ring-2 focus-visible:ring-son-mai data-active:bg-white data-active:font-medium data-active:text-navy data-active:shadow-sm"
-            >
-              {m.tab}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
-        {muc.map((m) => (
-          <Tabs.Panel key={m.ma} value={m.ma} className="mt-4">
-            {m.noiDung}
-          </Tabs.Panel>
-        ))}
-      </Tabs.Root>
-
-      <div className="mt-6 hidden border-t border-stone-300 md:block">
-        {muc.map((m, i) => (
-          <details key={m.ma} open={i === 0} className="border-b border-stone-300 py-4">
-            <summary className="cursor-pointer font-heading text-lg">{m.tieuDe}</summary>
-            <div className="mt-3">{m.noiDung}</div>
-          </details>
-        ))}
-      </div>
+      {dinhDangTien(qc.giaBan)}{" "}
+      {qc.giaGoc && qc.giaGoc > qc.giaBan && (
+        <s className="text-sm font-normal text-stone-600 md:text-base">
+          <span className="sr-only">Giá gốc </span>
+          {dinhDangTien(qc.giaGoc)}
+        </s>
+      )}
     </>
+  );
+}
+
+/** true khi phần tử đã cuộn khuất lên trên khung nhìn (chưa cuộn tới thì vẫn false). */
+function useDaCuonQua(ref: RefObject<HTMLElement | null>) {
+  const [daQua, setDaQua] = useState(false);
+  useEffect(() => {
+    if (!ref.current) return;
+    // 48px: header dính ở trên cùng che mất phần này.
+    const quanSat = new IntersectionObserver(
+      ([e]) => setDaQua(!e.isIntersecting && e.boundingClientRect.top < 48),
+      { rootMargin: "-48px 0px 0px 0px" },
+    );
+    quanSat.observe(ref.current);
+    return () => quanSat.disconnect();
+  }, [ref]);
+  return daQua;
+}
+
+type MucThongTin = { ma: string; tieuDe: string; noiDung: React.ReactNode };
+
+/** Câu chuyện · Nhãn · Giao hàng: các mục xổ xuống, mở được nhiều mục cùng lúc, mục đầu mở sẵn. */
+function ThongTinThem({ muc }: { muc: MucThongTin[] }) {
+  return (
+    <div className="mt-6 border-t border-stone-300">
+      {muc.map((m, i) => (
+        <details key={m.ma} open={i === 0} className="group border-b border-stone-300 py-4">
+          <summary className="cursor-pointer font-heading text-lg max-md:flex max-md:list-none max-md:items-center max-md:justify-between max-md:[&::-webkit-details-marker]:hidden">
+            {m.tieuDe}
+            <ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180 md:hidden" />
+          </summary>
+          <div className="mt-3">{m.noiDung}</div>
+        </details>
+      ))}
+    </div>
   );
 }
