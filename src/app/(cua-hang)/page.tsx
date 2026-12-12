@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Anh } from "@/components/cua-hang/anh";
+import { DaiTruot } from "@/components/cua-hang/dai-truot";
 import { GiaHopQua } from "@/components/cua-hang/gia-hop-qua";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
 import { TheDacSan } from "@/components/cua-hang/the-dac-san";
@@ -98,7 +99,8 @@ export default async function TrangChu() {
         {tatCaHop.length > 0 && (
           <section className="pt-4">
             <NhanNho className="px-4">Quà biếu</NhanNho>
-            <div className="no-scrollbar mt-2 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4">
+            {/* Nút ‹ › nằm giữa phần ảnh (cao 13rem) của thẻ. */}
+            <DaiTruot ten="Hộp quà" className="mt-2 gap-3 px-4" doCaoNut="top-[calc(0.5rem+6.5rem)]">
               {tatCaHop.map((h) => (
                 <Link key={h.slug} href={`/hop-qua/${h.slug}`} className="w-[85%] shrink-0 snap-center bg-cream-deep">
                   <Anh src={h.anh.url} alt="" co="lon" className="h-52" />
@@ -108,7 +110,7 @@ export default async function TrangChu() {
                   </div>
                 </Link>
               ))}
-            </div>
+            </DaiTruot>
           </section>
         )}
         <nav aria-label="Danh mục" className="no-scrollbar mt-6 flex gap-2 overflow-x-auto px-4">
