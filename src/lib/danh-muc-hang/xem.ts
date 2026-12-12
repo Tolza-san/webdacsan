@@ -1,4 +1,5 @@
 import type { Mien } from "@/lib/dia-gioi";
+import { boDau } from "@/lib/slug";
 import { canNangHop, giaHop, giaMuaLe, soHopConBan, type ThanhPhanHopQua } from "@/lib/tien/hop-qua";
 import type { DacSanDay, DanhMucHang, HopQuaDay, QuyCachDay } from "./tai";
 
@@ -199,6 +200,36 @@ export function tongHopDiaDanh(dm: DanhMucHang) {
     });
   }
   return ketQua;
+}
+
+// ---------------------------------------------------------------------------
+// Tìm kiếm
+// ---------------------------------------------------------------------------
+
+export const TU_KHOA_DAI_TOI_DA = 100;
+
+/**
+ * Tìm Đặc sản và Hộp quà đang hiện. Không phân biệt dấu, hoa thường, đ/d; mọi từ gõ vào
+ * phải có mặt (thứ tự nào cũng được, khớp một phần từ). Đặc sản so với tên, tên các Quy cách
+ * đang bán và tên Địa danh; Hộp quà so với tên. Từ khoá rỗng thì trả về null.
+ */
+export function timKiem(dm: DanhMucHang, tuKhoa: string) {
+  const tu = boDau(tuKhoa.slice(0, TU_KHOA_DAI_TOI_DA)).split(/\s+/).filter(Boolean);
+  if (tu.length === 0) return null;
+  const khop = (...chu: string[]) => {
+    const noi = boDau(chu.join(" "));
+    return tu.every((t) => noi.includes(t));
+  };
+  return {
+    dacSan: dacSanHien(dm, (ds) =>
+      khop(
+        ds.ten,
+        dm.diaDanh.find((d) => d.id === ds.diaDanhId)?.ten ?? "",
+        ...quyCachDangBan(ds).map((q) => q.ten),
+      ),
+    ).map((ds) => theDacSan(dm, ds)),
+    hopQua: danhSachHopQua(dm).filter((h) => khop(h.ten)),
+  };
 }
 
 export type ChiTietQuyCach = Pick<
