@@ -23,6 +23,8 @@ export function DaiTruot({
 }) {
   const dai = useRef<HTMLDivElement>(null);
   const [dangXem, setDangXem] = useState(0);
+  // Thẻ đang trượt tới sau khi bấm nút: bấm liên tiếp khi dải còn trượt vẫn đi tiếp từ đây.
+  const dich = useRef<number | null>(null);
   const soThe = Children.count(children);
 
   function theGanGiuaNhat(el: HTMLDivElement) {
@@ -40,10 +42,13 @@ export function DaiTruot({
     return gan;
   }
 
-  function den(i: number) {
+  function den(buoc: number) {
+    const i = Math.min(Math.max((dich.current ?? dangXem) + buoc, 0), soThe - 1);
     const el = dai.current;
     const the = el?.children[i] as HTMLElement | undefined;
     if (!el || !the) return;
+    dich.current = i;
+    setDangXem(i);
     const giam = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollTo({ left: the.offsetLeft - (el.clientWidth - the.offsetWidth) / 2, behavior: giam ? "auto" : "smooth" });
   }
@@ -56,7 +61,17 @@ export function DaiTruot({
       <div
         ref={dai}
         className={cn("no-scrollbar relative flex snap-x snap-mandatory overflow-x-auto", className)}
-        onScroll={(e) => setDangXem(theGanGiuaNhat(e.currentTarget))}
+        onScroll={(e) => {
+          const gan = theGanGiuaNhat(e.currentTarget);
+          if (dich.current !== null) {
+            if (gan === dich.current) dich.current = null;
+            return;
+          }
+          setDangXem(gan);
+        }}
+        // Người dùng tự vuốt/cuộn thì bỏ đích của nút.
+        onPointerDown={() => (dich.current = null)}
+        onWheel={() => (dich.current = null)}
       >
         {children}
       </div>
@@ -66,7 +81,7 @@ export function DaiTruot({
             type="button"
             aria-label={`${ten} trước`}
             disabled={dangXem === 0}
-            onClick={() => den(dangXem - 1)}
+            onClick={() => den(-1)}
             className={cn(nut, doCaoNut, "left-2")}
           >
             <ChevronLeft aria-hidden className="size-5" />
@@ -75,7 +90,7 @@ export function DaiTruot({
             type="button"
             aria-label={`${ten} sau`}
             disabled={dangXem === soThe - 1}
-            onClick={() => den(dangXem + 1)}
+            onClick={() => den(1)}
             className={cn(nut, doCaoNut, "right-2")}
           >
             <ChevronRight aria-hidden className="size-5" />

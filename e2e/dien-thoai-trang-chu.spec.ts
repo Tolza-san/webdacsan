@@ -21,7 +21,14 @@ test("nút ‹ › chuyển giữa các hộp quà, đến đầu/cuối thì �
   await expect(truoc).toBeEnabled();
   await expect(dai.getByText(`Hộp quà 2 trên ${soThe}`)).toBeAttached();
 
-  for (let i = 2; i < soThe; i++) await sau.click();
+  await truoc.click();
+  await expect(the.first()).toBeInViewport({ ratio: 0.9 });
+
+  // Bấm liên tiếp khi dải còn đang trượt vẫn đi tiếp từng thẻ (không dừng lại ở thẻ 2).
+  // Bấm dồn trong cùng một lượt để không phụ thuộc máy chạy test nhanh hay chậm.
+  await sau.evaluate((nut, lan) => {
+    for (let i = 0; i < lan; i++) (nut as HTMLButtonElement).click();
+  }, soThe - 1);
   await expect(the.last()).toBeInViewport({ ratio: 0.9 });
   await expect(sau).toBeDisabled();
 
