@@ -24,7 +24,18 @@ function layChiMuc() {
  * kèm gợi ý khi gõ theo mẫu combobox của WAI-ARIA: ↑/↓ chọn, Enter mở mục đang chọn (không chọn thì
  * tìm như thường), Esc đóng. `nen="toi"` cho header đỏ sơn mài, `nen="sang"` cho trang Tìm kiếm.
  */
-export function OTimKiem({ id, nen, className }: { id?: string; nen: "toi" | "sang"; className?: string }) {
+export function OTimKiem({
+  id,
+  nen,
+  nhan = "Tìm sản phẩm",
+  className,
+}: {
+  id?: string;
+  nen: "toi" | "sang";
+  /** Tên landmark search; hai ô trên cùng trang phải khác tên. */
+  nhan?: string;
+  className?: string;
+}) {
   const router = useRouter();
   const idDs = useId();
   // Ô nhập không do React giữ giá trị: chữ gõ trước khi trang chạy xong JS không bị xoá,
@@ -47,7 +58,7 @@ export function OTimKiem({ id, nen, className }: { id?: string; nen: "toi" | "sa
   }
 
   return (
-    <Form action="/tim-kiem" role="search" aria-label="Tìm sản phẩm" className={cn("relative", className)}>
+    <Form action="/tim-kiem" role="search" aria-label={nhan} className={cn("relative", className)}>
       <Search
         aria-hidden
         className={cn(

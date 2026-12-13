@@ -16,13 +16,17 @@ export const metadata: Metadata = {
 };
 
 const ID_O = "o-tim-kiem-trang";
+const ID_THONG_BAO = "thong-bao-ket-qua";
 
 export default function TrangTimKiem({ searchParams }: PageProps<"/tim-kiem">) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-5 pb-12 md:py-12">
       <h1 className="font-heading text-3xl md:text-4xl">Tìm kiếm</h1>
       {/* Ô nhập nằm ngoài Suspense: chỉ có một ô từ lúc trang hiện, chữ gõ sớm không mất khi phần kết quả tới. */}
-      <OTimKiem id={ID_O} nen="sang" className="mt-4 max-w-xl" />
+      {/* Tên landmark khác ô trên header ("Tìm sản phẩm") để trình đọc màn hình phân biệt được hai ô. */}
+      <OTimKiem id={ID_O} nen="sang" nhan="Tìm kiếm trên trang này" className="mt-4 max-w-xl" />
+      {/* Vùng báo số kết quả nằm ngoài Suspense: có sẵn từ đầu nên mỗi lần tìm đều được đọc lên (DongBoTuKhoa ghi vào). */}
+      <p id={ID_THONG_BAO} role="status" aria-atomic="true" className="sr-only" />
       <Suspense>
         <KetQua searchParams={searchParams} />
       </Suspense>
@@ -34,22 +38,21 @@ async function KetQua({ searchParams }: Pick<PageProps<"/tim-kiem">, "searchPara
   const q = (await searchParams).q;
   const tuKhoa = (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
   const kq = timKiem(await layDanhMucHang(), tuKhoa);
+  const soKq = kq ? kq.dacSan.length + kq.hopQua.length : 0;
+  const cauKq = soKq === 0 ? `Không tìm thấy sản phẩm nào cho “${tuKhoa}”.` : `${soKq} kết quả cho “${tuKhoa}”`;
 
   return (
     <>
-      <DongBoTuKhoa idO={ID_O} tuKhoa={tuKhoa} />
+      <DongBoTuKhoa idO={ID_O} tuKhoa={tuKhoa} idThongBao={ID_THONG_BAO} thongBao={kq ? cauKq : ""} />
 
       {!kq && <p className="mt-6 text-stone-600">Gõ tên đặc sản, hộp quà, quy cách hoặc vùng miền, ví dụ “bánh pía”, “Huế”.</p>}
 
       {kq && (
         <>
-          <p role="status" className="mt-6 text-stone-600">
-            {kq.dacSan.length + kq.hopQua.length === 0
-              ? `Không tìm thấy sản phẩm nào cho “${tuKhoa}”.`
-              : `${kq.dacSan.length + kq.hopQua.length} kết quả cho “${tuKhoa}”`}
-          </p>
+          {/* Bản hiện ra mắt; trình đọc màn hình nghe câu này qua vùng thông báo ngoài Suspense. */}
+          <p className="mt-6 text-stone-600">{cauKq}</p>
 
-          {kq.dacSan.length + kq.hopQua.length === 0 && (
+          {soKq === 0 && (
             <p className="mt-2 text-sm text-stone-600">
               Thử từ khác, hoặc xem{" "}
               <Link href="/hop-qua" className="underline">

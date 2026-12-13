@@ -37,7 +37,58 @@ test("vào /tim-kiem không có từ khoá thì ô nhập được focus sẵn, 
   await page.goto("/tim-kiem");
   await expect(page.getByRole("main").getByRole("combobox", { name: "Từ khoá" })).toBeFocused();
   await expect(page.getByText("Gõ tên đặc sản, hộp quà")).toBeVisible();
-  await expect(page.getByRole("status")).toHaveCount(0);
+  // Vùng báo số kết quả có sẵn (để lần tìm sau được đọc lên) nhưng chưa nói gì.
+  await expect(page.getByRole("status")).toHaveText("");
+});
+
+test("a11y: số kết quả được báo qua vùng thông báo có sẵn từ trước, mỗi lần tìm đều cập nhật", async ({ page }) => {
+  await page.goto("/tim-kiem");
+  const vung = page.getByRole("status");
+  await expect(vung).toHaveAttribute("aria-atomic", "true");
+  // Đánh dấu phần tử để chắc nó không bị thay bằng phần tử mới (vùng live mới chèn thì không được đọc).
+  await vung.evaluate((e) => e.setAttribute("data-cu", "1"));
+
+  const o = page.getByRole("main").getByRole("combobox", { name: "Từ khoá" });
+  await o.fill("banh pia");
+  await o.press("Enter");
+  await expect(vung).toContainText("kết quả cho “banh pia”");
+  await o.fill("mac khen");
+  await o.press("Enter");
+  await expect(vung).toHaveText("Không tìm thấy sản phẩm nào cho “mac khen”.");
+  await expect(vung).toHaveAttribute("data-cu", "1");
+});
+
+test("a11y: hai ô tìm kiếm (header và trang) là hai landmark search khác tên", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/tim-kiem?q=tra");
+  await expect(page.getByRole("search")).toHaveCount(2);
+  await expect(khung(page).getByRole("search", { name: "Tìm sản phẩm" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("search", { name: "Tìm kiếm trên trang này" })).toBeVisible();
+});
+
+test("a11y: đang gõ tiếp ở ô trên trang khi kết quả lần trước tới thì chữ không bị ghi đè", async ({ page }) => {
+  await page.goto("/tim-kiem?q=banh");
+  const o = page.getByRole("main").getByRole("combobox", { name: "Từ khoá" });
+  await expect(o).toHaveValue("banh");
+  // Làm chậm kết quả của lần tìm "tra" để chắc khách gõ tiếp xong trước khi nó tới.
+  await page.route(/\/tim-kiem\?q=tra(&|$)/, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await o.fill("tra");
+  await o.press("Enter");
+  await o.pressSequentially(" sen");
+  await expect(page).toHaveURL(/\/tim-kiem\?q=tra$/);
+  await expect(page.getByRole("status")).toContainText("cho “tra”");
+  await expect(o).toHaveValue("tra sen");
+
+  // Ô không được focus (tìm từ header) thì ô trên trang theo từ khoá mới.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const oHeader = khung(page).getByRole("combobox", { name: "Từ khoá" });
+  await oHeader.fill("hue");
+  await oHeader.press("Enter");
+  await expect(page).toHaveURL(/\/tim-kiem\?q=hue$/);
+  await expect(o).toHaveValue("hue");
 });
 
 for (const rong of [768, 1024, 1280]) {
