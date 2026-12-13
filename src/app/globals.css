@@ -173,7 +173,8 @@
     outline-offset: 2px;
   }
   .bg-navy :focus-visible,
-  .bg-son-mai :focus-visible {
+  .bg-son-mai :focus-visible,
+  .bg-black :focus-visible {
     outline-color: var(--color-gold);
   }
   /* Header dính (56px) và các thanh cố định ở đáy (tab + thanh thanh toán) không che phần tử

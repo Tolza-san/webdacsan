@@ -89,8 +89,11 @@ test.describe("điện thoại · thanh toán", () => {
 
 test("máy tính: nút có con trỏ bàn tay", async ({ page }) => {
   await page.goto(TRA);
+  // Phần mua hàng có bản tạm của Suspense có thể còn trong DOM lúc đầu: chỉ lấy nút đang hiện.
   for (const nut of [page.getByRole("button", { name: /^Giỏ · / }), page.getByRole("button", { name: "Tăng số lượng" })]) {
-    expect(await nut.evaluate((e) => getComputedStyle(e).cursor)).toBe("pointer");
+    const hien = nut.filter({ visible: true });
+    await expect(hien).toHaveCount(1);
+    await expect.poll(() => hien.evaluate((e) => getComputedStyle(e).cursor)).toBe("pointer");
   }
 });
 

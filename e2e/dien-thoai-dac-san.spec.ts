@@ -67,3 +67,21 @@ test("ảnh: chạm mở xem cả tấm; thông tin: 3 dòng luôn hiện, mở 
   // Không tràn ngang.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
 });
+
+test("bàn phím: mở ảnh phóng to bằng Enter, nút Đóng có focus và vòng focus vàng đồng trên nền đen; Esc đóng, focus về nút ảnh", async ({ page }) => {
+  await page.goto(TRA);
+  const nutAnh = page.getByRole("button", { name: /^Xem cả ảnh/ }).first();
+  const hop = page.getByRole("dialog", { name: "Ảnh phóng to" });
+  await expect(async () => {
+    await nutAnh.focus();
+    await page.keyboard.press("Enter");
+    await expect(hop).toBeVisible({ timeout: 1_500 });
+  }).toPass();
+  const dong = hop.getByRole("button", { name: "Đóng" });
+  await expect(dong).toBeFocused();
+  // Vòng focus màu vàng đồng (--color-gold #d4a84b), không phải xanh than trên nền đen.
+  expect(await dong.evaluate((e) => getComputedStyle(e).outlineColor)).toBe("rgb(212, 168, 75)");
+  await page.keyboard.press("Escape");
+  await expect(hop).toBeHidden();
+  await expect(nutAnh).toBeFocused();
+});

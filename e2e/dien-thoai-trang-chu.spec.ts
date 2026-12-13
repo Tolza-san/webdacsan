@@ -99,3 +99,22 @@ test("nút ‹ › đủ tương phản trên ảnh (≥ 3:1); chấm vị trí 
   expect(new Set(rong).size).toBe(1);
   expect(await cham.first().evaluate((e) => getComputedStyle(e).transitionProperty)).toBe("none");
 });
+
+test("bàn phím: Enter trên nút › tới thẻ cuối thì focus sang nút ‹ (không rơi về đầu trang), và ngược lại", async ({ page }) => {
+  await page.goto("/");
+  const dai = page.getByRole("region", { name: "Hộp quà" });
+  const soThe = await dai.getByRole("link").count();
+  const truoc = dai.getByRole("button", { name: "Hộp quà trước" });
+  const sau = dai.getByRole("button", { name: "Hộp quà sau" });
+  await expect(sau).toBeEnabled(); // chờ trang chạy JS
+  await sau.focus();
+  for (let i = 1; i < soThe; i++) {
+    await page.keyboard.press("Enter");
+    await expect(dai.getByText(`Hộp quà ${i + 1} trên ${soThe}`)).toBeAttached();
+  }
+  await expect(sau).toBeDisabled();
+  await expect(truoc).toBeFocused();
+  for (let i = soThe - 1; i > 0; i--) await page.keyboard.press("Enter");
+  await expect(truoc).toBeDisabled();
+  await expect(sau).toBeFocused();
+});

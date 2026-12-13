@@ -22,6 +22,8 @@ export function DaiTruot({
   doCaoNut?: string;
 }) {
   const dai = useRef<HTMLDivElement>(null);
+  const nutTruoc = useRef<HTMLButtonElement>(null);
+  const nutSau = useRef<HTMLButtonElement>(null);
   const [dangXem, setDangXem] = useState(0);
   // Thẻ đang trượt tới sau khi bấm nút: bấm liên tiếp khi dải còn trượt vẫn đi tiếp từ đây.
   const dich = useRef<number | null>(null);
@@ -48,6 +50,11 @@ export function DaiTruot({
     const the = el?.children[i] as HTMLElement | undefined;
     if (!el || !the) return;
     dich.current = i;
+    // Tới đầu/cuối thì nút đang bấm bị ẩn (disabled): chuyển focus sang nút bên kia trước,
+    // để người dùng bàn phím không bị rơi focus về đầu trang (WCAG 2.4.3).
+    const dangFocus = document.activeElement;
+    if (i === 0 && dangFocus === nutTruoc.current) nutSau.current?.focus();
+    if (i === soThe - 1 && dangFocus === nutSau.current) nutTruoc.current?.focus();
     setDangXem(i);
     const giam = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollTo({ left: the.offsetLeft - (el.clientWidth - the.offsetWidth) / 2, behavior: giam ? "auto" : "smooth" });
@@ -78,6 +85,7 @@ export function DaiTruot({
       {soThe > 1 && (
         <>
           <button
+            ref={nutTruoc}
             type="button"
             aria-label={`${ten} trước`}
             disabled={dangXem === 0}
@@ -87,6 +95,7 @@ export function DaiTruot({
             <ChevronLeft aria-hidden className="size-5" />
           </button>
           <button
+            ref={nutSau}
             type="button"
             aria-label={`${ten} sau`}
             disabled={dangXem === soThe - 1}
