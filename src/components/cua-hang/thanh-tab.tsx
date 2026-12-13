@@ -3,6 +3,7 @@
 import { Gift, House, MapPin, ShoppingBag, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { tongSoLuong, useGio } from "@/lib/gio/kho-gio";
 import { cn } from "@/lib/utils";
 import { HuyHieuGio } from "./so-gio";
 
@@ -21,6 +22,7 @@ export function ThanhTab() {
 
 /** Bản không đọc URL: làm fallback của <Suspense> trên route động (chưa biết đường dẫn lúc prerender). */
 export function KhungThanhTab({ duongDan }: { duongDan: string }) {
+  const coHang = tongSoLuong(useGio()) > 0;
   if (duongDan.startsWith("/thanh-toan")) return null;
   return (
     <nav
@@ -29,6 +31,8 @@ export function KhungThanhTab({ duongDan }: { duongDan: string }) {
     >
       {TAB.map((t) => {
         const dangChon = t.khop(duongDan);
+        // Tab Giỏ sáng vàng khi giỏ có hàng (không mờ như các tab khác) để khách thấy giỏ đang chờ.
+        const noiBat = dangChon || (t.href === "/gio-hang" && coHang);
         return (
           <Link
             key={t.href}
@@ -36,7 +40,7 @@ export function KhungThanhTab({ duongDan }: { duongDan: string }) {
             aria-current={dangChon ? "page" : undefined}
             className={cn(
               "flex flex-1 flex-col items-center py-1.5 text-xs",
-              dangChon ? "text-gold" : "text-[#f1e3c6]/70",
+              noiBat ? "text-gold" : "text-[#f1e3c6]/70",
             )}
           >
             <span className="relative flex h-6 items-center">

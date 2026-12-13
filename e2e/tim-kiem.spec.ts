@@ -41,23 +41,43 @@ test("vào /tim-kiem không có từ khoá thì ô nhập được focus sẵn, 
 });
 
 for (const rong of [768, 1024, 1280]) {
-  test(`header ${rong}px: có icon, tên cửa hàng ở giữa không bị đè`, async ({ page }) => {
+  test(`header ${rong}px: tên cửa hàng bên trái, ô tìm kiếm giãn giữa, có icon, không đè nhau`, async ({ page }) => {
     await page.setViewportSize({ width: rong, height: 800 });
     await page.goto("/");
     const header = khung(page);
     const ten = (await header.getByRole("link", { name: "Đặc Sản Quê Nhà" }).boundingBox())!;
     const trai = (await header.getByRole("navigation", { name: "Danh mục chính" }).boundingBox())!;
-    const traCuu = (await header.getByRole("link", { name: "Tra cứu đơn" }).boundingBox())!;
-    const timKiem = rong >= 1024 ? header.getByRole("search") : header.getByRole("link", { name: "Tìm kiếm" });
+    const timKiem = header.getByRole("search");
     await expect(timKiem).toBeVisible();
-    const phai = (await timKiem.boundingBox())!;
+    const giua = (await timKiem.boundingBox())!;
+    const traCuu = (await header.getByRole("link", { name: "Tra cứu đơn" }).boundingBox())!;
 
-    expect(trai.x + trai.width).toBeLessThan(ten.x);
-    expect(Math.min(phai.x, traCuu.x)).toBeGreaterThan(ten.x + ten.width);
+    expect(ten.x + ten.width).toBeLessThan(trai.x);
+    expect(trai.x + trai.width).toBeLessThan(giua.x);
+    expect(giua.x + giua.width).toBeLessThan(traCuu.x);
+    expect(giua.width).toBeGreaterThanOrEqual(160);
     await expect(header.getByRole("button", { name: /^Giỏ · \d+ sản phẩm$/ }).locator("svg")).toBeVisible();
     await expect(header.getByRole("link", { name: "Tra cứu đơn" }).locator("svg")).toBeVisible();
   });
 }
+
+test("máy tính: dải hộp quà ở trang chủ có nút › kéo sang, tới cuối thì chỉ còn nút ‹", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const dai = page.getByRole("region", { name: "Hộp quà" });
+  const truoc = dai.getByRole("button", { name: "Hộp quà trước" });
+  const sau = dai.getByRole("button", { name: "Hộp quà sau" });
+  await expect(truoc).toBeDisabled();
+  await expect(sau).toBeEnabled();
+  await sau.click();
+  await expect(truoc).toBeEnabled();
+  // Bấm tiếp tới khi hết chỗ kéo (số hộp quà tuỳ dữ liệu).
+  await expect(async () => {
+    if (await sau.isEnabled()) await sau.click({ timeout: 1000 });
+    await expect(sau).toBeDisabled({ timeout: 1000 });
+  }).toPass();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
 
 test.describe("điện thoại", () => {
   const { defaultBrowserType: _bo, ...pixel7 } = devices["Pixel 7"];

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Anh } from "@/components/cua-hang/anh";
+import { DaiLoiIch } from "@/components/cua-hang/dai-loi-ich";
 import { DaiTruot } from "@/components/cua-hang/dai-truot";
 import { GiaHopQua } from "@/components/cua-hang/gia-hop-qua";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
@@ -9,6 +10,7 @@ import { trangChu } from "@/lib/danh-muc-hang/xem";
 import { layCauHinh, layDanhMucHang } from "@/lib/doc-du-lieu";
 import { JsonLd } from "@/components/cua-hang/json-ld";
 import { getEnv } from "@/lib/env";
+import { phiShipThapNhat } from "@/lib/phi-ship-hien-thi";
 import { openGraphTrang } from "@/lib/seo";
 import { jsonLdToChuc, jsonLdWebSite } from "@/lib/seo/json-ld";
 
@@ -36,50 +38,46 @@ export default async function TrangChu() {
         ]}
       />
       <h1 className="sr-only">Quà biếu đặc sản ba miền</h1>
+      <DaiLoiIch phiShipTu={phiShipThapNhat(cauHinh.bangPhiShip)} nguongMienPhi={cauHinh.nguongMienPhi} />
       {/* ---------- Máy tính (C) ---------- */}
       <div className="hidden md:block">
-        {hopQuaNoiBat && (
-          <section className="grid min-h-[520px] grid-cols-2">
-            {/* Ảnh LCP: cùng ảnh và cùng sizes với thẻ đầu bản điện thoại nên chỉ tải trước một lần. */}
-            <Anh src={hopQuaNoiBat.anh.url} alt={hopQuaNoiBat.anh.alt} co="lon" uuTien className="min-h-[320px]" />
-            <div className="flex flex-col justify-center bg-cream-deep px-16 py-12">
-              <NhanNho>Quà biếu</NhanNho>
-              <h2 className="mt-3 font-heading text-5xl leading-tight">{hopQuaNoiBat.ten}</h2>
-              <p className="mt-4 text-stone-600">{hopQuaNoiBat.moTa}</p>
-              <div className="mt-6">
-                <GiaHopQua hop={hopQuaNoiBat} lon />
-              </div>
-              <div className="mt-6 flex gap-3">
-                <Link href={`/hop-qua/${hopQuaNoiBat.slug}`} className="bg-son-mai px-7 py-3 text-[#f1e3c6] hover:bg-son-mai/90">
-                  Xem hộp quà
-                </Link>
-                <Link href="/hop-qua" className="border border-son-mai px-7 py-3 hover:bg-son-mai/5">
-                  Mọi hộp quà
-                </Link>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {hopQuaKhac.length > 0 && (
-          <section className="mx-auto mt-16 grid max-w-6xl grid-cols-2 gap-6 px-4">
-            {hopQuaKhac.map((h) => (
-              <Link key={h.slug} href={`/hop-qua/${h.slug}`} className="flex items-center gap-5 bg-cream-deep p-5 hover:bg-cream-deep/70">
-                <Anh src={h.anh.url} alt="" co="nho" className="size-32 shrink-0" />
-                <div>
-                  <p className="font-heading text-2xl">{h.ten}</p>
-                  <p className="text-sm text-stone-600">{h.moTa}</p>
-                  <div className="mt-2">
-                    <GiaHopQua hop={h} />
-                  </div>
-                </div>
+        {tatCaHop.length > 0 && (
+          // pt-6 (không phải pt-10) để bù chỗ cho dải lợi ích: tiêu đề danh mục đầu vẫn ló vào màn hình đầu ở 1440×900.
+          <section aria-labelledby="tieu-de-hop-qua" className="mx-auto max-w-6xl pt-6">
+            <div className="mx-4 flex items-baseline justify-between border-b border-stone-300 pb-2">
+              <h2 id="tieu-de-hop-qua" className="font-heading text-3xl">
+                Hộp quà biếu
+              </h2>
+              <Link href="/hop-qua" className="text-sm underline">
+                Mọi hộp quà
               </Link>
-            ))}
+            </div>
+            {/* Mọi hộp quà chung một dải; hộp nổi bật đứng đầu. Thẻ rộng bằng 1/2.5 khung để luôn lộ nửa thẻ sau, báo còn kéo sang được. */}
+            <DaiTruot ten="Hộp quà" theoTrang className="mt-4 gap-6 scroll-px-4 px-4 pb-2">
+              {tatCaHop.map((h, i) => (
+                <Link
+                  key={h.slug}
+                  href={`/hop-qua/${h.slug}`}
+                  className="group flex w-[calc((100%-3rem)/2.5)] shrink-0 snap-start flex-col bg-cream-deep"
+                >
+                  <div className="p-6">
+                    <NhanNho>{h === hopQuaNoiBat ? "Nổi bật" : "Quà biếu"}</NhanNho>
+                    <h3 className="mt-2 font-heading text-3xl leading-tight group-hover:underline">{h.ten}</h3>
+                    <p className="mt-2 line-clamp-2 text-sm text-stone-600">{h.moTa}</p>
+                    <div className="mt-3">
+                      <GiaHopQua hop={h} />
+                    </div>
+                  </div>
+                  {/* Ảnh LCP (thẻ đầu): cùng ảnh và cùng sizes với thẻ đầu bản điện thoại nên chỉ tải trước một lần. */}
+                  <Anh src={h.anh.url} alt="" co="lon" uuTien={i === 0} className="mt-auto aspect-square" />
+                </Link>
+              ))}
+            </DaiTruot>
           </section>
         )}
 
         {bangDanhMuc.map(({ danhMuc, dacSan }) => (
-          <section key={danhMuc.slug} className="mx-auto mt-16 max-w-6xl px-4">
+          <section key={danhMuc.slug} className="mx-auto mt-12 max-w-6xl px-4">
             <div className="flex items-baseline justify-between border-b border-stone-300 pb-2">
               <h2 className="font-heading text-3xl">{danhMuc.ten}</h2>
               <Link href={`/danh-muc/${danhMuc.slug}`} className="text-sm underline">

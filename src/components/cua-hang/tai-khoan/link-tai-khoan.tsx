@@ -13,7 +13,7 @@ export function LinkTaiKhoan() {
   return (
     <Link href="/tai-khoan" className="flex items-center gap-1.5 hover:text-gold">
       <UserRound aria-hidden className="size-[18px]" strokeWidth={1.75} />
-      {/* Màn hẹp chỉ còn icon (chữ vẫn cho trình đọc màn hình) để không đè tên cửa hàng ở giữa. */}
+      {/* Màn hẹp chỉ còn icon (chữ vẫn cho trình đọc màn hình) để ô tìm kiếm còn đủ rộng. */}
       <span className="max-xl:sr-only">{data ? "Tài khoản" : "Đăng nhập"}</span>
     </Link>
   );
