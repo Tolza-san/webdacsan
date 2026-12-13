@@ -59,12 +59,12 @@ export function NoiDungGio({ nguongMienPhi, nutThanhToanDinh = false }: { nguong
 
   if (gio.length === 0) {
     return (
-      <p className="py-6 text-stone-600">
-        Giỏ đang trống.{" "}
-        <Link href="/hop-qua" onClick={() => moNganKeo(false)} className="underline">
+      <div className="py-6 text-stone-600">
+        <p>Giỏ đang trống.</p>
+        <Link href="/hop-qua" onClick={() => moNganKeo(false)} className="mt-4 inline-flex min-h-11 items-center rounded-full bg-son-mai px-6 text-[#f1e3c6] hover:bg-son-mai/90">
           Xem hộp quà
         </Link>
-      </p>
+      </div>
     );
   }
   if (!xemLai) return <p className="py-6 text-stone-600">Đang tải giỏ…</p>;

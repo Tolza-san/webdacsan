@@ -54,7 +54,7 @@ export function DaiTruot({
   }
 
   const nut =
-    "absolute -translate-y-1/2 grid size-11 place-items-center rounded-full bg-white/45 text-navy/70 backdrop-blur-sm transition-opacity hover:bg-white/70 hover:text-navy disabled:pointer-events-none disabled:opacity-0 focus-visible:outline-2 focus-visible:outline-son-mai";
+    "absolute -translate-y-1/2 grid size-11 place-items-center rounded-full bg-white/60 text-navy ring-1 ring-navy/10 backdrop-blur-sm transition-opacity hover:bg-white/80 motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-0 focus-visible:outline-2 focus-visible:outline-son-mai";
 
   return (
     <div role="region" aria-roledescription="dải trượt" aria-label={ten} className="relative">
@@ -98,11 +98,15 @@ export function DaiTruot({
           <p aria-live="polite" className="sr-only">
             {ten} {dangXem + 1} trên {soThe}
           </p>
-          <div aria-hidden className="mt-3 flex justify-center gap-1.5">
+          {/* Chấm vị trí: chỉ đổi màu và phóng to bằng transform (không đổi bề ngang), tắt chuyển động khi được yêu cầu. */}
+          <div aria-hidden className="mt-3 flex justify-center gap-2">
             {Array.from({ length: soThe }, (_, i) => (
               <span
                 key={i}
-                className={cn("h-1.5 rounded-full transition-all", i === dangXem ? "w-5 bg-son-mai" : "w-1.5 bg-stone-300")}
+                className={cn(
+                  "size-1.5 rounded-full transition-[transform,background-color] duration-200 motion-reduce:transition-none",
+                  i === dangXem ? "scale-150 bg-son-mai" : "bg-stone-400",
+                )}
               />
             ))}
           </div>

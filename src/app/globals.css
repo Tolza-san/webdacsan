@@ -141,6 +141,12 @@
   html {
     @apply font-sans;
   }
+  /* Tailwind v4 bỏ con trỏ bàn tay mặc định của nút; trả lại để người dùng chuột biết bấm được. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
 }
 @utility no-scrollbar {
   scrollbar-width: none;

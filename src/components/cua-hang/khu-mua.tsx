@@ -99,7 +99,8 @@ export function KhuMua({
 
   return (
     <div className="px-4 md:sticky md:top-20 md:h-fit md:px-0">
-      <Link href={`/dia-danh/${dacSan.diaDanh.slug}`}>
+      {/* Điện thoại: nới vùng chạm lên 44px mà không đẩy bố cục (lề âm bù phần đệm). */}
+      <Link href={`/dia-danh/${dacSan.diaDanh.slug}`} className="-my-3.5 inline-block py-3.5 md:my-0 md:py-0">
         <NhanNho>
           {dacSan.diaDanh.ten}
           <span className="hidden md:inline"> · {dacSan.diaDanh.tenMien}</span>
@@ -325,8 +326,8 @@ function ThongTinThem({ muc }: { muc: MucThongTin[] }) {
   return (
     <div className="mt-6 border-t border-stone-300">
       {muc.map((m, i) => (
-        <details key={m.ma} open={i === 0} className="group border-b border-stone-300 py-4">
-          <summary className="cursor-pointer font-heading text-lg max-md:flex max-md:list-none max-md:items-center max-md:justify-between max-md:[&::-webkit-details-marker]:hidden">
+        <details key={m.ma} open={i === 0} className="group border-b border-stone-300 py-4 max-md:py-2">
+          <summary className="cursor-pointer font-heading text-lg max-md:flex max-md:min-h-11 max-md:list-none max-md:items-center max-md:justify-between max-md:[&::-webkit-details-marker]:hidden">
             {m.tieuDe}
             <ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180 md:hidden" />
           </summary>

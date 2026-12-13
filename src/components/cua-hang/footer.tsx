@@ -25,10 +25,11 @@ export function Footer({ cauHinh }: { cauHinh: CauHinh }) {
   ].filter(Boolean);
 
   const links = (
-    <ul className="grid gap-1.5 text-sm">
+    <ul className="grid text-sm md:gap-1.5">
       {LINK_FOOTER.map((l) => (
         <li key={l.duongDan}>
-          <Link href={l.duongDan} className="hover:text-gold hover:underline">
+          {/* Điện thoại: mỗi link cao 44px để chạm không nhầm dòng bên cạnh. */}
+          <Link href={l.duongDan} className="flex min-h-11 items-center hover:text-gold hover:underline md:inline md:min-h-0">
             {l.tieuDe}
           </Link>
         </li>
@@ -42,8 +43,8 @@ export function Footer({ cauHinh }: { cauHinh: CauHinh }) {
         <p className="font-heading text-2xl text-gold">{cauHinh.tenCuaHang}</p>
         <div className="hidden md:block">{links}</div>
         <details className="md:hidden">
-          <summary className="cursor-pointer py-1">Chính sách & hỗ trợ</summary>
-          <div className="mt-3">{links}</div>
+          <summary className="flex min-h-11 cursor-pointer items-center">Chính sách & hỗ trợ</summary>
+          <div className="mt-1">{links}</div>
         </details>
         <div className="space-y-1 text-xs leading-relaxed">
           {dong.length > 0 ? dong.map((d) => <p key={d}>{d}</p>) : <p>Thông tin pháp lý đang cập nhật.</p>}
