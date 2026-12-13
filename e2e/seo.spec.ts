@@ -34,6 +34,7 @@ test("trang Đặc sản có JSON-LD Product + BreadcrumbList, ảnh OG và favi
   expect(og).toBeTruthy();
   const anh = await request.get(new URL(og!).pathname);
   expect(anh.status()).toBe(200);
-  expect(anh.headers()["content-type"]).toContain("image/png");
+  // Món có ảnh thật (.webp) dùng chính ảnh đó; món chỉ có ảnh giữ chỗ SVG dùng ảnh PNG tự sinh.
+  expect(anh.headers()["content-type"]).toMatch(/^image\/(png|webp|jpeg)/);
   expect((await request.get("/icon")).status()).toBe(200);
 });

@@ -8,6 +8,7 @@
  *   dựng dấu tiếng Việt sai; tên món đã hiện ngay cạnh ảnh. Emoji ở chính giữa để khi ảnh bị cắt
  *   (object-cover vào khung ngang, ví dụ ảnh lớn trang chủ) vẫn thấy đủ.
  * - Xoá các tệp `.svg` cũ trong các thư mục ảnh mẫu không còn được tham chiếu.
+ * - Bỏ qua URL `.webp`: ảnh thật (Unsplash/Pexels) và ảnh ghép Hộp quà do `scripts/anh-that.ts` dựng.
  *
  * Chạy: `pnpm data:anh-mau`. Chạy lại với cùng dữ liệu cho ra đúng cùng các tệp. Ảnh được commit.
  */
@@ -174,6 +175,7 @@ function veAnhNhan(a: AnhCanSinh): string {
 function thuThap(): AnhCanSinh[] {
   const theoUrl = new Map<string, AnhCanSinh>();
   const them = (url: string, ten: string, emoji: string) => {
+    if (url.endsWith(".webp")) return; // ảnh thật do scripts/anh-that.ts dựng
     const m = /^\/anh-mau\/(dac-san|hop-qua|dia-danh)\/([a-z0-9-]+)\.svg$/.exec(url);
     if (!m) throw new Error(`URL ảnh mẫu không đúng dạng: ${url}`);
     const loai = m[1] as Loai;

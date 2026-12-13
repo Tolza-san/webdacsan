@@ -141,6 +141,17 @@
   html {
     @apply font-sans;
   }
+  /* Playfair Display mặc định dùng số kiểu cũ (2, 8, 6 cao thấp, thò xuống dòng), trông như lỗi font ở giá tiền:
+     dùng số thẳng hàng cho mọi chữ font tiêu đề. */
+  .font-heading {
+    font-variant-numeric: lining-nums;
+  }
+  /* Chỉ nạp font tới độ đậm 600 (layout.tsx): chữ đậm dùng đúng bản 600, không để trình duyệt tự làm đậm. */
+  strong,
+  b,
+  th {
+    font-weight: 600;
+  }
   /* Tailwind v4 bỏ con trỏ bàn tay mặc định của nút; trả lại để người dùng chuột biết bấm được. */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),

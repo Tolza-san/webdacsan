@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { DongGio } from "@/lib/dat-don/gio";
+import type { DongGio } from "@/lib/dat-don/dong-gio";
 import { moNganKeo, themVaoGio } from "@/lib/gio/kho-gio";
 import { cn } from "@/lib/utils";
 

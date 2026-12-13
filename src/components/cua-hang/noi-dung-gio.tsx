@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { xemGio } from "@/app/(cua-hang)/hanh-dong";
-import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/gio";
+import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/dong-gio";
 import type { XemLai } from "@/lib/dat-don/xem-lai";
 import { dinhDangTien } from "@/lib/dinh-dang";
 import { datSoLuong, moNganKeo, useGio, xoaDong } from "@/lib/gio/kho-gio";

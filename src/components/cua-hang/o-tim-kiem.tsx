@@ -100,7 +100,7 @@ export function OTimKiem({ id, nen, className }: { id?: string; nen: "toi" | "sa
           // Điện thoại cỡ 16px: dưới mức này iPhone tự phóng to trang khi chạm vào ô.
           "w-full rounded-full py-2 pr-4 pl-9 text-base outline-none md:text-sm focus-visible:ring-2",
           nen === "toi"
-            ? "bg-white/10 text-[#f1e3c6] placeholder:text-[#f1e3c6]/60 focus-visible:bg-white/15 focus-visible:ring-gold"
+            ? "bg-white/10 text-[#f1e3c6] placeholder:text-[#f1e3c6]/60 focus-visible:bg-white/15 focus-visible:ring-gold [&::-webkit-search-cancel-button]:invert [&::-webkit-search-cancel-button]:cursor-pointer"
             : "min-h-11 border border-stone-300 bg-white text-navy placeholder:text-stone-500 focus-visible:ring-son-mai",
         )}
       />

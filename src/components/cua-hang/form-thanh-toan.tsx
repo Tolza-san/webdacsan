@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { datDonHang, layThongTinThanhToan, layXa } from "@/app/(cua-hang)/hanh-dong";
 import { diaChiSchema, nguoiNhanSchema } from "@/lib/dat-don/dau-vao";
-import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/gio";
+import { THONG_BAO_LOI_DONG } from "@/lib/dat-don/dong-gio";
 import { THONG_BAO_LOI_MA } from "@/lib/tien/ma-giam-gia";
 import type { XemLai } from "@/lib/dat-don/xem-lai";
 import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
@@ -521,7 +521,8 @@ export function FormThanhToan({
         <TomTatTien xemLai={xemLai} nguongMienPhi={nguongMienPhi} maApDung={maApDung} onDoiMa={setMaApDung} />
       </aside>
 
-      {/* Điện thoại: nút "Tiếp" dính đáy, chỉ bấm được khi bước hợp lệ. */}
+      {/* Điện thoại: nút "Tiếp" dính đáy, luôn trông bấm được: bấm khi còn thiếu thì báo lỗi ở ô cần sửa
+          (không khoá sẵn nút, khách sẽ không biết thiếu gì). Chỉ xám khi đang chờ server tính phí ship. */}
       {buocDt < 3 && (
         <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-stone-200 bg-cream px-4 py-3 md:hidden">
           {buocDt > 1 && (
@@ -531,11 +532,15 @@ export function FormThanhToan({
           )}
           <button
             type="button"
-            onClick={() => (buocDt === 1 ? tiep(1) : ktDiaChi.success && tien ? setBuoc(4) : tiep(2))}
-            aria-disabled={buocDt === 1 ? !ktNguoiNhan.success : !(ktDiaChi.success && tien)}
-            className="flex-1 rounded-full bg-son-mai py-3 text-[#f1e3c6] aria-disabled:bg-stone-300 aria-disabled:text-stone-800"
+            onClick={() => {
+              if (buocDt === 1) return tiep(1);
+              if (ktDiaChi.success && !tien) return; // đang chờ tính phí ship: chưa làm gì (nút aria-disabled)
+              return ktDiaChi.success ? setBuoc(4) : tiep(2);
+            }}
+            aria-disabled={buocDt === 2 && ktDiaChi.success && !tien ? true : undefined}
+            className="min-h-11 flex-1 rounded-full bg-son-mai py-3 text-[#f1e3c6] aria-disabled:bg-stone-300 aria-disabled:text-stone-800"
           >
-            {buocDt === 1 ? "Tiếp: Giao hàng" : "Tiếp: Xem lại"}
+            {buocDt === 1 ? "Tiếp: Giao hàng" : ktDiaChi.success && !tien ? "Đang tính phí ship…" : "Tiếp: Xem lại"}
           </button>
         </div>
       )}
@@ -802,7 +807,7 @@ function OMaGiamGia({ maApDung, loi, onDoiMa }: { maApDung: string | null; loi: 
         </div>
       ) : (
         <form
-          className="flex gap-2"
+          className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (nhap.trim()) {
@@ -811,11 +816,12 @@ function OMaGiamGia({ maApDung, loi, onDoiMa }: { maApDung: string | null; loi: 
             }
           }}
         >
-          <label htmlFor={id} className="sr-only">
+          <label htmlFor={id} className="w-full text-sm">
             Mã giảm giá
           </label>
-          <input ref={oNhap} id={id} value={nhap} onChange={(e) => setNhap(e.target.value)} placeholder="Mã giảm giá" autoCapitalize="characters" className="o-nhap uppercase" />
-          <button type="submit" className="shrink-0 border border-son-mai px-3 text-sm">
+          {/* Chữ 16px trên điện thoại (iPhone không tự phóng to), cao 44px. */}
+          <input ref={oNhap} id={id} value={nhap} onChange={(e) => setNhap(e.target.value)} autoComplete="off" autoCapitalize="characters" className="o-nhap min-h-11 flex-1 text-base uppercase md:text-sm" />
+          <button type="submit" className="min-h-11 shrink-0 border border-son-mai px-3 text-sm">
             Áp dụng
           </button>
         </form>

@@ -1,4 +1,5 @@
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
+import { NGUOI_NHAN, themVaoGio } from "./ho-tro/dat-don";
 
 // Kết quả soát UX (ui-ux-pro-max, ưu tiên 1–5): vùng chạm ≥ 44px trên điện thoại, ô tìm kiếm 16px,
 // con trỏ bàn tay cho nút, breadcrumb hiển thị trên máy tính, tải trước ảnh LCP trang chủ.
@@ -55,6 +56,34 @@ test.describe("điện thoại", () => {
 
     await page.goto("/gio-hang");
     await caoItNhat44(page.getByRole("main").getByRole("link", { name: "Xem hộp quà" }));
+  });
+});
+
+test.describe("điện thoại · thanh toán", () => {
+  const { defaultBrowserType: _bo, ...pixel7 } = devices["Pixel 7"];
+  test.use(pixel7);
+
+  test("nút Tiếp không khoá sẵn khi còn trống (bấm thì chỉ ra ô cần sửa); ô mã giảm giá 16px, cao 44px, có nhãn", async ({ page }) => {
+    await themVaoGio(page);
+    await page.goto("/thanh-toan");
+    const tiep = page.getByRole("button", { name: "Tiếp: Giao hàng" });
+    await expect(tiep).toBeVisible();
+    await expect(tiep).not.toHaveAttribute("aria-disabled", "true");
+    await expect(async () => {
+      await tiep.click();
+      await expect(page.getByLabel("Họ tên")).toHaveAttribute("aria-invalid", "true", { timeout: 1_500 });
+    }).toPass();
+
+    // Ô mã giảm giá nằm ở phần tóm tắt, hiện từ bước 2 trên điện thoại.
+    await page.getByLabel("Họ tên").fill(NGUOI_NHAN.hoTen);
+    await page.getByLabel("Số điện thoại").fill(NGUOI_NHAN.sdt);
+    await page.getByLabel("Email (nhận xác nhận đơn)").fill(NGUOI_NHAN.email);
+    await tiep.click();
+    const ma = page.getByLabel("Mã giảm giá").filter({ visible: true });
+    await expect(ma).toBeVisible();
+    expect(await ma.evaluate((e) => getComputedStyle(e).fontSize)).toBe("16px");
+    await caoItNhat44(ma);
+    await caoItNhat44(page.getByRole("button", { name: "Áp dụng" }).filter({ visible: true }));
   });
 });
 
