@@ -17,6 +17,14 @@
   --color-cream-deep: #f6efe1;
   /* Đỏ sơn mài: khung trang (header, footer, thanh tab), favicon, ảnh OG. Chữ vàng đồng 5.87:1, chữ kem 10.2:1. */
   --color-son-mai: #5c1a1b;
+  /* Số đếm trên nút giỏ nảy một lần khi thêm vào giỏ (chỉ dùng kèm motion-safe:). */
+  --animate-nay: nay 0.45s ease-out;
+  @keyframes nay {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.45); }
+    65% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
 }
 
 @theme inline {

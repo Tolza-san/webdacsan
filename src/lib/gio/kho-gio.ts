@@ -59,7 +59,24 @@ export function useGio(): DongGio[] {
 
 export const tongSoLuong = (gio: DongGio[]) => gio.reduce((t, d) => t + d.soLuong, 0);
 
+// --- Số lần khách bấm thêm vào giỏ trong tab này: để số đếm trên nút giỏ "nảy" đúng lúc thêm,
+// không nảy khi giỏ được đọc lại lúc tải trang hay đổi ở tab khác.
+const ngheThem = new Set<() => void>();
+let lanThem = 0;
+export function useLanThem(): number {
+  return useSyncExternalStore(
+    (f) => {
+      ngheThem.add(f);
+      return () => ngheThem.delete(f);
+    },
+    () => lanThem,
+    () => 0,
+  );
+}
+
 export function themVaoGio(dong: DongGio) {
+  lanThem++;
+  for (const f of ngheThem) f();
   const gio = layBanChup();
   const khoa = khoaDong(dong);
   const cu = gio.find((d) => khoaDong(d) === khoa);
