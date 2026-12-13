@@ -1,3 +1,5 @@
+import { docGio } from "./dong-gio";
+import { gioSchema } from "./gio";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { chenDanhMucHang } from "@/db/seed/chen";
@@ -93,5 +95,32 @@ describe("dinhGiaGio", () => {
     expect(kq.loi).toEqual([expect.objectContaining({ khoa: "qc:pia/hop-8", loai: "so_luong_khong_hop_le" })]);
     const gop = dinhGiaGio(dm, [qc("pia", "hop-8", 2), qc("pia", "hop-8", 3)]);
     expect(gop.dong).toEqual([expect.objectContaining({ khoa: "qc:pia/hop-8", soLuong: 5 })]);
+  });
+});
+
+describe("docGio (kiểm giỏ ở trình duyệt, không dùng zod)", () => {
+  const dai = "x".repeat(201);
+  const mau: unknown[] = [
+    [],
+    [{ loai: "quy_cach", dacSan: "pia", quyCach: "hop-4", soLuong: 2 }],
+    [{ loai: "hop_qua", hopQua: "tet", soLuong: 1, thua: true }],
+    [{ loai: "quy_cach", dacSan: "pia", quyCach: "hop-4", soLuong: 0 }, { loai: "hop_qua", hopQua: "tet", soLuong: -3 }],
+    Array.from({ length: 50 }, () => ({ loai: "hop_qua", hopQua: "tet", soLuong: 1 })),
+    Array.from({ length: 51 }, () => ({ loai: "hop_qua", hopQua: "tet", soLuong: 1 })),
+    [{ loai: "quy_cach", dacSan: "pia", soLuong: 1 }],
+    [{ loai: "quy_cach", dacSan: dai, quyCach: "a", soLuong: 1 }],
+    [{ loai: "hop_qua", hopQua: "tet", soLuong: 1.5 }],
+    [{ loai: "hop_qua", hopQua: "tet", soLuong: "2" }],
+    [{ loai: "hop_qua", hopQua: 5, soLuong: 1 }],
+    [{ loai: "khac", hopQua: "tet", soLuong: 1 }],
+    [null],
+    ["chuoi"],
+    { loai: "hop_qua" },
+    "rac",
+    null,
+  ];
+  it.each(mau.map((m, i) => [i, m]))("mẫu %i: cùng kết quả với gioSchema", (_i, m) => {
+    const z = gioSchema.safeParse(m);
+    expect(docGio(m)).toEqual(z.success ? z.data : null);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { gioSchema, khoaDong, type DongGio } from "@/lib/dat-don/gio";
+import { docGio, khoaDong, type DongGio } from "@/lib/dat-don/dong-gio";
 import { SO_LUONG_TOI_DA } from "@/lib/tien/tinh-tien-don";
 
 /**
@@ -17,8 +17,7 @@ let daDoc = false;
 
 function doc(): DongGio[] {
   try {
-    const kq = gioSchema.safeParse(JSON.parse(localStorage.getItem(KHOA) ?? "[]"));
-    return kq.success ? kq.data : RONG;
+    return docGio(JSON.parse(localStorage.getItem(KHOA) ?? "[]")) ?? RONG;
   } catch {
     return RONG;
   }

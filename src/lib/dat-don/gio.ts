@@ -2,19 +2,21 @@ import { z } from "zod";
 import type { DanhMucHang } from "@/lib/danh-muc-hang/tai";
 import { chiTietHopQua } from "@/lib/danh-muc-hang/xem";
 import { SO_LUONG_TOI_DA } from "@/lib/tien/tinh-tien-don";
+import { GIO_TOI_DA_DONG, khoaDong, SLUG_GIO_DAI_TOI_DA, type DongGio, type LoiDong } from "./dong-gio";
+
+// Phần dùng ở trình duyệt nằm ở ./dong-gio (không zod); xuất lại để code server import như cũ.
+export { khoaDong, THONG_BAO_LOI_DONG, type DongGio, type LoiDong } from "./dong-gio";
 
 /**
  * Giỏ hàng nằm ở trình duyệt (localStorage) và chỉ lưu slug + số lượng. Giá, tồn kho,
  * trạng thái luôn do server tính lại từ danh mục hàng hiện tại (mục 5.2).
  */
+const slug = z.string().max(SLUG_GIO_DAI_TOI_DA);
 export const dongGioSchema = z.discriminatedUnion("loai", [
-  z.object({ loai: z.literal("quy_cach"), dacSan: z.string().max(200), quyCach: z.string().max(200), soLuong: z.number().int() }),
-  z.object({ loai: z.literal("hop_qua"), hopQua: z.string().max(200), soLuong: z.number().int() }),
-]);
-export const gioSchema = z.array(dongGioSchema).max(50);
-export type DongGio = z.infer<typeof dongGioSchema>;
-
-export const khoaDong = (d: DongGio) => (d.loai === "quy_cach" ? `qc:${d.dacSan}/${d.quyCach}` : `hq:${d.hopQua}`);
+  z.object({ loai: z.literal("quy_cach"), dacSan: slug, quyCach: slug, soLuong: z.number().int() }),
+  z.object({ loai: z.literal("hop_qua"), hopQua: slug, soLuong: z.number().int() }),
+]) satisfies z.ZodType<DongGio>;
+export const gioSchema = z.array(dongGioSchema).max(GIO_TOI_DA_DONG);
 
 export type DongDaDinhGia = {
   khoa: string;
@@ -32,21 +34,6 @@ export type DongDaDinhGia = {
   hopQuaId: number | null;
   /** Hộp quà: thành phần cho 1 hộp. */
   thanhPhan: { dacSan: string; quyCach: string; quyCachId: number; soLuong: number }[] | null;
-};
-
-export type LoiDong = {
-  khoa: string;
-  ten: string;
-  loai: "khong_ton_tai" | "ngung_ban" | "het_hang" | "khong_du_hang" | "so_luong_khong_hop_le";
-  conLai?: number;
-};
-
-export const THONG_BAO_LOI_DONG: Record<LoiDong["loai"], (l: LoiDong) => string> = {
-  khong_ton_tai: (l) => `${l.ten}: không còn trên cửa hàng.`,
-  ngung_ban: (l) => `${l.ten}: tạm ngừng bán.`,
-  het_hang: (l) => `${l.ten}: đã hết hàng.`,
-  khong_du_hang: (l) => `${l.ten}: chỉ còn ${l.conLai} sản phẩm.`,
-  so_luong_khong_hop_le: (l) => `${l.ten}: số lượng phải từ 1 đến ${SO_LUONG_TOI_DA}.`,
 };
 
 /** Định giá giỏ. Dòng lỗi không có trong `dong`; nơi gọi hiển thị `loi` cho khách. */

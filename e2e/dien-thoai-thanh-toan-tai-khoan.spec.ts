@@ -25,8 +25,10 @@ test("Điện thoại: thanh toán COD 3 bước, bước sai bị chặn, Quay 
 
   // Bước 1 còn trống: bấm Tiếp báo lỗi ở ô đầu tiên, không sang bước 2.
   const tiep = page.getByRole("button", { name: "Tiếp: Giao hàng" });
-  // Nút aria-disabled vẫn bấm được (để báo lỗi): Playwright coi nó là "không enabled" nên phải force.
+  // Nút không bị khoá sẵn (bấm khi thiếu thì báo lỗi). Riêng lúc chờ tính phí ship nút aria-disabled,
+  // Playwright coi là "không enabled" nên vẫn bấm bằng force.
   const bam = (nut: import("@playwright/test").Locator) => nut.click({ force: true });
+  await expect(tiep).not.toHaveAttribute("aria-disabled", "true");
   await expect(async () => {
     await bam(tiep);
     await expect(page.getByLabel("Họ tên")).toHaveAttribute("aria-invalid", "true", { timeout: 1_500 });
@@ -48,7 +50,7 @@ test("Điện thoại: thanh toán COD 3 bước, bước sai bị chặn, Quay 
   await expect(h1).toHaveText("Giao tới đâu, trả thế nào?");
   await expect(h1).toBeFocused();
   await expect(page).toHaveTitle(/^Giao tới đâu, trả thế nào\? · /);
-  // Chưa chọn tỉnh: nút Tiếp aria-disabled; bấm không qua bước.
+  // Chưa chọn tỉnh: bấm Tiếp báo lỗi, không qua bước.
   await bam(page.getByRole("button", { name: "Tiếp: Xem lại" }));
   await expect(page.getByText("Bước 2/3")).toBeVisible();
 

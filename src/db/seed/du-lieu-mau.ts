@@ -1,4 +1,5 @@
-import type { AnhMau, DuLieuMau, NhanMau } from "./kieu";
+import type { AnhMau, DuLieuMau, HopQuaMau, NhanMau } from "./kieu";
+import { coAnhThat } from "./anh-that";
 
 /**
  * Dữ liệu mẫu cho `db:seed` (chế độ dev). Tên cơ sở sản xuất và địa chỉ trên nhãn đều là
@@ -26,8 +27,9 @@ import type { AnhMau, DuLieuMau, NhanMau } from "./kieu";
  * - Hộp quà Ẩn: `hop-qua-da-lat`. Hộp quà nổi bật duy nhất: `hop-qua-ba-mien`.
  */
 
+// Ảnh thật (Unsplash/Pexels, xem CREDITS.md) nếu có trong anh-that.json, không thì ảnh giữ chỗ SVG.
 const dacSanAnh = (slug: string, ten: string): AnhMau[] => [
-  { url: `/anh-mau/dac-san/${slug}.svg`, alt: ten },
+  { url: `/anh-mau/dac-san/${slug}.${coAnhThat("dac-san", slug) ? "webp" : "svg"}`, alt: ten },
   { url: `/anh-mau/dac-san/${slug}-nhan.svg`, alt: `Nhãn sản phẩm ${ten}` },
 ];
 
@@ -35,7 +37,13 @@ const hopQuaAnh = (slug: string, ten: string): AnhMau[] => [
   { url: `/anh-mau/hop-qua/${slug}.svg`, alt: ten },
 ];
 
-const diaDanhAnh = (slug: string) => `/anh-mau/dia-danh/${slug}.svg`;
+const diaDanhAnh = (slug: string) => `/anh-mau/dia-danh/${slug}.${coAnhThat("dia-danh", slug) ? "webp" : "svg"}`;
+
+/** Hộp quà có ảnh ghép .webp (scripts/anh-that.ts) khi mọi món trong hộp có ảnh thật. */
+const datAnhHop = (h: HopQuaMau): HopQuaMau =>
+  h.thanhPhan.every((t) => coAnhThat("dac-san", t.dacSan))
+    ? { ...h, anh: [{ url: `/anh-mau/hop-qua/${h.slug}.webp`, alt: h.ten }] }
+    : h;
 
 /** Nhãn dùng chung phần đơn vị chịu trách nhiệm hư cấu. */
 const nhan = (
@@ -822,7 +830,7 @@ export const DU_LIEU_MAU: DuLieuMau = {
     },
   ],
 
-  hopQua: [
+  hopQua: ([
     {
       slug: "hop-qua-ba-mien",
       ten: "Hộp quà Ba Miền",
@@ -892,5 +900,5 @@ export const DU_LIEU_MAU: DuLieuMau = {
         { dacSan: "dau-tay-say-deo-da-lat", quyCach: "tui-200g", soLuong: 1 },
       ],
     },
-  ],
+  ] satisfies HopQuaMau[]).map(datAnhHop),
 };
