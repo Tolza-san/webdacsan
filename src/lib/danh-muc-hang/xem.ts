@@ -1,5 +1,5 @@
 import type { Mien } from "@/lib/dia-gioi";
-import { boDau } from "@/lib/slug";
+import { chuoiTim, khopTuKhoa, tachTuKhoa, type MucGoiY } from "@/lib/tim-kiem";
 import { canNangHop, giaHop, giaMuaLe, soHopConBan, type ThanhPhanHopQua } from "@/lib/tien/hop-qua";
 import type { DacSanDay, DanhMucHang, HopQuaDay, QuyCachDay } from "./tai";
 
@@ -206,7 +206,9 @@ export function tongHopDiaDanh(dm: DanhMucHang) {
 // Tìm kiếm
 // ---------------------------------------------------------------------------
 
-export const TU_KHOA_DAI_TOI_DA = 100;
+/** Chuỗi so khớp của Đặc sản: tên, tên Địa danh, tên các Quy cách đang bán. */
+const chuoiTimDacSan = (dm: DanhMucHang, ds: DacSanDay) =>
+  chuoiTim(ds.ten, dm.diaDanh.find((d) => d.id === ds.diaDanhId)?.ten ?? "", ...quyCachDangBan(ds).map((q) => q.ten));
 
 /**
  * Tìm Đặc sản và Hộp quà đang hiện. Không phân biệt dấu, hoa thường, đ/d; mọi từ gõ vào
@@ -214,22 +216,32 @@ export const TU_KHOA_DAI_TOI_DA = 100;
  * đang bán và tên Địa danh; Hộp quà so với tên. Từ khoá rỗng thì trả về null.
  */
 export function timKiem(dm: DanhMucHang, tuKhoa: string) {
-  const tu = boDau(tuKhoa.slice(0, TU_KHOA_DAI_TOI_DA)).split(/\s+/).filter(Boolean);
+  const tu = tachTuKhoa(tuKhoa);
   if (tu.length === 0) return null;
-  const khop = (...chu: string[]) => {
-    const noi = boDau(chu.join(" "));
-    return tu.every((t) => noi.includes(t));
-  };
   return {
-    dacSan: dacSanHien(dm, (ds) =>
-      khop(
-        ds.ten,
-        dm.diaDanh.find((d) => d.id === ds.diaDanhId)?.ten ?? "",
-        ...quyCachDangBan(ds).map((q) => q.ten),
-      ),
-    ).map((ds) => theDacSan(dm, ds)),
-    hopQua: danhSachHopQua(dm).filter((h) => khop(h.ten)),
+    dacSan: dacSanHien(dm, (ds) => khopTuKhoa(tu, chuoiTimDacSan(dm, ds))).map((ds) => theDacSan(dm, ds)),
+    hopQua: danhSachHopQua(dm).filter((h) => khopTuKhoa(tu, chuoiTim(h.ten))),
   };
+}
+
+/** Danh sách gợi ý khi gõ (gửi xuống trình duyệt một lần, lọc tại chỗ): cùng quy tắc với timKiem. */
+export function chiMucGoiY(dm: DanhMucHang): MucGoiY[] {
+  return [
+    ...danhSachHopQua(dm).map((h): MucGoiY => ({
+      ten: h.ten,
+      duongDan: `/hop-qua/${h.slug}`,
+      loai: "Hộp quà",
+      phu: `${h.thanhPhan.length} món`,
+      chuoi: chuoiTim(h.ten),
+    })),
+    ...dacSanHien(dm).map((ds): MucGoiY => ({
+      ten: ds.ten,
+      duongDan: `/dac-san/${ds.slug}`,
+      loai: "Đặc sản",
+      phu: dm.diaDanh.find((d) => d.id === ds.diaDanhId)?.ten ?? "",
+      chuoi: chuoiTimDacSan(dm, ds),
+    })),
+  ];
 }
 
 export type ChiTietQuyCach = Pick<

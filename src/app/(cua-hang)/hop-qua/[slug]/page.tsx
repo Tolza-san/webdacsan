@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Anh } from "@/components/cua-hang/anh";
+import { DuongDan } from "@/components/cua-hang/duong-dan";
 import { ChiTietGiaHop, NutMuaHopQua, ThanhPhanHop } from "@/components/cua-hang/khoi-hop-qua";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
 import { chiTietHopQua, slugHopQua } from "@/lib/danh-muc-hang/xem";
@@ -43,17 +44,16 @@ async function NoiDung({ params }: Pick<PageProps<"/hop-qua/[slug]">, "params">)
   const hop = chiTietHopQua(dm, (await params).slug);
   if (!hop) notFound();
   const goc = getEnv().APP_URL;
-  const jsonLd = [
-    jsonLdHopQua({ goc, tenCuaHang: cauHinh.tenCuaHang, hop }),
-    jsonLdBreadcrumb(goc, [
-      { ten: "Hộp quà", duongDan: "/hop-qua" },
-      { ten: hop.ten, duongDan: `/hop-qua/${hop.slug}` },
-    ]),
+  const duongDan = [
+    { ten: "Hộp quà", duongDan: "/hop-qua" },
+    { ten: hop.ten, duongDan: `/hop-qua/${hop.slug}` },
   ];
+  const jsonLd = [jsonLdHopQua({ goc, tenCuaHang: cauHinh.tenCuaHang, hop }), jsonLdBreadcrumb(goc, duongDan)];
 
   return (
     <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-2 md:gap-10 md:px-4 md:py-10">
       <JsonLd data={jsonLd} />
+      <DuongDan muc={duongDan} className="md:col-span-2 md:-mb-4" />
       <Anh src={hop.anh.url} alt={hop.anh.alt} co="lon" uuTien className="aspect-square md:aspect-[4/5]" />
       <div className="px-4 md:px-0">
         <NhanNho>Hộp quà</NhanNho>

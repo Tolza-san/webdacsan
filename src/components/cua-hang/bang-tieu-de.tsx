@@ -25,7 +25,7 @@ export function BangTieuDe({
             href={`/danh-muc/${d.slug}`}
             aria-current={d.slug === danhMucDangChon ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-full bg-cream-deep px-4 py-2 md:rounded-none md:border md:border-son-mai/30 md:bg-transparent md:py-1.5 md:hover:bg-son-mai md:hover:text-white",
+              "flex min-h-11 shrink-0 items-center rounded-full bg-cream-deep px-4 md:min-h-0 md:rounded-none md:border md:border-son-mai/30 md:bg-transparent md:py-1.5 md:hover:bg-son-mai md:hover:text-white",
               d.slug === danhMucDangChon && "bg-son-mai text-white md:bg-son-mai",
             )}
           >

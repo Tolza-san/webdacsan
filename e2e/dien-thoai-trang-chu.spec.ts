@@ -55,3 +55,47 @@ test("vuốt ngang vẫn chuyển hộp quà và cập nhật nút", async ({ pa
   await expect(dai.getByRole("link").nth(1)).toBeInViewport({ ratio: 0.9 });
   await expect(dai.getByRole("button", { name: "Hộp quà trước" })).toBeEnabled();
 });
+
+test("nút ‹ › đủ tương phản trên ảnh (≥ 3:1); chấm vị trí không đổi bề ngang, tắt chuyển động khi được yêu cầu", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const dai = page.getByRole("region", { name: "Hộp quà" });
+  const sau = dai.getByRole("button", { name: "Hộp quà sau" });
+  // Màu mũi tên so với nền nút đã trộn lên nền thẻ phía sau.
+  const tiLe = await sau.evaluate((nut) => {
+    const cv = document.createElement("canvas").getContext("2d")!;
+    const rgba = (c: string) => {
+      cv.clearRect(0, 0, 1, 1);
+      cv.fillStyle = c;
+      cv.fillRect(0, 0, 1, 1);
+      const d = cv.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    };
+    const tron = (tren: number[], duoi: number[]) => tren.slice(0, 3).map((v, i) => v * tren[3] + duoi[i] * (1 - tren[3]));
+    const r = nut.getBoundingClientRect();
+    nut.style.visibility = "hidden";
+    const sauNut = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)!;
+    nut.style.visibility = "";
+    let el: Element | null = sauNut;
+    let nen = [255, 255, 255, 1];
+    while (el) {
+      const c = rgba(getComputedStyle(el).backgroundColor);
+      if (c[3] > 0.5) { nen = c; break; }
+      el = el.parentElement;
+    }
+    const nenNut = tron(rgba(getComputedStyle(nut).backgroundColor), nen);
+    const icon = tron(rgba(getComputedStyle(nut).color), nenNut);
+    const L = (c: number[]) => {
+      const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    const [a, b] = [L(icon), L(nenNut)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  expect(tiLe).toBeGreaterThanOrEqual(3);
+
+  const cham = dai.locator("div[aria-hidden] > span");
+  const rong = await cham.evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetWidth));
+  expect(new Set(rong).size).toBe(1);
+  expect(await cham.first().evaluate((e) => getComputedStyle(e).transitionProperty)).toBe("none");
+});

@@ -51,7 +51,7 @@ export function Header({ tenCuaHang, linkMuaLe }: { tenCuaHang: string; linkMuaL
       </header>
 
       <header className="sticky top-0 z-30 flex h-12 items-center bg-son-mai pl-4 pr-1.5 md:hidden">
-        <Link href="/" className="flex-1 font-heading text-lg text-gold">
+        <Link href="/" className="flex flex-1 items-center self-stretch font-heading text-lg text-gold">
           {tenCuaHang}
         </Link>
         <Link href="/tim-kiem" aria-label="Tìm kiếm" className="grid size-11 place-items-center text-[#f1e3c6]">

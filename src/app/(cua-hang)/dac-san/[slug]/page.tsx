@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Anh } from "@/components/cua-hang/anh";
+import { DuongDan } from "@/components/cua-hang/duong-dan";
 import { BoAnh } from "@/components/cua-hang/bo-anh";
 import { KhuMua, KhuMuaTheoUrl, type KhuMuaProps } from "@/components/cua-hang/khu-mua";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
@@ -55,13 +56,11 @@ async function NoiDung({ params }: Pick<PageProps<"/dac-san/[slug]">, "params">)
 
   const [anhChinh, ...anhPhu] = ct.anh;
   const goc = getEnv().APP_URL;
-  const jsonLd = [
-    jsonLdDacSan({ goc, tenCuaHang: cauHinh.tenCuaHang, dacSan: ct }),
-    jsonLdBreadcrumb(goc, [
-      { ten: ct.danhMuc.ten, duongDan: `/danh-muc/${ct.danhMuc.slug}` },
-      { ten: ct.ten, duongDan: `/dac-san/${ct.slug}` },
-    ]),
+  const duongDan = [
+    { ten: ct.danhMuc.ten, duongDan: `/danh-muc/${ct.danhMuc.slug}` },
+    { ten: ct.ten, duongDan: `/dac-san/${ct.slug}` },
   ];
+  const jsonLd = [jsonLdDacSan({ goc, tenCuaHang: cauHinh.tenCuaHang, dacSan: ct }), jsonLdBreadcrumb(goc, duongDan)];
   const props: KhuMuaProps = {
     dacSan: {
       slug: ct.slug,
@@ -88,6 +87,7 @@ async function NoiDung({ params }: Pick<PageProps<"/dac-san/[slug]">, "params">)
   return (
     <div className="mx-auto max-w-6xl md:px-4 md:py-10">
       <JsonLd data={jsonLd} />
+      <DuongDan muc={duongDan} className="mb-6" />
       <div className="grid gap-4 md:grid-cols-[1.4fr_1fr] md:gap-12">
         <BoAnh anh={ct.anh} className="md:hidden" />
         <div className="hidden space-y-3 md:block">

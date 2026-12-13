@@ -183,8 +183,8 @@ export function FormThanhToan({
   if (gio.length === 0) {
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
-        Giỏ đang trống.{" "}
-        <Link href="/hop-qua" className="underline">
+        <p>Giỏ đang trống.</p>
+        <Link href="/hop-qua" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-son-mai px-6 text-[#f1e3c6] hover:bg-son-mai/90">
           Xem hộp quà
         </Link>
       </div>

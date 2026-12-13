@@ -2,9 +2,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { chenDanhMucHang } from "@/db/seed/chen";
 import { applyMigrations } from "@/db/tasks";
+import { locGoiY } from "@/lib/tim-kiem";
 import { DU_LIEU_TEST } from "./fixture.test-data";
 import { taiDanhMucHang, type DanhMucHang } from "./tai";
 import {
+  chiMucGoiY,
   chiTietDacSan,
   chiTietHopQua,
   danhSachHopQua,
@@ -191,5 +193,30 @@ describe("timKiem", () => {
 
   it("từ khoá quá dài bị cắt, không lỗi", () => {
     expect(tim("pia " + "x".repeat(500))).toEqual({ dacSan: [], hopQua: [] });
+  });
+});
+
+describe("gợi ý tìm kiếm", () => {
+  const goiY = (q: string, toiDa?: number) => locGoiY(chiMucGoiY(dm), q, toiDa).map((m) => m.duongDan);
+
+  it("chỉ có Đặc sản và Hộp quà đang hiện, kèm loại và dòng phụ", () => {
+    const ds = chiMucGoiY(dm);
+    expect(ds.map((m) => m.duongDan).sort()).toEqual(
+      ["/dac-san/keo-dua", "/dac-san/me-xung", "/dac-san/pia", "/dac-san/tra-thai", "/hop-qua/tet-ba-mien"].sort(),
+    );
+    expect(ds.find((m) => m.duongDan === "/dac-san/pia")).toMatchObject({ loai: "Đặc sản", phu: "Sóc Trăng" });
+    expect(ds.find((m) => m.duongDan === "/hop-qua/tet-ba-mien")).toMatchObject({ loai: "Hộp quà", phu: "2 món" });
+  });
+
+  it("cùng quy tắc với trang Tìm kiếm; Hộp quà đứng trước; giới hạn số mục", () => {
+    for (const q of ["pia", "BÁNH PÍA", "hue", "gói 250", "tết", "hop", "nuoc mam", "goi an keo"]) {
+      const kq = timKiem(dm, q)!;
+      expect(goiY(q).sort(), q).toEqual(
+        [...kq.hopQua.map((h) => `/hop-qua/${h.slug}`), ...kq.dacSan.map((d) => `/dac-san/${d.slug}`)].sort(),
+      );
+    }
+    expect(goiY("hop")).toEqual(["/hop-qua/tet-ba-mien", "/dac-san/pia"]);
+    expect(goiY("a", 2)).toHaveLength(2);
+    expect(goiY("   ")).toEqual([]);
   });
 });

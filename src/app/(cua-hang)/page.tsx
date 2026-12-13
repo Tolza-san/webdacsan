@@ -40,7 +40,8 @@ export default async function TrangChu() {
       <div className="hidden md:block">
         {hopQuaNoiBat && (
           <section className="grid min-h-[520px] grid-cols-2">
-            <Anh src={hopQuaNoiBat.anh.url} alt={hopQuaNoiBat.anh.alt} co="lon" className="min-h-[320px]" />
+            {/* Ảnh LCP: cùng ảnh và cùng sizes với thẻ đầu bản điện thoại nên chỉ tải trước một lần. */}
+            <Anh src={hopQuaNoiBat.anh.url} alt={hopQuaNoiBat.anh.alt} co="lon" uuTien className="min-h-[320px]" />
             <div className="flex flex-col justify-center bg-cream-deep px-16 py-12">
               <NhanNho>Quà biếu</NhanNho>
               <h2 className="mt-3 font-heading text-5xl leading-tight">{hopQuaNoiBat.ten}</h2>
@@ -101,9 +102,9 @@ export default async function TrangChu() {
             <NhanNho className="px-4">Quà biếu</NhanNho>
             {/* Nút ‹ › nằm giữa phần ảnh (cao 13rem) của thẻ. */}
             <DaiTruot ten="Hộp quà" className="mt-2 gap-3 px-4" doCaoNut="top-[calc(0.5rem+6.5rem)]">
-              {tatCaHop.map((h) => (
+              {tatCaHop.map((h, i) => (
                 <Link key={h.slug} href={`/hop-qua/${h.slug}`} className="w-[85%] shrink-0 snap-center bg-cream-deep">
-                  <Anh src={h.anh.url} alt="" co="lon" className="h-52" />
+                  <Anh src={h.anh.url} alt="" co="lon" uuTien={i === 0} className="h-52" />
                   <div className="p-4">
                     <p className="font-heading text-xl">{h.ten}</p>
                     <GiaHopQua hop={h} />
@@ -115,7 +116,7 @@ export default async function TrangChu() {
         )}
         <nav aria-label="Danh mục" className="no-scrollbar mt-6 flex gap-2 overflow-x-auto px-4">
           {bangDanhMuc.map(({ danhMuc }) => (
-            <Link key={danhMuc.slug} href={`/danh-muc/${danhMuc.slug}`} className="shrink-0 rounded-full bg-cream-deep px-4 py-2 text-sm">
+            <Link key={danhMuc.slug} href={`/danh-muc/${danhMuc.slug}`} className="flex min-h-11 shrink-0 items-center rounded-full bg-cream-deep px-4 text-sm">
               {danhMuc.ten}
             </Link>
           ))}

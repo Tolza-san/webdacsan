@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Anh } from "@/components/cua-hang/anh";
 import { GiaHopQua } from "@/components/cua-hang/gia-hop-qua";
+import { DongBoTuKhoa } from "@/components/cua-hang/dong-bo-tu-khoa";
 import { OTimKiem } from "@/components/cua-hang/o-tim-kiem";
 import { LuoiDacSan } from "@/components/cua-hang/the-dac-san";
 import { timKiem } from "@/lib/danh-muc-hang/xem";
@@ -14,11 +15,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
+const ID_O = "o-tim-kiem-trang";
+
 export default function TrangTimKiem({ searchParams }: PageProps<"/tim-kiem">) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-5 pb-12 md:py-12">
       <h1 className="font-heading text-3xl md:text-4xl">Tìm kiếm</h1>
-      <Suspense fallback={<OTimKiem nen="sang" className="mt-4 max-w-xl" />}>
+      {/* Ô nhập nằm ngoài Suspense: chỉ có một ô từ lúc trang hiện, chữ gõ sớm không mất khi phần kết quả tới. */}
+      <OTimKiem id={ID_O} nen="sang" className="mt-4 max-w-xl" />
+      <Suspense>
         <KetQua searchParams={searchParams} />
       </Suspense>
     </div>
@@ -32,7 +37,7 @@ async function KetQua({ searchParams }: Pick<PageProps<"/tim-kiem">, "searchPara
 
   return (
     <>
-      <OTimKiem nen="sang" macDinh={tuKhoa} tuDongFocus={!kq} className="mt-4 max-w-xl" />
+      <DongBoTuKhoa idO={ID_O} tuKhoa={tuKhoa} />
 
       {!kq && <p className="mt-6 text-stone-600">Gõ tên đặc sản, hộp quà, quy cách hoặc vùng miền, ví dụ “bánh pía”, “Huế”.</p>}
 

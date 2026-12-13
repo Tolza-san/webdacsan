@@ -6,14 +6,14 @@ const khung = (page: Page) => page.getByRole("banner");
 
 test("máy tính: gõ không dấu ở ô tìm kiếm trên header, Enter ra kết quả và mở được sản phẩm", async ({ page }) => {
   await page.goto("/hop-qua");
-  await khung(page).getByRole("searchbox", { name: "Từ khoá" }).fill("banh pia");
-  await khung(page).getByRole("searchbox", { name: "Từ khoá" }).press("Enter");
+  await khung(page).getByRole("combobox", { name: "Từ khoá" }).fill("banh pia");
+  await khung(page).getByRole("combobox", { name: "Từ khoá" }).press("Enter");
 
   await expect(page).toHaveURL(/\/tim-kiem\?q=banh\+pia$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tìm kiếm" })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("kết quả cho “banh pia”");
   // Ô trên trang giữ từ khoá vừa tìm.
-  await expect(page.getByRole("main").getByRole("searchbox", { name: "Từ khoá" })).toHaveValue("banh pia");
+  await expect(page.getByRole("main").getByRole("combobox", { name: "Từ khoá" })).toHaveValue("banh pia");
   // Trang kết quả không cho lập chỉ mục.
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
@@ -35,7 +35,7 @@ test("tìm theo vùng có dấu: ra Đặc sản của vùng, không ra Hộp qu
 
 test("vào /tim-kiem không có từ khoá thì ô nhập được focus sẵn, có gợi ý", async ({ page }) => {
   await page.goto("/tim-kiem");
-  await expect(page.getByRole("main").getByRole("searchbox", { name: "Từ khoá" })).toBeFocused();
+  await expect(page.getByRole("main").getByRole("combobox", { name: "Từ khoá" })).toBeFocused();
   await expect(page.getByText("Gõ tên đặc sản, hộp quà")).toBeVisible();
   await expect(page.getByRole("status")).toHaveCount(0);
 });
@@ -67,7 +67,7 @@ test.describe("điện thoại", () => {
     await page.goto("/");
     await khung(page).getByRole("link", { name: "Tìm kiếm" }).click();
     await expect(page).toHaveURL(/\/tim-kiem$/);
-    const o = page.getByRole("main").getByRole("searchbox", { name: "Từ khoá" });
+    const o = page.getByRole("main").getByRole("combobox", { name: "Từ khoá" });
     await expect(o).toBeFocused();
     await o.fill("tra");
     await o.press("Enter");
@@ -75,4 +75,62 @@ test.describe("điện thoại", () => {
     await expect(page.getByRole("region", { name: /^Đặc sản/ }).getByRole("link", { name: /Trà nõn tôm Tân Cương/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
+});
+
+test("gợi ý khi gõ: ↓ rồi Enter mở thẳng món; Esc đóng; bấm chuột vào gợi ý cũng mở", async ({ page }) => {
+  await page.goto("/hop-qua");
+  const o = khung(page).getByRole("combobox", { name: "Từ khoá" });
+  const ds = khung(page).getByRole("listbox", { name: "Gợi ý" });
+  await o.fill("pia");
+  await expect(ds.getByRole("option", { name: /Bánh pía Sóc Trăng/ })).toBeVisible();
+  await expect(o).toHaveAttribute("aria-expanded", "true");
+
+  await o.press("Escape");
+  await expect(ds).toBeHidden();
+  await expect(o).toHaveAttribute("aria-expanded", "false");
+  await expect(o).toHaveValue("pia"); // Esc chỉ đóng gợi ý, giữ từ khoá
+
+  await o.press("ArrowDown");
+  const dau = ds.getByRole("option").first();
+  await expect(dau).toHaveAttribute("aria-selected", "true");
+  await expect(o).toHaveAttribute("aria-activedescendant", (await dau.getAttribute("id"))!);
+  await o.press("Enter");
+  await expect(page).toHaveURL(/\/dac-san\/banh-pia-soc-trang/);
+
+  // Gõ không dấu theo vùng, chọn bằng chuột.
+  await o.fill("tan cuong");
+  await ds.getByRole("option", { name: /Trà nõn tôm Tân Cương/ }).click();
+  await expect(page).toHaveURL(/\/dac-san\/tra-tan-cuong-thai-nguyen/);
+
+  // Không chọn gợi ý thì Enter vẫn sang trang kết quả.
+  await o.fill("mắm");
+  await expect(ds).toBeVisible();
+  await o.press("Enter");
+  await expect(page).toHaveURL(/\/tim-kiem\?q=/);
+});
+
+test("gợi ý không có món/hộp bị Ẩn; không khớp gì thì không mở danh sách", async ({ page }) => {
+  await page.goto("/");
+  const o = khung(page).getByRole("combobox", { name: "Từ khoá" });
+  await o.fill("mac khen"); // Mắc khén Tây Bắc đang Ẩn
+  await page.waitForTimeout(300);
+  await expect(khung(page).getByRole("listbox")).toBeHidden();
+  await o.fill("da lat");
+  await expect(khung(page).getByRole("option", { name: /Dâu tây sấy dẻo/ })).toBeVisible();
+  await expect(khung(page).getByRole("option", { name: /Hộp quà Đà Lạt/ })).toHaveCount(0);
+});
+
+test("chữ gõ ngay khi trang Tìm kiếm vừa hiện (chưa chạy xong JS) không bị xoá", async ({ page }) => {
+  // Làm chậm JS để chắc chắn gõ xong trước khi React khởi tạo trang.
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto("/tim-kiem", { waitUntil: "domcontentloaded" });
+  const o = page.getByRole("main").getByRole("combobox", { name: "Từ khoá" });
+  await o.pressSequentially("hue", { delay: 30 });
+  await page.waitForLoadState("networkidle");
+  await expect(o).toHaveValue("hue");
+  await o.press("Enter");
+  await expect(page).toHaveURL(/\?q=hue$/);
 });
