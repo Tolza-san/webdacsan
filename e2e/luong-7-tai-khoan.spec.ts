@@ -43,7 +43,7 @@ test("Tài khoản khách: đăng nhập OTP, đồng ý, thấy đơn cũ, thê
 
   // Lần đầu: trang đồng ý, 2 ô không tick sẵn.
   await page.waitForURL(/\/tai-khoan\/dong-y\?tiep=%2Ftai-khoan$/);
-  const batBuoc = page.getByRole("checkbox", { name: /Tôi đồng ý với\s+Điều khoản giao dịch chung\s+và\s+Chính sách bảo mật/ });
+  const batBuoc = page.getByRole("checkbox", { name: /Tôi đồng ý với\s+Điều khoản giao dịch chung.*\s+và\s+Chính sách bảo mật/ });
   const khuyenMai = page.getByRole("checkbox", { name: /nhận email khuyến mãi/ });
   await expect(batBuoc).not.toBeChecked();
   await expect(khuyenMai).not.toBeChecked();
