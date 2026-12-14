@@ -38,7 +38,10 @@ export function NutGioHeader() {
   );
 }
 
-/** Điện thoại: số trên tab Giỏ, to hơn số thường và nảy một lần mỗi khi thêm vào giỏ. */
+/**
+ * Điện thoại: số trên tab Giỏ, to hơn số thường và nảy một lần mỗi khi thêm vào giỏ.
+ * Chỉ để nhìn: số nằm trước chữ "Giỏ" trong DOM; trình đọc màn hình nghe số qua SoGioDoc đặt sau chữ.
+ */
 export function HuyHieuGio() {
   const n = tongSoLuong(useGio());
   const lanThem = useLanThem();
@@ -46,13 +49,20 @@ export function HuyHieuGio() {
   return (
     <span
       key={lanThem}
+      aria-hidden
       className={cn(
         "absolute -top-2 -right-3.5 h-4.5 min-w-4.5 rounded-full bg-gold px-1 text-center text-[11px] leading-4.5 font-bold text-navy ring-2 ring-son-mai",
         lanThem > 0 && "motion-safe:animate-nay",
       )}
     >
       {n}
-      <span className="sr-only"> sản phẩm trong giỏ</span>
     </span>
   );
+}
+
+/** Điện thoại: phần đọc số món, đặt sau chữ "Giỏ" để tên tab là "Giỏ, 2 sản phẩm" (mục a11y 13). */
+export function SoGioDoc() {
+  const n = tongSoLuong(useGio());
+  if (n === 0) return null;
+  return <span className="sr-only">, {n} sản phẩm</span>;
 }

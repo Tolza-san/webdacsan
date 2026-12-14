@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CauHinh } from "@/lib/doc-du-lieu";
 import { LINK_FOOTER } from "@/lib/chinh-sach";
+import { MoTheMoi } from "./mo-the-moi";
 
 /**
  * Footer mọi trang (mục 10.6): thông tin pháp lý đọc từ Cấu hình cửa hàng + 8 link.
@@ -52,6 +53,7 @@ export function Footer({ cauHinh }: { cauHinh: CauHinh }) {
             <a href={cauHinh.phapLyLinkThongBao} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element -- ảnh của Bộ Công Thương, giữ nguyên tệp gốc */}
               <img src={cauHinh.phapLyAnhThongBao} alt="Đã thông báo Bộ Công Thương" width={150} height={57} />
+              <MoTheMoi />
             </a>
           )}
         </div>

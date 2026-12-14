@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { locGoiY, TU_KHOA_DAI_TOI_DA, type MucGoiY } from "@/lib/tim-kiem";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +47,13 @@ export function OTimKiem({
 
   const goiY = moRong ? locGoiY(chiMuc, giaTri) : [];
   const hien = goiY.length > 0;
+
+  // Báo số gợi ý cho trình đọc màn hình chỉ khi số đó đổi, và chờ khách ngừng gõ một chút (không đọc mỗi phím).
+  const [baoGoiY, setBaoGoiY] = useState("");
+  useEffect(() => {
+    const hen = setTimeout(() => setBaoGoiY(goiY.length > 0 ? `${goiY.length} gợi ý, dùng phím mũi tên để chọn` : ""), 600);
+    return () => clearTimeout(hen);
+  }, [goiY.length]);
 
   function dong() {
     setMoRong(false);
@@ -109,7 +116,7 @@ export function OTimKiem({
         }}
         className={cn(
           // Điện thoại cỡ 16px: dưới mức này iPhone tự phóng to trang khi chạm vào ô.
-          "w-full rounded-full py-2 pr-4 pl-9 text-base outline-none md:text-sm focus-visible:ring-2",
+          "w-full rounded-full py-2 pr-4 pl-9 text-base outline-hidden md:text-sm focus-visible:ring-2",
           nen === "toi"
             ? "bg-white/10 text-[#f1e3c6] placeholder:text-[#f1e3c6]/60 focus-visible:bg-white/15 focus-visible:ring-gold [&::-webkit-search-cancel-button]:invert [&::-webkit-search-cancel-button]:cursor-pointer"
             : "min-h-11 border border-stone-300 bg-white text-navy placeholder:text-stone-500 focus-visible:ring-son-mai",
@@ -133,9 +140,9 @@ export function OTimKiem({
             aria-selected={i === chon}
             // Giữ focus ở ô nhập khi bấm chuột/chạm, để không đóng danh sách trước khi kịp mở mục.
             onMouseDown={(e) => e.preventDefault()}
-            onMouseMove={() => setChon(i)}
             onClick={() => di(m)}
-            className={cn("flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 text-sm", i === chon && "bg-cream-deep")}
+            // Rê chuột chỉ tô nền (hover), không đổi mục đang chọn: đổi aria-activedescendant theo chuột làm trình đọc màn hình đọc liên tục.
+            className={cn("flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 text-sm hover:bg-cream-deep", i === chon && "bg-cream-deep")}
           >
             <span>{m.ten}</span>
             <span className="shrink-0 text-xs text-stone-600">
@@ -146,7 +153,7 @@ export function OTimKiem({
         ))}
       </ul>
       <p aria-live="polite" className="sr-only">
-        {hien ? `${goiY.length} gợi ý, dùng phím mũi tên để chọn` : ""}
+        {baoGoiY}
       </p>
     </Form>
   );

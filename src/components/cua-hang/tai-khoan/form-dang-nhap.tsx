@@ -20,6 +20,8 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
   const [loi, setLoi] = useState<string | null>(null);
   const [dangXuLy, setDangXuLy] = useState(false);
   const [guiLaiLuc, setGuiLaiLuc] = useState<number | null>(null);
+  // Số lần gửi mã thành công: câu báo đổi theo lần gửi để "Gửi lại mã" thành công cũng được đọc lên.
+  const [lanGui, setLanGui] = useState(0);
   const conCho = useDemNguoc(guiLaiLuc);
   const idEmail = useId();
   const idMa = useId();
@@ -48,6 +50,7 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
       setLoi(thongBaoLoiGuiMa(error));
     } else {
       setOtp("");
+      setLanGui((n) => n + 1);
       setDaGui(true);
       setGuiLaiLuc(Date.now() + CHO_GUI_LAI_GIAY * 1000);
     }
@@ -103,7 +106,8 @@ export function FormDangNhapKhach({ coGoogle }: { coGoogle: boolean }) {
       ) : (
         <form onSubmit={xacNhan} className="space-y-4">
           <p id={idDaGui} className="text-sm text-stone-700" role="status">
-            Chúng tôi đã gửi mã 6 số tới <strong>{email}</strong>. Mã có hiệu lực 10 phút.
+            {lanGui > 1 ? `Đã gửi mã mới (lần ${lanGui}) tới ` : "Chúng tôi đã gửi mã 6 số tới "}
+            <strong>{email}</strong>. Mã có hiệu lực 10 phút.
           </p>
           <div>
             <label htmlFor={idMa} className="mb-1 block text-sm">

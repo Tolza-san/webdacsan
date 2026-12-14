@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { OTP_LOCAL } from "./ho-tro/admin";
-import { khachDatDon, TINH, XA } from "./ho-tro/dat-don";
-import { demDongYTaiKhoan, thuMoiNhat, trangThaiDon } from "./ho-tro/db";
+import { khachDatDon, themVaoGio, TINH, XA } from "./ho-tro/dat-don";
+import { demDongYTaiKhoan, ghiDb, thuMoiNhat, trangThaiDon } from "./ho-tro/db";
 
 // Luồng 7 (mục 15.3): khách đặt đơn không cần tài khoản → đăng nhập bằng OTP → đồng ý lần đầu
 // → thấy đơn cũ trong lịch sử → thêm địa chỉ vào Sổ địa chỉ (thành mặc định).
@@ -43,7 +43,7 @@ test("Tài khoản khách: đăng nhập OTP, đồng ý, thấy đơn cũ, thê
 
   // Lần đầu: trang đồng ý, 2 ô không tick sẵn.
   await page.waitForURL(/\/tai-khoan\/dong-y\?tiep=%2Ftai-khoan$/);
-  const batBuoc = page.getByRole("checkbox", { name: /Tôi đồng ý với\s+Điều khoản giao dịch chung\s+và\s+Chính sách bảo mật/ });
+  const batBuoc = page.getByRole("checkbox", { name: /Tôi đồng ý với\s+Điều khoản giao dịch chung.*\s+và\s+Chính sách bảo mật/ });
   const khuyenMai = page.getByRole("checkbox", { name: /nhận email khuyến mãi/ });
   await expect(batBuoc).not.toBeChecked();
   await expect(khuyenMai).not.toBeChecked();
@@ -81,6 +81,22 @@ test("Tài khoản khách: đăng nhập OTP, đồng ý, thấy đơn cũ, thê
   await expect(the).toBeVisible();
   await expect(the.getByText("Mặc định", { exact: true })).toBeVisible();
   await expect(the).toContainText(`7 Đường Tài Khoản, ${XA.ten}, ${TINH.ten}`);
+
+  // Thanh toán (a11y): địa chỉ chọn từ sổ mà lỗi (số nhà quá ngắn) thì hiện các ô địa chỉ và focus ô lỗi,
+  // không để lỗi nằm trong phần bị ẩn. Dùng lại phiên đăng nhập này (không gửi thêm OTP).
+  await ghiDb("update so_dia_chi set dia_chi_chi_tiet = ? where nguoi_nhan = ?", ["12", "Trần Văn Bảy"]);
+  await themVaoGio(page);
+  await page.goto("/thanh-toan");
+  await expect(page.getByLabel("Họ tên")).toHaveValue("Trần Văn Bảy");
+  await page.getByRole("button", { name: "Tiếp tục" }).click(); // 1 → 2
+  await expect(page.getByRole("radio", { name: /Trần Văn Bảy/ })).toBeChecked();
+  const soNha = page.getByLabel("Số nhà, tên đường");
+  await expect(soNha).toBeHidden();
+  await page.getByRole("button", { name: "Tiếp tục" }).click(); // 2: lỗi số nhà
+  await expect(soNha).toBeVisible();
+  await expect(soNha).toBeFocused();
+  await expect(soNha).toHaveAccessibleDescription("Vui lòng nhập số nhà, tên đường.");
+  await page.goto("/tai-khoan/so-dia-chi");
 
   // Xoá tài khoản: mã qua email (local: 000000) → xoá → cookie phiên không còn đăng nhập được.
   await page.getByRole("navigation", { name: "Tài khoản" }).getByRole("link", { name: "Xoá tài khoản" }).click();

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useId } from "react";
 import { dongYLanDau } from "@/app/(cua-hang)/tai-khoan/hanh-dong";
+import { MoTheMoi } from "../mo-the-moi";
 
 /**
  * Đồng ý ở lần đăng nhập đầu (mục 8): 2 ô, không tick sẵn. Khi hỏi lại vì chính sách đổi
@@ -27,11 +28,11 @@ export function FormDongY({ tiep, hoiLai = false }: { tiep: string; hoiLai?: boo
           <span className="sr-only">Bắt buộc: </span>
           Tôi đồng ý với{" "}
           <Link href="/chinh-sach/dieu-khoan" target="_blank" className="underline">
-            Điều khoản giao dịch chung
+            Điều khoản giao dịch chung<MoTheMoi />
           </Link>{" "}
           và{" "}
           <Link href="/chinh-sach/bao-mat" target="_blank" className="underline">
-            Chính sách bảo mật
+            Chính sách bảo mật<MoTheMoi />
           </Link>
           <span aria-hidden className="text-red-700">
             {" "}

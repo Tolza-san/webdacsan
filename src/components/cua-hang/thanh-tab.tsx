@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { tongSoLuong, useGio } from "@/lib/gio/kho-gio";
 import { cn } from "@/lib/utils";
-import { HuyHieuGio } from "./so-gio";
+import { HuyHieuGio, SoGioDoc } from "./so-gio";
 
 const TAB = [
   { href: "/", chu: "Trang chủ", icon: House, khop: (p: string) => p === "/" },
@@ -48,6 +48,7 @@ export function KhungThanhTab({ duongDan }: { duongDan: string }) {
               {t.href === "/gio-hang" && <HuyHieuGio />}
             </span>
             {t.chu}
+            {t.href === "/gio-hang" && <SoGioDoc />}
           </Link>
         );
       })}

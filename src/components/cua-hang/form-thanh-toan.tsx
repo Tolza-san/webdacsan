@@ -12,6 +12,7 @@ import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
 import { xoaGio } from "@/lib/gio/kho-gio";
 import { cn } from "@/lib/utils";
 import { Anh } from "./anh";
+import { MoTheMoi } from "./mo-the-moi";
 import { ThanhMienPhiShip, useXemGio } from "./noi-dung-gio";
 
 type Tinh = { ma: string; ten: string };
@@ -91,6 +92,7 @@ export function FormThanhToan({
   // Truy cập (WCAG 2.4.3): đổi bước thì đưa focus tới tiêu đề bước mới, không để rơi về <body>
   // (nội dung bước cũ bị ẩn khi đang giữ focus). Máy tính: nút tiêu đề mục; điện thoại: <h1>.
   const goc = useRef<HTMLDivElement>(null);
+  const idLyDoKhoa = useId();
   const tieuDeDtRef = useRef<HTMLHeadingElement>(null);
   const nutMuc = useRef<Partial<Record<Buoc, HTMLButtonElement | null>>>({});
   const buocTruoc = useRef(buoc);
@@ -198,6 +200,15 @@ export function FormThanhToan({
   // nhưng nút vẫn nhận focus để người dùng bàn phím biết lý do (WCAG 3.3.2).
   const chanDat = !tien || dangDat || (xemLai?.loi.length ?? 0) > 0;
   const chuaDongY = !dongY.dieuKhoan || !dongY.duLieu;
+  const lyDoKhoa = dangDat
+    ? null
+    : (xemLai?.loi.length ?? 0) > 0
+      ? "Chưa đặt được: giỏ có món cần sửa (xem thông báo ở đầu trang)."
+      : !tien
+        ? "Đang tính tiền đơn, vui lòng chờ."
+        : chuaDongY
+          ? "Cần tick hai ô đồng ý bắt buộc ở trên trước khi đặt hàng."
+          : null;
 
   function bamDatHang() {
     if (chanDat) return; // gồm cả lúc đang gửi: không bấm hai lần
@@ -222,6 +233,7 @@ export function FormThanhToan({
     const mo = buoc === k;
     // Điện thoại: chỉ hiện các mục thuộc bước hiện tại, không có tiêu đề mục.
     const hienDt = BUOC_DIEN_THOAI[k] === buocDt;
+    const khoa = k > buoc && !xongBuoc[(k - 1) as Buoc];
     return (
       <section className={cn("md:border-b md:border-stone-300", !hienDt && "hidden md:block")}>
         <h2 className="hidden md:block">
@@ -231,9 +243,10 @@ export function FormThanhToan({
             }}
             type="button"
             aria-expanded={mo}
-            disabled={k > buoc && !xongBuoc[(k - 1) as Buoc]}
-            onClick={() => setBuoc(k)}
-            className="flex w-full justify-between py-5 text-left disabled:cursor-default"
+            // aria-disabled thay disabled: bước chưa tới vẫn nhận focus để người dùng bàn phím biết các bước phía sau.
+            aria-disabled={khoa || undefined}
+            onClick={() => !khoa && setBuoc(k)}
+            className="flex w-full justify-between py-5 text-left aria-disabled:cursor-default aria-disabled:text-stone-500"
           >
             <span className="font-heading text-2xl">
               {k}. {tieuDe[k]}
@@ -354,7 +367,8 @@ export function FormThanhToan({
                 </label>
               </fieldset>
             )}
-            <div className={cn("space-y-4", taiKhoan && diaChiChon !== "moi" && "hidden")}>
+            {/* Chọn từ sổ thì ẩn các ô, trừ khi địa chỉ đó có lỗi: hiện ra để thấy và sửa được (ô lỗi mới nhận focus). */}
+            <div className={cn("space-y-4", taiKhoan && diaChiChon !== "moi" && !(loi.tinhMa || loi.xaMa || loi.diaChiChiTiet) && "hidden")}>
             <O nhan="Tỉnh/Thành" loi={loi.tinhMa} batBuoc>
               {(a) => (
                 <select
@@ -471,18 +485,18 @@ export function FormThanhToan({
               <OTick checked={dongY.dieuKhoan} onChange={(v) => doiDongY("dieuKhoan", v)} loi={loi["dongY.dieuKhoan"]}>
                 Tôi đồng ý với{" "}
                 <Link href="/chinh-sach/dieu-khoan" target="_blank" className="underline">
-                  Điều khoản giao dịch chung
+                  Điều khoản giao dịch chung<MoTheMoi />
                 </Link>{" "}
                 và{" "}
                 <Link href="/chinh-sach/doi-tra" target="_blank" className="underline">
-                  Chính sách đổi trả
+                  Chính sách đổi trả<MoTheMoi />
                 </Link>
                 .
               </OTick>
               <OTick checked={dongY.duLieu} onChange={(v) => doiDongY("duLieu", v)} loi={loi["dongY.duLieu"]}>
                 Tôi đồng ý cho Cửa hàng xử lý dữ liệu cá nhân để giao đơn này, theo{" "}
                 <Link href="/chinh-sach/bao-mat" target="_blank" className="underline">
-                  Chính sách bảo mật
+                  Chính sách bảo mật<MoTheMoi />
                 </Link>
                 . Thông tin giao hàng được chia sẻ cho đơn vị vận chuyển và các bên cung cấp dịch vụ nêu trong chính sách.
               </OTick>
@@ -490,15 +504,26 @@ export function FormThanhToan({
                 Nhận email khuyến mãi (không bắt buộc).
               </OTick>
             </fieldset>
-            {/* aria-disabled thay disabled: nút vẫn nhận focus; bấm khi chưa đồng ý thì báo lỗi ở ô cần tick (WCAG 3.3.2). */}
+            {/* aria-disabled thay disabled: nút vẫn nhận focus; bấm khi chưa đồng ý thì báo lỗi ở ô cần tick (WCAG 3.3.2).
+                Lý do nút đang khoá gắn bằng aria-describedby. */}
             <button
               type="button"
               onClick={bamDatHang}
               aria-disabled={chanDat || chuaDongY}
+              aria-describedby={lyDoKhoa ? idLyDoKhoa : undefined}
               className="w-full bg-son-mai py-3 tracking-wide text-[#f1e3c6] aria-disabled:bg-stone-300 aria-disabled:text-stone-800 md:w-auto md:px-10"
             >
               {dangDat ? "Đang đặt hàng…" : `Đặt hàng · ${tien ? dinhDangTien(tien.tongTien) : "…"}`}
             </button>
+            {lyDoKhoa && (
+              <p id={idLyDoKhoa} className="text-sm text-stone-600">
+                {lyDoKhoa}
+              </p>
+            )}
+            {/* Có sẵn trong DOM, chỉ đổi chữ: trình đọc màn hình báo đang gửi đơn (chữ trên nút đổi thì không được đọc). */}
+            <p role="status" className="sr-only">
+              {dangDat ? "Đang đặt hàng…" : ""}
+            </p>
           </>,
         )}
       </div>
@@ -546,7 +571,8 @@ export function FormThanhToan({
       )}
       {buocDt === 3 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-cream px-4 py-3 md:hidden">
-          <button type="button" onClick={() => setBuoc(2)} className="text-sm underline">
+          {/* Vùng bấm cao 44px (WCAG 2.5.8). */}
+          <button type="button" onClick={() => setBuoc(2)} className="-ml-2 inline-flex min-h-11 items-center px-2 text-sm underline">
             ‹ Quay lại
           </button>
         </div>
@@ -633,7 +659,8 @@ type ThuocTinhO = {
 };
 
 /**
- * Một ô nhập có nhãn; lỗi gắn bằng aria-describedby + aria-invalid và đọc ngay (role="alert").
+ * Một ô nhập có nhãn; lỗi gắn bằng aria-describedby + aria-invalid. Không dùng role="alert": báo lỗi thì
+ * focus chuyển tới ô lỗi đầu tiên và lỗi được đọc cùng ô (alert nữa thì bị đọc hai lần).
  * `batBuoc`: aria-required (không thêm chữ vào nhãn để giữ nguyên tên truy cập của ô).
  */
 function O({
@@ -664,7 +691,7 @@ function O({
         ...(batBuoc ? { "aria-required": true as const } : {}),
       })}
       {loi && (
-        <p id={`${id}-loi`} role="alert" className="mt-1 text-sm text-red-700">
+        <p id={`${id}-loi`} className="mt-1 text-sm text-red-700">
           {loi}
         </p>
       )}
@@ -688,7 +715,7 @@ function OTick({ checked, onChange, loi, children }: { checked: boolean; onChang
         <span>{children}</span>
       </label>
       {loi && (
-        <p id={`${id}-loi`} role="alert" className="mt-1 text-red-700">
+        <p id={`${id}-loi`} className="mt-1 text-red-700">
           {loi}
         </p>
       )}
@@ -800,7 +827,7 @@ function OMaGiamGia({ maApDung, loi, onDoiMa }: { maApDung: string | null; loi: 
               setDaBoMa(true);
               onDoiMa(null);
             }}
-            className="shrink-0 text-xs underline"
+            className="-my-2 min-h-11 shrink-0 px-2 text-xs underline"
           >
             Bỏ mã
           </button>
