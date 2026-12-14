@@ -100,7 +100,7 @@ export function KhuMua({
   return (
     <div className="px-4 md:sticky md:top-20 md:h-fit md:px-0">
       {/* Điện thoại: nới vùng chạm lên 44px mà không đẩy bố cục (lề âm bù phần đệm). */}
-      <Link href={`/dia-danh/${dacSan.diaDanh.slug}`} className="-my-3.5 inline-block py-3.5 md:my-0 md:py-0">
+      <Link href={`/dia-danh/${dacSan.diaDanh.slug}`} className="-my-3.5 inline-block min-w-11 py-3.5 md:my-0 md:min-w-0 md:py-0">
         <NhanNho>
           {dacSan.diaDanh.ten}
           <span className="hidden md:inline"> · {dacSan.diaDanh.tenMien}</span>
@@ -168,7 +168,8 @@ export function KhuMua({
         <span className="md:hidden"> · {dongShip}</span>
       </p>
 
-      <div ref={hangNut} className="mt-4 flex gap-3">
+      {/* items-start: dòng "Đã thêm vào giỏ" hiện dưới nút không kéo ô số lượng cao theo. */}
+      <div ref={hangNut} className="mt-4 flex items-start gap-3">
         <div className="flex items-center rounded-full border border-stone-500 md:rounded-none">
           {/* aria-disabled thay cho disabled để không mất focus khi chạm giới hạn. */}
           <button type="button" aria-label="Giảm số lượng" aria-disabled={soLuong <= 1} onClick={() => doiSoLuong(-1)} className="h-11 w-11 aria-disabled:opacity-30 md:w-10">
@@ -191,7 +192,7 @@ export function KhuMua({
         </NutThemVaoGio>
       </div>
 
-      <p className="mt-3 hidden text-xs text-stone-600 md:block">
+      <p className="mt-3 hidden text-sm text-stone-600 md:block">
         {dongShip}
         {dacSan.hopQuaChua.length > 0 && (
           <>
@@ -327,9 +328,9 @@ function ThongTinThem({ muc }: { muc: MucThongTin[] }) {
     <div className="mt-6 border-t border-stone-300">
       {muc.map((m, i) => (
         <details key={m.ma} open={i === 0} className="group border-b border-stone-300 py-4 max-md:py-2">
-          <summary className="cursor-pointer font-heading text-lg max-md:flex max-md:min-h-11 max-md:list-none max-md:items-center max-md:justify-between max-md:[&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-heading text-lg [&::-webkit-details-marker]:hidden">
             {m.tieuDe}
-            <ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180 md:hidden" />
+            <ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
           <div className="mt-3">{m.noiDung}</div>
         </details>

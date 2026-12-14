@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/dac-san/[slug]">)
 
 export default function TrangDacSan({ params }: PageProps<"/dac-san/[slug]">) {
   return (
-    <Suspense fallback={<div className="mx-auto min-h-[60vh] max-w-6xl" />}>
+    <Suspense fallback={<div className="mx-auto min-h-svh max-w-6xl" />}>
       <NoiDung params={params} />
     </Suspense>
   );

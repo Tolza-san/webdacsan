@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/chinh-sach/[trang
 
 export default function TrangChinhSachPage({ params }: PageProps<"/chinh-sach/[trang]">) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<div className="min-h-svh" />}>
       <NoiDung params={params} />
     </Suspense>
   );

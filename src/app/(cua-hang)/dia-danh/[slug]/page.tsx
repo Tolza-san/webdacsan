@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: PageProps<"/dia-danh/[slug]">
 
 export default function TrangDiaDanh({ params }: PageProps<"/dia-danh/[slug]">) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<div className="min-h-svh" />}>
       <NoiDung params={params} />
     </Suspense>
   );
