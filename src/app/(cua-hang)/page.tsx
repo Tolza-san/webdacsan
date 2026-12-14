@@ -3,10 +3,11 @@ import Link from "next/link";
 import { Anh } from "@/components/cua-hang/anh";
 import { DaiLoiIch } from "@/components/cua-hang/dai-loi-ich";
 import { DaiTruot } from "@/components/cua-hang/dai-truot";
+import { KhoiDiaDanh } from "@/components/cua-hang/khoi-dia-danh";
 import { GiaHopQua } from "@/components/cua-hang/gia-hop-qua";
 import { NhanNho } from "@/components/cua-hang/nhan-nho";
 import { TheDacSan } from "@/components/cua-hang/the-dac-san";
-import { trangChu } from "@/lib/danh-muc-hang/xem";
+import { tongHopDiaDanh, trangChu } from "@/lib/danh-muc-hang/xem";
 import { layCauHinh, layDanhMucHang } from "@/lib/doc-du-lieu";
 import { JsonLd } from "@/components/cua-hang/json-ld";
 import { getEnv } from "@/lib/env";
@@ -27,6 +28,27 @@ export default async function TrangChu() {
   const goc = getEnv().APP_URL;
   const { tenCuaHang, khauHieu } = cauHinh;
   const tatCaHop = hopQuaNoiBat ? [hopQuaNoiBat, ...hopQuaKhac] : hopQuaKhac;
+  const theoMien = tongHopDiaDanh(dm);
+  // Máy tính: khối Địa danh chen sau 2 băng Danh mục đầu. Điện thoại: sau 6 món Gợi ý đầu (ngắt lưới dài).
+  const sauBang = Math.min(2, bangDanhMuc.length);
+  const GOI_Y_DAU = 6;
+
+  const bang = (ds: typeof bangDanhMuc) =>
+    ds.map(({ danhMuc, dacSan }) => (
+      <section key={danhMuc.slug} className="mx-auto mt-12 max-w-6xl px-4">
+        <div className="flex items-baseline justify-between border-b border-stone-300 pb-2">
+          <h2 className="font-heading text-3xl">{danhMuc.ten}</h2>
+          <Link href={`/danh-muc/${danhMuc.slug}`} className="text-sm underline">
+            Xem tất cả
+          </Link>
+        </div>
+        <div className="no-scrollbar mt-6 flex gap-6 overflow-x-auto pb-2">
+          {dacSan.map((d) => (
+            <TheDacSan key={d.slug} dacSan={d} className="w-56 shrink-0" />
+          ))}
+        </div>
+      </section>
+    ));
 
   return (
     <>
@@ -76,21 +98,11 @@ export default async function TrangChu() {
           </section>
         )}
 
-        {bangDanhMuc.map(({ danhMuc, dacSan }) => (
-          <section key={danhMuc.slug} className="mx-auto mt-12 max-w-6xl px-4">
-            <div className="flex items-baseline justify-between border-b border-stone-300 pb-2">
-              <h2 className="font-heading text-3xl">{danhMuc.ten}</h2>
-              <Link href={`/danh-muc/${danhMuc.slug}`} className="text-sm underline">
-                Xem tất cả
-              </Link>
-            </div>
-            <div className="no-scrollbar mt-6 flex gap-6 overflow-x-auto pb-2">
-              {dacSan.map((d) => (
-                <TheDacSan key={d.slug} dacSan={d} className="w-56 shrink-0" />
-              ))}
-            </div>
-          </section>
-        ))}
+        {bang(bangDanhMuc.slice(0, sauBang))}
+        <div className="mx-auto mt-12 max-w-6xl">
+          <KhoiDiaDanh theoMien={theoMien} kieu="may-tinh" />
+        </div>
+        {bang(bangDanhMuc.slice(sauBang))}
       </div>
 
       {/* ---------- Điện thoại (M2) ---------- */}
@@ -119,14 +131,38 @@ export default async function TrangChu() {
             </Link>
           ))}
         </nav>
-        <section className="mt-6 px-4">
-          <h2 className="font-heading text-2xl">Gợi ý cho bạn</h2>
-          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6">
-            {goiY.map((d) => (
-              <TheDacSan key={d.slug} dacSan={d} />
-            ))}
-          </div>
-        </section>
+        {goiY.length > 0 && (
+          <section className="mt-6 px-4">
+            <h2 className="font-heading text-2xl">Gợi ý cho bạn</h2>
+            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6">
+              {goiY.slice(0, GOI_Y_DAU).map((d) => (
+                <TheDacSan key={d.slug} dacSan={d} />
+              ))}
+            </div>
+          </section>
+        )}
+        <div className="mt-10">
+          <KhoiDiaDanh theoMien={theoMien} kieu="dien-thoai" />
+        </div>
+        {goiY.length > GOI_Y_DAU && (
+          <section className="mt-10 px-4">
+            <h2 className="font-heading text-2xl">Thêm gợi ý</h2>
+            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6">
+              {goiY.slice(GOI_Y_DAU).map((d) => (
+                <TheDacSan key={d.slug} dacSan={d} />
+              ))}
+            </div>
+          </section>
+        )}
+        {/* Cuối trang: lối đi tiếp thay vì hết trang. */}
+        <nav aria-label="Khám phá thêm" className="mt-10 grid gap-3 px-4">
+          <Link href="/dia-danh" className="flex min-h-11 items-center justify-center bg-son-mai px-6 text-[#f1e3c6]">
+            Khám phá theo Địa danh
+          </Link>
+          <Link href="/hop-qua" className="flex min-h-11 items-center justify-center border border-son-mai px-6">
+            Mọi hộp quà
+          </Link>
+        </nav>
       </div>
 
       {tatCaHop.length === 0 && bangDanhMuc.length === 0 && (
