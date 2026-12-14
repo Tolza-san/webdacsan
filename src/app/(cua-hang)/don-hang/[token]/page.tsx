@@ -14,6 +14,7 @@ import { linkTraCuu, thaoTacHopLe } from "@/lib/don-hang/may-trang-thai";
 import { layDonTheoToken } from "@/lib/don-hang/doc-don";
 import { TEN_PHUONG_THUC, TEN_TRANG_THAI_DON, TEN_TRANG_THAI_THANH_TOAN } from "@/lib/don-hang/nhan";
 import { dinhDangCanNang, dinhDangNgay, dinhDangTien } from "@/lib/dinh-dang";
+import { MoTheMoi } from "@/components/cua-hang/mo-the-moi";
 
 export const metadata: Metadata = { title: "Đơn hàng", robots: { index: false, follow: false } };
 
@@ -79,6 +80,7 @@ async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params"
           {linkTraCuu(don.hangVanChuyen ?? "", don.maVanDon) ? (
             <a href={linkTraCuu(don.hangVanChuyen ?? "", don.maVanDon)!} target="_blank" rel="noopener noreferrer" className="underline">
               {don.maVanDon}
+              <MoTheMoi />
             </a>
           ) : (
             don.maVanDon
@@ -157,6 +159,7 @@ async function NoiDung({ params }: Pick<PageProps<"/don-hang/[token]">, "params"
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href={`/don-hang/${token}/in`} target="_blank" className="border border-son-mai px-6 py-3 hover:bg-son-mai/5">
           In / Lưu PDF
+          <MoTheMoi />
         </Link>
         <Link href="/" className="px-6 py-3 underline">
           Tiếp tục mua sắm

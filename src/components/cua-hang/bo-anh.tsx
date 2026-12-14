@@ -17,7 +17,7 @@ export function BoAnh({ anh, className }: { anh: { url: string; alt: string }[];
   const moRong = anhMo === null ? undefined : anh[anhMo];
 
   return (
-    <div className={cn("relative", className)}>
+    <div role="region" aria-roledescription="bộ ảnh" aria-label="Ảnh sản phẩm" className={cn("relative", className)}>
       <div
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onScroll={(e) => setDangXem(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -26,7 +26,7 @@ export function BoAnh({ anh, className }: { anh: { url: string; alt: string }[];
           <button
             key={a.url}
             type="button"
-            aria-label={`Xem cả ảnh: ${a.alt}`}
+            aria-label={`Ảnh ${i + 1}/${anh.length}, xem cả ảnh: ${a.alt}`}
             onClick={() => {
               setAnhMo(i);
               hop.current?.showModal();

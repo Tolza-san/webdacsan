@@ -50,8 +50,11 @@ test("hết hàng thì không có thanh mua", async ({ page }) => {
 
 test("ảnh: chạm mở xem cả tấm; thông tin: 3 dòng luôn hiện, mở được nhiều mục cùng lúc", async ({ page }) => {
   await page.goto(TRA);
-  const nutAnh = page.getByRole("button", { name: /^Xem cả ảnh/ });
+  // Bộ ảnh là một vùng có tên; mỗi ảnh nói vị trí "Ảnh i/n" (mục a11y 12).
+  const boAnh = page.getByRole("region", { name: "Ảnh sản phẩm" });
+  const nutAnh = boAnh.getByRole("button", { name: /^Ảnh \d\/\d, xem cả ảnh/ });
   await expect(nutAnh).toHaveCount(2);
+  await expect(nutAnh.nth(1)).toHaveAccessibleName(/^Ảnh 2\/2, xem cả ảnh: /);
   await nutAnh.first().click();
   const hop = page.getByRole("dialog", { name: "Ảnh phóng to" });
   await expect(hop.getByRole("img")).toBeVisible();
@@ -70,7 +73,7 @@ test("ảnh: chạm mở xem cả tấm; thông tin: 3 dòng luôn hiện, mở 
 
 test("bàn phím: mở ảnh phóng to bằng Enter, nút Đóng có focus và vòng focus vàng đồng trên nền đen; Esc đóng, focus về nút ảnh", async ({ page }) => {
   await page.goto(TRA);
-  const nutAnh = page.getByRole("button", { name: /^Xem cả ảnh/ }).first();
+  const nutAnh = page.getByRole("button", { name: /^Ảnh 1\/\d, xem cả ảnh/ }).first();
   const hop = page.getByRole("dialog", { name: "Ảnh phóng to" });
   await expect(async () => {
     await nutAnh.focus();
