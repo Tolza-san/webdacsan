@@ -40,7 +40,7 @@ export function Footer({ cauHinh }: { cauHinh: CauHinh }) {
 
   return (
     <footer className="mt-20 bg-son-mai pb-20 text-[#f1e3c6]/80 md:pb-0">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-[1fr_1fr_1.3fr]">
+      <div className="mx-auto grid khung-cua-hang gap-8 px-4 py-12 md:grid-cols-[1fr_1fr_1.3fr]">
         <p className="font-heading text-2xl text-gold">{cauHinh.tenCuaHang}</p>
         <div className="hidden md:block">{links}</div>
         <details className="md:hidden">

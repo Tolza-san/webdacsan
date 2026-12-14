@@ -35,7 +35,7 @@ export default async function TrangChu() {
 
   const bang = (ds: typeof bangDanhMuc) =>
     ds.map(({ danhMuc, dacSan }) => (
-      <section key={danhMuc.slug} className="mx-auto mt-12 max-w-6xl px-4">
+      <section key={danhMuc.slug} className="mx-auto mt-12 khung-cua-hang px-4">
         <div className="flex items-baseline justify-between border-b border-stone-300 pb-2">
           <h2 className="font-heading text-3xl">{danhMuc.ten}</h2>
           <Link href={`/danh-muc/${danhMuc.slug}`} className="text-sm underline">
@@ -44,7 +44,8 @@ export default async function TrangChu() {
         </div>
         <div className="no-scrollbar mt-6 flex gap-6 overflow-x-auto pb-2">
           {dacSan.map((d) => (
-            <TheDacSan key={d.slug} dacSan={d} className="w-56 shrink-0" />
+            // Từ 1280px (khung nới tới 1440px): 4 thẻ lấp đầy bề ngang khung thay vì để trống bên phải.
+            <TheDacSan key={d.slug} dacSan={d} className="w-56 shrink-0 xl:w-[calc((100%-4.5rem)/4)]" />
           ))}
         </div>
       </section>
@@ -65,7 +66,7 @@ export default async function TrangChu() {
       <div className="hidden md:block">
         {tatCaHop.length > 0 && (
           // pt-6 (không phải pt-10) để bù chỗ cho dải lợi ích: tiêu đề danh mục đầu vẫn ló vào màn hình đầu ở 1440×900.
-          <section aria-labelledby="tieu-de-hop-qua" className="mx-auto max-w-6xl pt-6">
+          <section aria-labelledby="tieu-de-hop-qua" className="mx-auto khung-cua-hang pt-6">
             <div className="mx-4 flex items-baseline justify-between border-b border-stone-300 pb-2">
               <h2 id="tieu-de-hop-qua" className="font-heading text-3xl">
                 Hộp quà biếu
@@ -107,7 +108,7 @@ export default async function TrangChu() {
         )}
 
         {bang(bangDanhMuc.slice(0, sauBang))}
-        <div className="mx-auto mt-12 max-w-6xl">
+        <div className="mx-auto mt-12 khung-cua-hang">
           <KhoiDiaDanh theoMien={theoMien} kieu="may-tinh" />
         </div>
         {bang(bangDanhMuc.slice(sauBang))}

@@ -18,7 +18,7 @@ export default async function TrangGioHang() {
         <NoiDungGio nguongMienPhi={nguongMienPhi} nutThanhToanDinh />
       </div>
       {goiY.length > 0 && (
-        <section aria-labelledby="goi-y-them" className="mx-auto mt-14 max-w-6xl px-4">
+        <section aria-labelledby="goi-y-them" className="mx-auto mt-14 khung-cua-hang px-4">
           <h2 id="goi-y-them" className="mb-6 font-heading text-2xl">
             Có thể bạn muốn thêm
           </h2>

@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/dac-san/[slug]">)
 
 export default function TrangDacSan({ params }: PageProps<"/dac-san/[slug]">) {
   return (
-    <Suspense fallback={<div className="mx-auto min-h-svh max-w-6xl" />}>
+    <Suspense fallback={<div className="mx-auto min-h-svh khung-cua-hang" />}>
       <NoiDung params={params} />
     </Suspense>
   );
@@ -85,7 +85,7 @@ async function NoiDung({ params }: Pick<PageProps<"/dac-san/[slug]">, "params">)
   };
 
   return (
-    <div className="mx-auto max-w-6xl md:px-4 md:py-10">
+    <div className="mx-auto khung-cua-hang md:px-4 md:py-10">
       <JsonLd data={jsonLd} />
       <DuongDan muc={duongDan} className="mb-6" />
       <div className="grid gap-4 md:grid-cols-[1.4fr_1fr] md:gap-12">

@@ -20,7 +20,7 @@ const ID_THONG_BAO = "thong-bao-ket-qua";
 
 export default function TrangTimKiem({ searchParams }: PageProps<"/tim-kiem">) {
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-5 pb-12 md:py-12">
+    <div className="mx-auto khung-cua-hang px-4 pt-5 pb-12 md:py-12">
       <h1 className="font-heading text-3xl md:text-4xl">Tìm kiếm</h1>
       {/* Ô nhập nằm ngoài Suspense: chỉ có một ô từ lúc trang hiện, chữ gõ sớm không mất khi phần kết quả tới. */}
       {/* Tên landmark khác ô trên header ("Tìm sản phẩm") để trình đọc màn hình phân biệt được hai ô. */}

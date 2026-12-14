@@ -16,7 +16,7 @@ export function Header({ tenCuaHang, linkMuaLe }: { tenCuaHang: string; linkMuaL
   return (
     <>
       <header className="sticky top-0 z-30 hidden bg-son-mai text-[#f1e3c6] md:block">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 text-sm lg:gap-8">
+        <div className="mx-auto flex h-14 khung-cua-hang items-center gap-6 px-4 text-sm lg:gap-8">
           <Link href="/" className="shrink-0 font-heading text-xl tracking-wide whitespace-nowrap">
             {tenCuaHang}
           </Link>

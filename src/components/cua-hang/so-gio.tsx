@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /**
  * Máy tính: nút giỏ trên header, mở ngăn kéo giỏ. Là nút tròn vàng đồng icon xanh than
  * (7.6:1) để nổi hơn các mục chữ kem bên cạnh; số đếm đè góc nên nút không rộng ra khi có hàng.
- * Không kèm chữ "Giỏ": header giới hạn max-w-6xl, từ 1280px thêm chữ sẽ đè tên cửa hàng ở giữa.
+ * Không kèm chữ "Giỏ": header giới hạn khung-cua-hang, từ 1280px thêm chữ sẽ đè tên cửa hàng ở giữa.
  * Số đếm nảy một lần mỗi khi thêm vào giỏ (key đổi → phần tử dựng lại → chạy lại animation).
  */
 export function NutGioHeader() {

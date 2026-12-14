@@ -50,7 +50,7 @@ export default async function TongHopDiaDanh() {
         <NhanNho>Ba miền</NhanNho>
         <h1 className="font-heading text-3xl md:mt-2 md:text-5xl">Địa danh</h1>
       </div>
-      <div className="mx-auto mt-10 hidden max-w-6xl grid-cols-3 gap-8 px-4 md:grid">
+      <div className="mx-auto mt-10 hidden khung-cua-hang grid-cols-3 gap-8 px-4 md:grid">
         {MIEN.map((m) => (
           <section key={m}>
             <h2 className="mb-4 border-b border-stone-300 pb-2 font-heading text-2xl">{TEN_MIEN[m]}</h2>
