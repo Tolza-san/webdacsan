@@ -37,7 +37,7 @@ export default async function TrangHopQua() {
       {/* Máy tính (C): khối ảnh + nội dung đổi bên xen kẽ. */}
       <div className="hidden md:block">
         {hops.map((h, i) => (
-          <section key={h.slug} className="mx-auto mt-14 grid max-w-6xl grid-cols-2 items-center gap-10 px-4">
+          <section key={h.slug} className="mx-auto mt-14 grid khung-cua-hang grid-cols-2 items-center gap-10 px-4">
             <Link href={`/hop-qua/${h.slug}`} aria-hidden tabIndex={-1} className={cn(i % 2 === 1 && "order-2")}>
               <Anh src={h.anh.url} alt="" co="lon" className="aspect-[4/3]" />
             </Link>

@@ -42,7 +42,7 @@ async function NoiDung({ params }: Pick<PageProps<"/danh-muc/[slug]">, "params">
     <>
       <JsonLd data={jsonLdBreadcrumb(getEnv().APP_URL, [{ ten: t.danhMuc.ten, duongDan: `/danh-muc/${t.danhMuc.slug}` }])} />
       <BangTieuDe nhan="Mua lẻ" tieuDe={t.danhMuc.ten} cacDanhMuc={t.cacDanhMuc} danhMucDangChon={t.danhMuc.slug} />
-      <div className="mx-auto mt-4 max-w-6xl px-4 md:mt-10">
+      <div className="mx-auto mt-4 khung-cua-hang px-4 md:mt-10">
         <LuoiDacSan dacSan={t.dacSan} />
       </div>
     </>

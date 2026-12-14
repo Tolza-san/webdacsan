@@ -54,7 +54,7 @@ async function NoiDung({ params }: Pick<PageProps<"/hop-qua/[slug]">, "params">)
     // Điện thoại: ảnh cao theo màn hình (vuông khi đủ chỗ, thấp tới 12rem ở máy thấp) và mô tả cắt 2 dòng,
     // để nút mua nằm trong màn hình đầu kể cả iPhone 14 có dải "Cửa hàng sắp mở bán". Chọn từ bản thô
     // (nhánh prototype/hop-qua-nut-mua, phương án A).
-    <div className="mx-auto grid max-w-6xl gap-4 [--cao-anh:clamp(12rem,calc(100svh-26rem),100vw)] md:grid-cols-2 md:gap-10 md:px-4 md:py-10">
+    <div className="mx-auto grid khung-cua-hang gap-4 [--cao-anh:clamp(12rem,calc(100svh-26rem),100vw)] md:grid-cols-2 md:gap-10 md:px-4 md:py-10">
       <JsonLd data={jsonLd} />
       <DuongDan muc={duongDan} className="md:col-span-2 md:-mb-4" />
       <Anh src={hop.anh.url} alt={hop.anh.alt} co="lon" uuTien className="h-(--cao-anh) md:h-auto md:aspect-[4/5]" />

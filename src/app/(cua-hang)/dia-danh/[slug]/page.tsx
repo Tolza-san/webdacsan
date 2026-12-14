@@ -55,11 +55,11 @@ async function NoiDung({ params }: Pick<PageProps<"/dia-danh/[slug]">, "params">
         ])}
       />
       <BangTieuDe nhan={TEN_MIEN[diaDanh.mien]} tieuDe={`Đặc sản ${diaDanh.ten}`} cacDanhMuc={t.cacDanhMuc} />
-      <section className="mx-auto mt-6 grid max-w-6xl gap-6 px-4 md:mt-10 md:grid-cols-2 md:gap-10">
+      <section className="mx-auto mt-6 grid khung-cua-hang gap-6 px-4 md:mt-10 md:grid-cols-2 md:gap-10">
         <Anh src={diaDanh.anhBia} alt={`Phong cảnh ${diaDanh.ten}`} co="lon" uuTien className="aspect-video" />
         <Markdown>{diaDanh.gioiThieu}</Markdown>
       </section>
-      <div className="mx-auto mt-10 max-w-6xl px-4">
+      <div className="mx-auto mt-10 khung-cua-hang px-4">
         <LuoiDacSan dacSan={t.dacSan} />
       </div>
     </>

@@ -173,6 +173,15 @@
     display: none;
   }
 }
+/* Khung nội dung các trang bán hàng (header, footer, từng trang): 1152px như cũ dưới 1280px;
+   từ 1280px nới tới 1440px nhưng luôn chừa lề ≥ 32px mỗi bên, để màn hình rộng không bị "bóp vào giữa".
+   Chọn từ bản thử 6 phương án (nhánh prototype/bo-cuc-rong, phương án 3b). Form thanh toán giữ 1152px. */
+@utility khung-cua-hang {
+  max-width: 72rem;
+  @media (width >= 80rem) {
+    max-width: min(90rem, calc(100% - 4rem));
+  }
+}
 
 @layer base {
   /* Vòng focus rõ trên nền kem, nền xanh than và nền đỏ sơn mài (WCAG 2.4.7, 1.4.11). */
