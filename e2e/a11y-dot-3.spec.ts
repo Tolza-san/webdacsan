@@ -1,9 +1,9 @@
 import { devices, expect, test } from "@playwright/test";
-import { OTP_LOCAL } from "./ho-tro/admin";
-import { datGio, dienThongTinToiXemLai, themVaoGio, TINH, XA } from "./ho-tro/dat-don";
-import { docDb, ghiDb, SLUG_DAC_SAN, SLUG_QUY_CACH } from "./ho-tro/db";
+import { datGio, dienThongTinToiXemLai, themVaoGio } from "./ho-tro/dat-don";
+import { SLUG_DAC_SAN, SLUG_QUY_CACH } from "./ho-tro/db";
 
-// Soát a11y đợt 3 (mục 7–15 của đợt soát a11y mức trung bình/thấp).
+// Soát a11y đợt 3 (mục 7–15 của đợt soát a11y mức trung bình/thấp). Mục 10 (sổ địa chỉ lỗi) nằm trong
+// luong-7-tai-khoan.spec.ts để dùng lại phiên đăng nhập ở đó (gửi thêm OTP sẽ chạm giới hạn tần suất).
 
 test("thanh toán máy tính: lỗi ô không dùng role=alert (đọc qua ô được focus); bước chưa tới vẫn nhận focus", async ({ page }) => {
   await themVaoGio(page);
@@ -123,36 +123,4 @@ test.describe("điện thoại", () => {
     await expect(boAnh).toHaveAttribute("aria-roledescription", "bộ ảnh");
     await expect(boAnh.getByRole("button").first()).toHaveAccessibleName(/^Ảnh 1\/\d, xem cả ảnh: /);
   });
-});
-
-test("thanh toán đã đăng nhập: địa chỉ chọn từ sổ bị lỗi thì hiện các ô địa chỉ và focus ô lỗi", async ({ page }) => {
-  const email = `so.loi.${Date.now().toString(36)}@example.com`;
-  // Đăng nhập bằng API OTP (giới hạn tần suất OTP đếm theo IP, dùng chung với các spec khác: chờ tới khi được nhận).
-  const goi = (duong: string, data: Record<string, string>) => page.request.post(duong, { data, headers: { origin: "http://localhost:3100" } });
-  await expect.poll(async () => (await goi("/api/auth/email-otp/send-verification-otp", { email, type: "sign-in" })).status(), { timeout: 150_000, intervals: [3_000] }).toBe(200);
-  await expect.poll(async () => (await goi("/api/auth/sign-in/email-otp", { email, otp: OTP_LOCAL })).status(), { timeout: 150_000, intervals: [3_000] }).toBe(200);
-  await page.goto("/tai-khoan");
-  await page.waitForURL(/\/tai-khoan\/dong-y/);
-  await page.getByRole("checkbox", { name: /Tôi đồng ý với\s+Điều khoản giao dịch chung/ }).check();
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
-  await page.waitForURL(/\/tai-khoan$/);
-
-  // Địa chỉ trong sổ có số nhà quá ngắn (không qua kiểm tra lúc đặt).
-  const [{ id }] = (await docDb("select id from user where email = ?", [email])) as { id: string }[];
-  await ghiDb(
-    "insert into so_dia_chi (user_id, nguoi_nhan, sdt, tinh_ma, tinh_ten, xa_ma, xa_ten, dia_chi_chi_tiet, mac_dinh) values (?, ?, ?, ?, ?, ?, ?, ?, 1)",
-    [id, "Người Sổ Lỗi", "0912345678", TINH.ma, TINH.ten, XA.ma, XA.ten, "12"],
-  );
-
-  await themVaoGio(page);
-  await page.goto("/thanh-toan");
-  await expect(page.getByLabel("Họ tên")).toHaveValue("Người Sổ Lỗi");
-  await page.getByRole("button", { name: "Tiếp tục" }).click(); // 1 → 2
-  const soNha = page.getByLabel("Số nhà, tên đường");
-  await expect(page.getByRole("radio", { name: /Người Sổ Lỗi/ })).toBeChecked();
-  await expect(soNha).toBeHidden();
-  await page.getByRole("button", { name: "Tiếp tục" }).click(); // 2: lỗi số nhà
-  await expect(soNha).toBeVisible();
-  await expect(soNha).toBeFocused();
-  await expect(soNha).toHaveAccessibleDescription("Vui lòng nhập số nhà, tên đường.");
 });
