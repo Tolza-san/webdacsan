@@ -66,7 +66,7 @@ export default async function TrangHopQua() {
           <Link key={h.slug} href={`/hop-qua/${h.slug}`} className="flex gap-3 bg-cream-deep">
             <Anh src={h.anh.url} alt="" co="nho" className="h-32 w-28 shrink-0" />
             <div className="py-3 pr-3">
-              <p className="font-heading text-lg leading-snug">{h.ten}</p>
+              <h2 className="font-heading text-lg leading-snug">{h.ten}</h2>
               <p className="mt-1 text-xs text-stone-600">{h.thanhPhan.length} món</p>
               <div className="mt-2">
                 <GiaHopQua hop={h} />

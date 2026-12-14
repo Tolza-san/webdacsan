@@ -139,11 +139,11 @@ function theHopQua(dm: DanhMucHang, hq: HopQuaDay): TheHopQua {
   };
 }
 
-/** Hộp quà đang bán, mới nhất trước. */
+/** Hộp quà đang bán: hộp Nổi bật đứng đầu (như trang chủ), còn lại mới nhất trước. */
 export function danhSachHopQua(dm: DanhMucHang): TheHopQua[] {
   return dm.hopQua
     .filter((h) => h.trangThai === "dang_ban")
-    .sort((a, b) => b.taoLuc.getTime() - a.taoLuc.getTime() || b.id - a.id)
+    .sort((a, b) => Number(b.noiBat) - Number(a.noiBat) || b.taoLuc.getTime() - a.taoLuc.getTime() || b.id - a.id)
     .map((h) => theHopQua(dm, h));
 }
 
