@@ -52,3 +52,34 @@ test.describe("điện thoại", () => {
     await expect(page.getByRole("heading", { level: 2 }).filter({ visible: true })).toHaveCount(soThe);
   });
 });
+
+// Trang chi tiết trên điện thoại: nút mua nằm trong màn hình đầu (trên thanh tab), kể cả khi có dải
+// "Cửa hàng sắp mở bán" 36px như production (dữ liệu e2e bật Nhận đơn nên chèn giả lập). iPhone SE (568px)
+// chấp nhận không đạt, như trang chủ.
+for (const may of ["iPhone 14", "Galaxy S9+", "Pixel 7"] as const) {
+  test.describe(`chi tiết Hộp quà ${may}`, () => {
+    const { defaultBrowserType: _bo, ...thietBi } = devices[may];
+    test.use(thietBi);
+    for (const coDai of [false, true]) {
+      test(`nút mua thấy ngay${coDai ? ", có dải thông báo" : ""}`, async ({ page }) => {
+        await page.goto("/hop-qua/hop-qua-ba-mien");
+        await expect(page.getByRole("button", { name: "Thêm vào giỏ" }).filter({ visible: true })).toBeVisible();
+        const [day, mepTab] = await page.evaluate((coDai) => {
+          if (coDai) {
+            const d = document.createElement("div");
+            d.style.height = "36px";
+            document.body.prepend(d);
+          }
+          const nut = [...document.querySelectorAll("main button")].find((b) => b.textContent?.includes("Thêm vào giỏ") && b.getClientRects().length > 0)!;
+          const tab = [...document.querySelectorAll("nav")].find((n) => getComputedStyle(n).position === "fixed" && n.getClientRects().length > 0)!;
+          return [nut.getBoundingClientRect().bottom, tab.getBoundingClientRect().top];
+        }, coDai);
+        expect(day).toBeLessThanOrEqual(mepTab);
+      });
+    }
+    test("mô tả đầy đủ có ở mục Giới thiệu", async ({ page }) => {
+      await page.goto("/hop-qua/hop-qua-ba-mien");
+      await expect(page.getByRole("heading", { name: "Giới thiệu" })).toBeVisible();
+    });
+  });
+}

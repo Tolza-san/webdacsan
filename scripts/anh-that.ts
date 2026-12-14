@@ -77,13 +77,13 @@ async function ghepHopQua(anhMon: Buffer[]) {
     <ellipse cx="${cx}" cy="${hop.y + hop.h + 34}" rx="${hop.w / 2}" ry="34" fill="#000" opacity="0.12"/>
     <rect x="${hop.x}" y="${hop.y}" width="${hop.w}" height="${hop.h}" rx="22" fill="${MAU.sonMai}"/>
   </svg>`);
-  // Ruy băng vắt ngang dọc qua giữa hộp, nơ ở giữa cạnh trên.
+  // Ruy băng chia ô: chỉ chạy trong lòng khay, dừng ở mép trong viền đỏ (không lấn lên viền). Nơ ở giữa cạnh trên.
   const noY = hop.y + 8;
   const ruyBang = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
     <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${MAU.bronze}"/><stop offset=".5" stop-color="${MAU.gold}"/><stop offset="1" stop-color="${MAU.bronze}"/></linearGradient>
     <linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${MAU.bronze}"/><stop offset=".5" stop-color="${MAU.gold}"/><stop offset="1" stop-color="${MAU.bronze}"/></linearGradient></defs>
-    <rect x="${cx - bangRong / 2}" y="${hop.y}" width="${bangRong}" height="${hop.h}" fill="url(#g)"/>
-    <rect x="${hop.x}" y="${cy - bangRong / 2}" width="${hop.w}" height="${bangRong}" fill="url(#h)"/>
+    <rect x="${cx - bangRong / 2}" y="${hop.y + vien}" width="${bangRong}" height="${hop.h - vien * 2}" fill="url(#g)"/>
+    <rect x="${hop.x + vien}" y="${cy - bangRong / 2}" width="${hop.w - vien * 2}" height="${bangRong}" fill="url(#h)"/>
     <g transform="translate(${cx} ${noY})">
       <path d="M0 0 C -60 -120, -210 -110, -190 -30 C -175 25, -70 20, 0 0 Z" fill="${MAU.gold}" stroke="${MAU.bronze}" stroke-width="6"/>
       <path d="M0 0 C 60 -120, 210 -110, 190 -30 C 175 25, 70 20, 0 0 Z" fill="${MAU.gold}" stroke="${MAU.bronze}" stroke-width="6"/>
