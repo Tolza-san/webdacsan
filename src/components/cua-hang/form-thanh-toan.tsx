@@ -233,7 +233,9 @@ export function FormThanhToan({
     const mo = buoc === k;
     // Điện thoại: chỉ hiện các mục thuộc bước hiện tại, không có tiêu đề mục.
     const hienDt = BUOC_DIEN_THOAI[k] === buocDt;
-    const khoa = k > buoc && !xongBuoc[(k - 1) as Buoc];
+    // Bước phía sau chỉ mở khi mọi bước trước đã xong (bước 3 luôn "xong", nên chỉ xét bước liền trước
+    // thì bước 4 Xem lại mở ngay từ đầu, khi chưa có người nhận hay địa chỉ).
+    const khoa = k > buoc && !([1, 2, 3] as const).every((t) => t >= k || xongBuoc[t]);
     return (
       <section className={cn("md:border-b md:border-stone-300", !hienDt && "hidden md:block")}>
         <h2 className="hidden md:block">

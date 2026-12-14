@@ -19,6 +19,9 @@ test("thanh toán máy tính: lỗi ô không dùng role=alert (đọc qua ô đ
   // Enter trên nút đang khoá (aria-disabled) không mở bước.
   await page.keyboard.press("Enter");
   await expect(buoc3).toHaveAttribute("aria-expanded", "false");
+  // Bước 4 Xem lại cũng khoá khi chưa xong các bước trước (trước đây mở ngay từ đầu).
+  const buoc4 = page.getByRole("button", { name: "4. Xem lại & đặt hàng" });
+  await expect(buoc4).toHaveAttribute("aria-disabled", "true");
 
   // Mục 9: bấm Tiếp tục khi trống: focus về ô lỗi đầu, lỗi gắn vào ô, không có role=alert (đọc hai lần).
   await expect(async () => {
@@ -123,4 +126,23 @@ test.describe("điện thoại", () => {
     await expect(boAnh).toHaveAttribute("aria-roledescription", "bộ ảnh");
     await expect(boAnh.getByRole("button").first()).toHaveAccessibleName(/^Ảnh 1\/\d, xem cả ảnh: /);
   });
+});
+
+test("thanh toán máy tính: xong Người nhận mà chưa có địa chỉ thì bước Xem lại vẫn khoá", async ({ page }) => {
+  await themVaoGio(page);
+  await page.goto("/thanh-toan");
+  const buoc4 = page.getByRole("button", { name: "4. Xem lại & đặt hàng" });
+  await expect(async () => {
+    await page.getByLabel("Họ tên").fill("Người Thử Khoá");
+    await page.getByLabel("Số điện thoại").fill("0912345678");
+    await page.getByLabel("Email (nhận xác nhận đơn)").fill("khoa.xem.lai@example.com");
+    await page.getByRole("button", { name: "Tiếp tục" }).click();
+    await expect(page.getByLabel("Tỉnh/Thành")).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await expect(page.getByRole("button", { name: "2. Địa chỉ giao" })).not.toHaveAttribute("aria-disabled");
+  await expect(buoc4).toHaveAttribute("aria-disabled", "true");
+  await buoc4.focus();
+  await page.keyboard.press("Enter");
+  await expect(buoc4).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: /^Đặt hàng · / })).toBeHidden();
 });
