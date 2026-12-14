@@ -115,6 +115,11 @@ function taoAuth() {
     secret: khoaBiMat(),
     database: drizzleAdapter(getDb(), { provider: "sqlite", schema: { user, session, account, verification } }),
     hooks: { before: chanGuiOtpQuaNhieu },
+    // Giới hạn tần suất mặc định của better-auth (production: 100 request/10 giây mỗi IP cho từng đường dẫn,
+    // bộ đếm chỉ đặt lại sau 10 giây không có request). Header gọi /get-session mỗi lần tải trang, nên nhiều
+    // khách chung IP (CGNAT, văn phòng) tải trang liên tục sẽ nhận 429 và header kẹt ở "Đăng nhập".
+    // /get-session chỉ đọc phiên của chính cookie gửi lên: bỏ giới hạn ở đây, các đường dẫn khác giữ nguyên.
+    rateLimit: { customRules: { "/get-session": false } },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
