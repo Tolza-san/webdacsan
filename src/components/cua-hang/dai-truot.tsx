@@ -35,6 +35,52 @@ export function DaiTruot({
   // Chế độ theoTrang: dải đang ở mép trái/phải. Trước khi đo coi như ở cả hai mép (chưa hiện nút).
   const [mep, setMep] = useState({ dau: true, cuoi: true });
   const dichPx = useRef<number | null>(null);
+  const hoatCanh = useRef<number | null>(null);
+
+  /** Dừng hoạt cảnh đang chạy (người dùng tự vuốt/cuộn, hoặc bấm nút khác) và bật lại scroll-snap. */
+  function dungTruot() {
+    if (hoatCanh.current !== null) cancelAnimationFrame(hoatCanh.current);
+    hoatCanh.current = null;
+    if (dai.current) dai.current.style.scrollSnapType = "";
+  }
+
+  /**
+   * Lướt tới `dich` (px) bằng hoạt cảnh của trang thay cho scrollTo({ behavior: "smooth" }): chạy như nhau ở
+   * mọi trình duyệt (không phụ thuộc cài đặt cuộn mượt), nhanh lúc đầu rồi chậm dần khi tới nơi (ease-out).
+   * Tạm tắt scroll-snap trong lúc lướt để trình duyệt không kéo về thẻ gần nhất ở mỗi khung hình;
+   * `dich` luôn là một điểm dừng nên bật lại snap không bị nhích. Giảm chuyển động thì nhảy thẳng.
+   */
+  function truotToi(dich: number, xong?: () => void) {
+    const el = dai.current;
+    if (!el) return;
+    dungTruot();
+    const tu = el.scrollLeft;
+    const quang = dich - tu;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || Math.abs(quang) < 1) {
+      el.scrollLeft = dich;
+      xong?.();
+      return;
+    }
+    const thoiGian = Math.min(650, 420 + Math.abs(quang) * 0.2);
+    const batDau = performance.now();
+    el.style.scrollSnapType = "none";
+    const buoc = (bay: number) => {
+      const t = Math.min(1, Math.max(0, (bay - batDau) / thoiGian));
+      el.scrollLeft = tu + quang * (1 - (1 - t) ** 3);
+      if (t < 1) {
+        hoatCanh.current = requestAnimationFrame(buoc);
+      } else {
+        hoatCanh.current = null;
+        el.style.scrollSnapType = "";
+        xong?.();
+      }
+    };
+    hoatCanh.current = requestAnimationFrame(buoc);
+  }
+
+  useEffect(() => () => {
+    if (hoatCanh.current !== null) cancelAnimationFrame(hoatCanh.current);
+  }, []);
 
   function doMep(el: HTMLDivElement) {
     const dau = el.scrollLeft <= 1;
@@ -48,12 +94,7 @@ export function DaiTruot({
     doMep(el);
     const quanSat = new ResizeObserver(() => doMep(el));
     quanSat.observe(el);
-    const hetTruot = () => (dichPx.current = null);
-    el.addEventListener("scrollend", hetTruot);
-    return () => {
-      quanSat.disconnect();
-      el.removeEventListener("scrollend", hetTruot);
-    };
+    return () => quanSat.disconnect();
   }, [theoTrang]);
 
   function denTrang(huong: 1 | -1) {
@@ -61,13 +102,22 @@ export function DaiTruot({
     if (!el) return;
     const toiDa = el.scrollWidth - el.clientWidth;
     // Bấm liên tiếp khi dải còn trượt thì đi tiếp từ đích trước, không từ vị trí đang trượt dở.
-    const dich = Math.min(Math.max((dichPx.current ?? el.scrollLeft) + huong * el.clientWidth * 0.8, 0), toiDa);
+    const goc = dichPx.current ?? el.scrollLeft;
+    // Điểm dừng = mép trái từng thẻ (snap-start) và cuối dải. Đi tới điểm xa nhất trong ~80% khung nhìn,
+    // để dừng đúng mép thẻ (không lệch rồi bị snap kéo thêm một đoạn).
+    const dau = (el.children[0] as HTMLElement).offsetLeft;
+    const diem = [...Array.from(el.children, (c) => Math.min((c as HTMLElement).offsetLeft - dau, toiDa)), toiDa];
+    const xa = goc + huong * el.clientWidth * 0.8;
+    const trongTam = huong > 0 ? diem.filter((d) => d > goc + 1 && d <= xa) : diem.filter((d) => d < goc - 1 && d >= xa);
+    const dich =
+      huong > 0
+        ? trongTam.length ? Math.max(...trongTam) : Math.min(toiDa, ...diem.filter((d) => d > goc + 1))
+        : trongTam.length ? Math.min(...trongTam) : Math.max(0, ...diem.filter((d) => d < goc - 1));
     dichPx.current = dich;
     const dangFocus = document.activeElement;
     if (dich <= 1 && dangFocus === nutTruoc.current) nutSau.current?.focus();
     if (dich >= toiDa - 1 && dangFocus === nutSau.current) nutTruoc.current?.focus();
-    const giam = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: dich, behavior: giam ? "auto" : "smooth" });
+    truotToi(dich, () => (dichPx.current = null));
   }
 
   function theGanGiuaNhat(el: HTMLDivElement) {
@@ -97,8 +147,7 @@ export function DaiTruot({
     if (i === 0 && dangFocus === nutTruoc.current) nutSau.current?.focus();
     if (i === soThe - 1 && dangFocus === nutSau.current) nutTruoc.current?.focus();
     setDangXem(i);
-    const giam = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: the.offsetLeft - (el.clientWidth - the.offsetWidth) / 2, behavior: giam ? "auto" : "smooth" });
+    truotToi(Math.min(Math.max(the.offsetLeft - (el.clientWidth - the.offsetWidth) / 2, 0), el.scrollWidth - el.clientWidth));
   }
 
   const nut = cn(
@@ -122,9 +171,15 @@ export function DaiTruot({
           }
           setDangXem(gan);
         }}
-        // Người dùng tự vuốt/cuộn thì bỏ đích của nút.
-        onPointerDown={() => (dich.current = dichPx.current = null)}
-        onWheel={() => (dich.current = dichPx.current = null)}
+        // Người dùng tự vuốt/cuộn thì dừng hoạt cảnh và bỏ đích của nút.
+        onPointerDown={() => {
+          dungTruot();
+          dich.current = dichPx.current = null;
+        }}
+        onWheel={() => {
+          dungTruot();
+          dich.current = dichPx.current = null;
+        }}
       >
         {children}
       </div>
