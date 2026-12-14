@@ -149,6 +149,16 @@ describe("Hộp quà", () => {
     ]);
   });
 
+  it("hộp Nổi bật đứng đầu (như trang chủ), các hộp khác mới nhất trước", () => {
+    const goc = dm.hopQua.find((h) => h.trangThai === "dang_ban")!;
+    const hop = (slug: string, id: number, ngay: string, noiBat: boolean) => ({ ...goc, slug, id, taoLuc: new Date(ngay), noiBat });
+    const dm2 = {
+      ...dm,
+      hopQua: [hop("moi", 101, "2026-03-01", false), hop("noi-bat-cu", 100, "2026-01-01", true), hop("giua", 102, "2026-02-01", false)],
+    };
+    expect(slugs(danhSachHopQua(dm2))).toEqual(["noi-bat-cu", "moi", "giua"]);
+  });
+
   it("hộp Ẩn vẫn mở được qua chi tiết", () => {
     expect(chiTietHopQua(dm, "hop-an")).toMatchObject({ dangBan: false });
     expect(chiTietHopQua(dm, "khong-co")).toBeNull();

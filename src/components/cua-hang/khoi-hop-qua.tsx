@@ -37,18 +37,28 @@ export function ThanhPhanHop({ hop }: { hop: TheHopQua }) {
   );
 }
 
-/** Dòng giá + mua lẻ + tiết kiệm + tồn kho. */
+/** Dòng giá + mua lẻ + tiết kiệm + tồn kho. "Tiết kiệm" là lý do mua hộp nên đậm hơn; tồn kho cùng màu trang Đặc sản. */
 export function ChiTietGiaHop({ hop, nguongSapHet }: { hop: TheHopQua; nguongSapHet: number }) {
+  const tonKho = nhanTonKho(hop.soHopConBan, nguongSapHet);
   return (
     <div>
       <p className="font-heading text-3xl">{dinhDangTien(hop.gia)}</p>
-      <p className="text-xs text-stone-600">
+      <p className="text-sm text-stone-600">
         {hop.tietKiem > 0 && (
           <>
-            mua lẻ <s>{dinhDangTien(hop.giaMuaLe)}</s> · tiết kiệm {dinhDangTien(hop.tietKiem)} ·{" "}
+            mua lẻ <s>{dinhDangTien(hop.giaMuaLe)}</s> ·{" "}
+            <span className="font-medium text-navy">tiết kiệm {dinhDangTien(hop.tietKiem)}</span> ·{" "}
           </>
         )}
-        {nhanTonKho(hop.soHopConBan, nguongSapHet).chu}
+        <span
+          className={cn(
+            tonKho.loai === "con_hang" && "text-emerald-800",
+            tonKho.loai === "het_hang" && "text-red-700",
+            tonKho.loai === "sap_het" && "text-bronze-dam",
+          )}
+        >
+          {tonKho.chu}
+        </span>
       </p>
     </div>
   );
