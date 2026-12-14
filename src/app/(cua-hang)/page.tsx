@@ -90,8 +90,16 @@ export default async function TrangChu() {
                       <GiaHopQua hop={h} />
                     </div>
                   </div>
-                  {/* Ảnh LCP (thẻ đầu): cùng ảnh và cùng sizes với thẻ đầu bản điện thoại nên chỉ tải trước một lần. */}
-                  <Anh src={h.anh.url} alt="" co="lon" uuTien={i === 0} className="mt-auto aspect-square" />
+                  {/* Ảnh LCP (thẻ đầu): cùng ảnh và cùng sizes với thẻ đầu bản điện thoại nên chỉ tải trước một lần.
+                      Màn hình cao ≥ 780px: ảnh thấp lại theo màn hình để tiêu đề Danh mục đầu luôn ló lên ~90px
+                      (kể cả khi có dải "Cửa hàng sắp mở bán"); thấp hơn thì ảnh vuông và chính thẻ bị mép dưới cắt ngang. */}
+                  <Anh
+                    src={h.anh.url}
+                    alt=""
+                    co="lon"
+                    uuTien={i === 0}
+                    className="mt-auto aspect-square [@media(min-height:780px)]:max-h-[calc(100svh-34rem)]"
+                  />
                 </Link>
               ))}
             </DaiTruot>
@@ -108,13 +116,15 @@ export default async function TrangChu() {
       {/* ---------- Điện thoại (M2) ---------- */}
       <div className="md:hidden">
         {tatCaHop.length > 0 && (
-          <section className="pt-4">
+          // Ảnh thẻ cao 9–13rem theo màn hình: máy màn thấp (iPhone 14, Galaxy S9+) vẫn thấy đầu "Gợi ý cho bạn"
+          // trên thanh tab, kể cả khi có dải "Cửa hàng sắp mở bán".
+          <section className="pt-4 [--cao-anh:clamp(9rem,calc(100svh-32rem),13rem)]">
             <NhanNho className="px-4">Quà biếu</NhanNho>
-            {/* Nút ‹ › nằm giữa phần ảnh (cao 13rem) của thẻ. */}
-            <DaiTruot ten="Hộp quà" className="mt-2 gap-3 px-4" doCaoNut="top-[calc(0.5rem+6.5rem)]">
+            {/* Nút ‹ › nằm giữa phần ảnh của thẻ. */}
+            <DaiTruot ten="Hộp quà" className="mt-2 gap-3 px-4" doCaoNut="top-[calc(0.5rem+var(--cao-anh)/2)]">
               {tatCaHop.map((h, i) => (
                 <Link key={h.slug} href={`/hop-qua/${h.slug}`} className="w-[85%] shrink-0 snap-center bg-cream-deep">
-                  <Anh src={h.anh.url} alt="" co="lon" uuTien={i === 0} className="h-52" />
+                  <Anh src={h.anh.url} alt="" co="lon" uuTien={i === 0} className="h-(--cao-anh)" />
                   <div className="p-4">
                     <p className="font-heading text-xl">{h.ten}</p>
                     <GiaHopQua hop={h} />
