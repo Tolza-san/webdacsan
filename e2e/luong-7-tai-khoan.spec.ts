@@ -6,9 +6,10 @@ import { demDongYTaiKhoan, ghiDb, thuMoiNhat, trangThaiDon } from "./ho-tro/db";
 // Luồng 7 (mục 15.3): khách đặt đơn không cần tài khoản → đăng nhập bằng OTP → đồng ý lần đầu
 // → thấy đơn cũ trong lịch sử → thêm địa chỉ vào Sổ địa chỉ (thành mặc định).
 // Chỉ gửi OTP một lần (Better Auth giới hạn khoảng 3 lần/phút).
-const EMAIL = "khach7@example.com";
-
-test("Tài khoản khách: đăng nhập OTP, đồng ý, thấy đơn cũ, thêm địa chỉ mặc định", async ({ page }) => {
+test("Tài khoản khách: đăng nhập OTP, đồng ý, thấy đơn cũ, thêm địa chỉ mặc định", async ({ page }, testInfo) => {
+  // Mỗi lần chạy (kể cả lần chạy lại của CI) một email mới: email của lần trước đã đồng ý điều khoản
+  // nên lần chạy lại dùng cùng email sẽ không qua trang đồng ý và chắc chắn hỏng.
+  const EMAIL = `khach7.lan${testInfo.retry}@example.com`;
   const { maDon } = await khachDatDon(page, "cod", EMAIL);
 
   // Chưa đăng nhập: /tai-khoan chuyển về trang đăng nhập, giữ đường quay lại.
