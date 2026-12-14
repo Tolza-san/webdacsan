@@ -48,7 +48,10 @@ export function DaiTruot({
    * Lướt tới `dich` (px) bằng hoạt cảnh của trang thay cho scrollTo({ behavior: "smooth" }): chạy như nhau ở
    * mọi trình duyệt (không phụ thuộc cài đặt cuộn mượt), nhanh lúc đầu rồi chậm dần khi tới nơi (ease-out).
    * Tạm tắt scroll-snap trong lúc lướt để trình duyệt không kéo về thẻ gần nhất ở mỗi khung hình;
-   * `dich` luôn là một điểm dừng nên bật lại snap không bị nhích. Giảm chuyển động thì nhảy thẳng.
+   * `dich` luôn là một điểm dừng nên bật lại snap không bị nhích.
+   * Giảm chuyển động: vẫn lướt nhưng ngắn (220ms) thay vì nhảy thẳng. Nhiều máy Windows tắt "Animation
+   * effects" để chạy nhanh chứ không vì cần tránh chuyển động; nhảy cục làm khó theo dõi thẻ nào vừa tới.
+   * Hoạt cảnh chỉ chạy khi chính người dùng bấm, không tự chạy, không lặp.
    */
   function truotToi(dich: number, xong?: () => void) {
     const el = dai.current;
@@ -56,12 +59,13 @@ export function DaiTruot({
     dungTruot();
     const tu = el.scrollLeft;
     const quang = dich - tu;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || Math.abs(quang) < 1) {
+    if (Math.abs(quang) < 1) {
       el.scrollLeft = dich;
       xong?.();
       return;
     }
-    const thoiGian = Math.min(650, 420 + Math.abs(quang) * 0.2);
+    const giam = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const thoiGian = giam ? 220 : Math.min(650, 420 + Math.abs(quang) * 0.2);
     const batDau = performance.now();
     el.style.scrollSnapType = "none";
     const buoc = (bay: number) => {

@@ -70,13 +70,18 @@ test.describe("điện thoại", () => {
     kiemLuot(vet, diemDung, toiDa);
   });
 
-  test("giảm chuyển động: nhảy thẳng tới thẻ sau", async ({ page }) => {
+  test("giảm chuyển động (như máy Windows tắt Animation effects): vẫn lướt nhưng ngắn, không nhảy cục", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const sau = page.getByRole("button", { name: "Hộp quà sau" }).filter({ visible: true });
     await expect(sau).toBeEnabled();
-    const { vet } = await bamVaGhi(page, sau, 500);
+    const { vet, diemDung, toiDa } = await bamVaGhi(page, sau, 600);
     const doi = vet.filter((v, i) => i === 0 || Math.abs(v.x - vet[i - 1].x) > 0.5);
-    expect(doi.length - 1).toBeLessThanOrEqual(2);
+    const thoiGian = doi.at(-1)!.t - doi[0].t;
+    expect(doi.length - 1, "số khung hình có di chuyển").toBeGreaterThanOrEqual(5);
+    expect(thoiGian).toBeLessThanOrEqual(320);
+    for (let i = 1; i < doi.length; i++) expect(doi[i].x).toBeGreaterThanOrEqual(doi[i - 1].x - 0.5);
+    const cuoi = doi.at(-1)!.x;
+    expect(Math.min(...[...diemDung, toiDa].map((d) => Math.abs(d - cuoi)))).toBeLessThanOrEqual(1);
   });
 });
