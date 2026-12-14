@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/hop-qua/[slug]">)
 
 export default function TrangChiTietHopQua({ params }: PageProps<"/hop-qua/[slug]">) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<div className="min-h-svh" />}>
       <NoiDung params={params} />
     </Suspense>
   );

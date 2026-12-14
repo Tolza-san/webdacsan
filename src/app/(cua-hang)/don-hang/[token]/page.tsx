@@ -23,7 +23,7 @@ const TEN_VUNG = { noi_tinh: "Nội tỉnh", noi_mien: "Nội miền", lien_mien
 /** Trang đơn (mục 5.5). Lưu đơn vào tài khoản: bước 8. */
 export default function TrangDon({ params }: PageProps<"/don-hang/[token]">) {
   return (
-    <Suspense fallback={<div className="mx-auto min-h-[60vh] max-w-3xl" />}>
+    <Suspense fallback={<div className="mx-auto min-h-svh max-w-3xl" />}>
       <NoiDung params={params} />
     </Suspense>
   );

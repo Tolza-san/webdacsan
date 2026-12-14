@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/danh-muc/[slug]">
 
 export default function TrangDanhMuc({ params }: PageProps<"/danh-muc/[slug]">) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<div className="min-h-svh" />}>
       <NoiDung params={params} />
     </Suspense>
   );

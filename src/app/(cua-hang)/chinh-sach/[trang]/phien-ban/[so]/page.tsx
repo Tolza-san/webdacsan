@@ -33,7 +33,7 @@ async function layPhienBan(trang: string, so: number) {
 
 export default function TrangPhienBan({ params }: PageProps<"/chinh-sach/[trang]/phien-ban/[so]">) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<div className="min-h-svh" />}>
       <NoiDung params={params} />
     </Suspense>
   );
