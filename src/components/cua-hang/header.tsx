@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OTimKiem } from "./o-tim-kiem";
 import { NutGioHeader } from "./so-gio";
 import { LinkTaiKhoan } from "./tai-khoan/link-tai-khoan";
+import { NutHoiThoaiHeader } from "./hoi-thoai";
 
 const icon = "size-[18px] shrink-0";
 
@@ -12,7 +13,7 @@ const icon = "size-[18px] shrink-0";
  * Icon cạnh Hộp quà/Mua lẻ/Địa danh hiện từ lg; dưới xl Tra cứu đơn/Tài khoản chỉ còn icon.
  * Điện thoại (M2): header mảnh nền đỏ sơn mài, tên cửa hàng (vàng đồng) + nút tìm kiếm.
  */
-export function Header({ tenCuaHang, linkMuaLe }: { tenCuaHang: string; linkMuaLe: string }) {
+export function Header({ tenCuaHang, linkMuaLe, batChat }: { tenCuaHang: string; linkMuaLe: string; batChat: boolean }) {
   return (
     <>
       <header className="sticky top-0 z-30 hidden bg-son-mai text-[#f1e3c6] md:block">
@@ -50,6 +51,7 @@ export function Header({ tenCuaHang, linkMuaLe }: { tenCuaHang: string; linkMuaL
         <Link href="/" className="flex flex-1 items-center self-stretch font-heading text-lg text-gold">
           {tenCuaHang}
         </Link>
+        {batChat && <NutHoiThoaiHeader />}
         <Link href="/tim-kiem" aria-label="Tìm kiếm" className="grid size-11 place-items-center text-[#f1e3c6]">
           <Search aria-hidden className="size-5" strokeWidth={1.75} />
         </Link>

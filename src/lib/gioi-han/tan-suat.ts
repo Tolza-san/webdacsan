@@ -23,6 +23,9 @@ export const LUAT = {
   /** Tra cứu đơn theo IP và theo SĐT (mục 17.5). */
   traCuuIp: { toiDa: 10, cuaSoGiay: 15 * 60 },
   traCuuSdt: { toiDa: 5, cuaSoGiay: 15 * 60 },
+  /** Hội thoại (ticket 20): mỗi trình duyệt 20 tin/10 phút; mỗi IP 5 Hội thoại mới/giờ. */
+  tinKhach: { toiDa: 20, cuaSoGiay: 10 * 60 },
+  hoiThoaiMoiIp: { toiDa: 5, cuaSoGiay: 60 * 60 },
 } as const satisfies Record<string, Luat>;
 
 /** Số email gửi thật tới một địa chỉ mỗi giờ (mục 17.5). Đếm từ log thông báo. */

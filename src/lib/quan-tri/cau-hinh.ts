@@ -69,6 +69,7 @@ export const schemaCuaHang = z.object({
   phapLyAnhThongBao: urlTuyChon,
   nhanDon: z.boolean(),
   thongBaoTatNhanDon: chuBatBuoc(200),
+  batChat: z.boolean(),
   nguongSapHet: soNguyen({ min: 0, toiDa: 100_000 }),
 });
 

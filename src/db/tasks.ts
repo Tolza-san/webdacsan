@@ -55,6 +55,7 @@ export async function seed(db: Db): Promise<void> {
       tenCuaHang: "Đặc Sản Quê Nhà",
       khauHieu: "Quà quê ba miền, gói trọn trong từng hộp quà",
       nhanDon: true,
+      batChat: true,
       // Thông tin pháp lý mẫu, để footer có nội dung khi test. [P2] Thay bằng thông tin thật.
       phapLyTenChuThe: "Hộ kinh doanh Đặc Sản Quê Nhà (dữ liệu mẫu)",
       phapLyDiaChi: "123 Đường Mẫu, Phường Bến Thành, TP. Hồ Chí Minh",

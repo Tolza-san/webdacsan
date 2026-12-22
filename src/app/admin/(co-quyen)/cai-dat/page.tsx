@@ -75,6 +75,7 @@ async function NoiDung() {
         phapLyAnhThongBao: c.phapLyAnhThongBao ?? "",
         nhanDon: c.nhanDon,
         thongBaoTatNhanDon: c.thongBaoTatNhanDon,
+        batChat: c.batChat,
         nguongSapHet: String(c.nguongSapHet),
       }}
       phiShip={{
