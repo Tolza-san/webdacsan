@@ -1,6 +1,7 @@
 import { DaiThongBao } from "@/components/cua-hang/dai-thong-bao";
 import { Footer } from "@/components/cua-hang/footer";
 import { Header } from "@/components/cua-hang/header";
+import { HoiThoai } from "@/components/cua-hang/hoi-thoai";
 import { NganKeoGio } from "@/components/cua-hang/ngan-keo-gio";
 import { KhungThanhTab, ThanhTab } from "@/components/cua-hang/thanh-tab";
 import { Suspense } from "react";
@@ -22,7 +23,7 @@ export default async function CuaHangLayout({ children }: LayoutProps<"/">) {
       </a>
       {!cauHinh.nhanDon && <DaiThongBao chu={cauHinh.thongBaoTatNhanDon} />}
       <div className="contents print:hidden">
-        <Header tenCuaHang={cauHinh.tenCuaHang} linkMuaLe={danhMucDau ? `/danh-muc/${danhMucDau}` : "/"} />
+        <Header tenCuaHang={cauHinh.tenCuaHang} linkMuaLe={danhMucDau ? `/danh-muc/${danhMucDau}` : "/"} batChat={cauHinh.batChat} />
       </div>
       <main id="noi-dung" tabIndex={-1} className="flex-1 outline-none">
         {children}
@@ -34,6 +35,7 @@ export default async function CuaHangLayout({ children }: LayoutProps<"/">) {
         <ThanhTab />
       </Suspense>
       <NganKeoGio nguongMienPhi={cauHinh.nguongMienPhi} />
+      {cauHinh.batChat && <HoiThoai />}
     </div>
   );
 }

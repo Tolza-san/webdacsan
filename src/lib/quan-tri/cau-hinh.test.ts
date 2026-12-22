@@ -30,6 +30,7 @@ const cuaHangHopLe: NhapCuaHang = {
   phapLyAnhThongBao: "",
   nhanDon: true,
   thongBaoTatNhanDon: "Cửa hàng sắp mở bán",
+  batChat: false,
   nguongSapHet: "5",
 };
 
@@ -63,6 +64,13 @@ describe("capNhatCauHinh: cửa hàng", () => {
     expect(await layCauHinh()).toMatchObject({ nhanDon: false, thongBaoTatNhanDon: "Tạm nghỉ Tết" });
     await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, nhanDon: true });
     expect((await layCauHinh()).nhanDon).toBe(true);
+  });
+
+  it("bật và tắt nhắn tin (Hội thoại) độc lập với Nhận đơn", async () => {
+    await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, nhanDon: false, batChat: true });
+    expect(await layCauHinh()).toMatchObject({ nhanDon: false, batChat: true });
+    await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, batChat: false });
+    expect(await layCauHinh()).toMatchObject({ nhanDon: true, batChat: false });
   });
 
   it("từ chối email sai, URL sai, tên trống, ngưỡng âm; không ghi gì", async () => {

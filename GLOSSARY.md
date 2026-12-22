@@ -37,8 +37,12 @@ Người của **Cửa hàng** vận hành website: quản lý **Đặc sản**,
 _Avoid_: Quản trị viên, staff, chủ shop
 
 **Khách hàng**:
-Người đặt **Đơn hàng**, có thể có hoặc không có **Tài khoản khách**.
+Người đặt **Đơn hàng** hoặc nhắn tin cho **Cửa hàng** qua **Hội thoại**, có thể có hoặc không có **Tài khoản khách**.
 _Avoid_: Người mua, user, client
+
+**Hội thoại**:
+Chuỗi tin nhắn qua lại giữa một **Khách hàng** và **Cửa hàng** ngay trên website; **Admin** trả lời thay **Cửa hàng**.
+_Avoid_: Chat, cuộc trò chuyện, ticket
 
 **Tài khoản khách**:
 Tài khoản tùy chọn của **Khách hàng**, gắn với một email đã xác minh; dùng để xem mọi **Đơn hàng** mang email đó và lưu **Sổ địa chỉ**; không bắt buộc khi đặt hàng.

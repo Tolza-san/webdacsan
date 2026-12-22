@@ -33,6 +33,7 @@ type GiaTriCuaHang = {
   phapLyAnhThongBao: string;
   nhanDon: boolean;
   thongBaoTatNhanDon: string;
+  batChat: boolean;
   nguongSapHet: string;
 };
 
@@ -236,6 +237,23 @@ function FormCuaHang({ ban }: { ban: GiaTriCuaHang }) {
           >
             {(a) => <Textarea {...a} value={v.thongBaoTatNhanDon} onChange={doi("thongBaoTatNhanDon")} maxLength={200} rows={2} />}
           </Truong>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Hội thoại</CardTitle>
+          <CardDescription>Bật thì khách thấy nút &ldquo;Nhắn tin cho Cửa hàng&rdquo; và nhắn được cho Cửa hàng; trả lời ở mục Hội thoại.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <Switch
+              id={`${p}-bat-chat`}
+              checked={v.batChat}
+              onCheckedChange={(batChat) => setV((cu) => ({ ...cu, batChat }))}
+            />
+            <Label htmlFor={`${p}-bat-chat`}>{v.batChat ? "Đang bật nhắn tin" : "Đang tắt nhắn tin"}</Label>
+          </div>
         </CardContent>
       </Card>
 

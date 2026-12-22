@@ -226,6 +226,8 @@ export const cauHinhCuaHang = sqliteTable("cau_hinh_cua_hang", {
   // Nhận đơn (mục 10.1)
   nhanDon: integer("nhan_don", { mode: "boolean" }).notNull().default(true),
   thongBaoTatNhanDon: text("thong_bao_tat_nhan_don").notNull().default("Cửa hàng sắp mở bán"),
+  /** Hiện nút "Nhắn tin cho Cửa hàng" (Hội thoại). Mặc định tắt; dữ liệu mẫu bật để test. */
+  batChat: integer("bat_chat", { mode: "boolean" }).notNull().default(false),
   // Phí ship (mục 4.2)
   tinhGuiMa: text("tinh_gui_ma").notNull().default("79"),
   bangPhiShip: text("bang_phi_ship", { mode: "json" })
@@ -604,4 +606,44 @@ export const nhatKyTonKho = sqliteTable(
     ghiChu: text("ghi_chu"),
   },
   (t) => [index("nhat_ky_ton_kho_qc_idx").on(t.quyCachId, t.thoiDiem)],
+);
+
+// ---------------------------------------------------------------------------
+// Hội thoại (chat trên web, ticket 20)
+// ---------------------------------------------------------------------------
+
+/**
+ * Hội thoại giữa một Khách hàng và Cửa hàng. Khách nhận diện bằng mã ngẫu nhiên trong cookie
+ * (chỉ lưu bản băm SHA-256); khách đã đăng nhập thì gắn `userId` để xem lại ở thiết bị khác.
+ */
+export const hoiThoai = sqliteTable(
+  "hoi_thoai",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    maBam: text("ma_bam").notNull().unique(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    /** SĐT hoặc email khách để lại cho Cửa hàng liên hệ (tuỳ chọn). */
+    lienHe: text("lien_he"),
+    tinCuoiLuc: integer("tin_cuoi_luc", { mode: "timestamp" }).notNull(),
+    /** Id tin của khách mới nhất mà Admin đã xem (0 = chưa xem tin nào). Khách thấy "Đã xem" theo mốc này. */
+    adminDaXemDen: integer("admin_da_xem_den").notNull().default(0),
+    taoLuc: taoLuc(),
+  },
+  (t) => [index("hoi_thoai_user_idx").on(t.userId), index("hoi_thoai_tin_cuoi_idx").on(t.tinCuoiLuc)],
+);
+
+export type NguoiGuiTin = "khach" | "cua_hang";
+
+export const tinNhan = sqliteTable(
+  "tin_nhan",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    hoiThoaiId: integer("hoi_thoai_id")
+      .notNull()
+      .references(() => hoiThoai.id, { onDelete: "cascade" }),
+    tu: text("tu").$type<NguoiGuiTin>().notNull(),
+    noiDung: text("noi_dung").notNull(),
+    luc: integer("luc", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [index("tin_nhan_hoi_thoai_idx").on(t.hoiThoaiId, t.id)],
 );
