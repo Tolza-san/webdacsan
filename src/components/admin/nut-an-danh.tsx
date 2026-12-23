@@ -41,6 +41,7 @@ export function NutAnDanh({ email }: { email: string }) {
             <li>Xoá hẳn tài khoản và Sổ địa chỉ (nếu có).</li>
             <li>Đơn đã kết thúc: thay tên, SĐT, email, địa chỉ bằng &ldquo;Đã ẩn danh&rdquo;; giữ Mã đơn, hàng, tiền, ngày, tỉnh nhận.</li>
             <li>Đơn chưa kết thúc: tự ẩn danh khi đơn kết thúc.</li>
+            <li>Xoá hẳn Hội thoại của tài khoản, hoặc có liên hệ để lại trùng email hay SĐT của khách.</li>
           </ul>
           <div className="space-y-1.5">
             <Label htmlFor="go-lai-email">
@@ -70,7 +71,7 @@ export function NutAnDanh({ email }: { email: string }) {
                   }
                   setMo(false);
                   toast.success(
-                    `Đã ẩn danh ${kq.daAnDanh} đơn${kq.choKetThuc ? `; ${kq.choKetThuc} đơn chưa kết thúc sẽ tự ẩn danh khi kết thúc` : ""}${kq.daXoaTaiKhoan ? "; đã xoá tài khoản" : ""}.`,
+                    `Đã ẩn danh ${kq.daAnDanh} đơn${kq.choKetThuc ? `; ${kq.choKetThuc} đơn chưa kết thúc sẽ tự ẩn danh khi kết thúc` : ""}${kq.daXoaTaiKhoan ? "; đã xoá tài khoản" : ""}${kq.hoiThoaiDaXoa ? `; đã xoá ${kq.hoiThoaiDaXoa} hội thoại` : ""}.`,
                     { duration: 10_000 },
                   );
                 })

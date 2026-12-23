@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { layCauHinh } from "@/lib/doc-du-lieu";
@@ -7,6 +7,7 @@ import { getEnv } from "@/lib/env";
 import { gioiHanBat } from "@/lib/gioi-han/tan-suat";
 import { COOKIE_HOI_THOAI, docTin, guiTinKhach, luuLienHe } from "@/lib/hoi-thoai/hoi-thoai";
 import { layNguoiDung } from "@/lib/quyen";
+import { notifyHoiThoai } from "@/lib/thong-bao/notify";
 import { ipTinCay } from "@/lib/tai-khoan/duong-dan";
 
 /**
@@ -60,13 +61,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(kq, { status: kq.ok ? 200 : 400 });
   }
 
+  const env = getEnv();
   const kq = await guiTinKhach(db, { ma, noiDung: vao.noiDung }, {
     bayGio: new Date(),
     ip: ipTinCay(req.headers),
-    gioiHan: gioiHanBat(getEnv()),
+    gioiHan: gioiHanBat(env),
     userId,
   });
   if (!kq.ok) return NextResponse.json(kq, { status: 400 });
+  if (kq.canBao) after(() => notifyHoiThoai(db, env, kq.hoiThoaiId));
   if (kq.maMoi) {
     kho.set(COOKIE_HOI_THOAI, kq.maMoi, {
       httpOnly: true,

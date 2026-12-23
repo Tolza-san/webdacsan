@@ -68,23 +68,24 @@ Giá hiển thị đã gồm thuế. Sau khi đặt, tổng tiền của đơn k
 
 ## Mục đích và phạm vi thu thập
 
-Cửa hàng thu thập: họ tên, số điện thoại, email, địa chỉ giao hàng, ghi chú đơn; với tài khoản thêm sổ địa chỉ và lựa chọn nhận khuyến mãi. Mục đích là xử lý, giao đơn, chăm sóc khách hàng và (nếu khách đồng ý) gửi email khuyến mãi.
+Cửa hàng thu thập: họ tên, số điện thoại, email, địa chỉ giao hàng, ghi chú đơn; với tài khoản thêm sổ địa chỉ và lựa chọn nhận khuyến mãi. Khi khách nhắn tin cho Cửa hàng trên website: nội dung tin nhắn và số điện thoại hoặc email khách để lại (nếu có). Mục đích là xử lý, giao đơn, chăm sóc khách hàng, trả lời tin nhắn và (nếu khách đồng ý) gửi email khuyến mãi.
 
 ## Cách sử dụng
 
-Dữ liệu chỉ dùng cho các mục đích trên. Website chỉ dùng cookie kỹ thuật (giỏ hàng, phiên đăng nhập), không dùng pixel quảng cáo hay Google Analytics.
+Dữ liệu chỉ dùng cho các mục đích trên. Website chỉ dùng cookie kỹ thuật (giỏ hàng, phiên đăng nhập, nhận ra cuộc nhắn tin của khách), không dùng pixel quảng cáo hay Google Analytics.
 
 ## Thời hạn lưu
 
 - Thông tin liên hệ trên đơn được tự ẩn danh hoá **2 năm sau khi đơn kết thúc**.
 - Dữ liệu về hàng hoá, tiền và ngày của đơn được giữ lâu dài để phục vụ kế toán.
-- Khi khách yêu cầu xoá: tài khoản và sổ địa chỉ bị xoá hẳn; thông tin liên hệ trên các đơn đã kết thúc được thay bằng "Đã ẩn danh".
+- Tin nhắn với Cửa hàng được tự xoá **12 tháng sau tin nhắn cuối**.
+- Khi khách yêu cầu xoá: tài khoản, sổ địa chỉ và tin nhắn với Cửa hàng bị xoá hẳn; thông tin liên hệ trên các đơn đã kết thúc được thay bằng "Đã ẩn danh".
 
 ## Bên được tiếp cận dữ liệu
 
 - **Vercel** (hosting) và **Turso** (cơ sở dữ liệu).
 - **Resend** (gửi email).
-- **Telegram** (thông báo nội bộ, chỉ gồm Mã đơn, tên và số tiền).
+- **Telegram** (thông báo nội bộ, chỉ gồm Mã đơn, tên và số tiền; với tin nhắn chỉ báo có tin mới kèm email hoặc số điện thoại của khách nếu có, không gồm nội dung tin).
 - **SePay** (đối soát chuyển khoản).
 - **Hãng vận chuyển** (tên, số điện thoại, địa chỉ người nhận).
 

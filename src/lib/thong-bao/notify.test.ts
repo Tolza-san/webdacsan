@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createDb, type Db } from "@/db";
-import { cauHinhCuaHang, logThongBao } from "@/db/schema";
+import { cauHinhCuaHang, hoiThoai, logThongBao } from "@/db/schema";
 import { chenChinhSachV1, chenDanhMucHang } from "@/db/seed/chen";
 import { applyMigrations } from "@/db/tasks";
 import { DU_LIEU_TEST } from "@/lib/danh-muc-hang/fixture.test-data";
 import { datDon } from "@/lib/dat-don/dat-don";
 import { thucHienThaoTac } from "@/lib/don-hang/thao-tac";
-import { notify } from "./notify";
+import { notify, notifyHoiThoai } from "./notify";
 
 const bayGio = new Date("2026-12-04T05:00:00Z");
 const env = { APP_ENV: "local" as const, APP_URL: "http://localhost:3000" };
@@ -141,6 +141,37 @@ describe("notify email phụ [P2]", () => {
     expect(log.map((l) => l.kenh)).toEqual(["email"]);
     expect(log[0].tieuDe).toBe(`[${maDon}] Đã hoàn tiền cho đơn hàng của bạn`);
     expect(log[0].noiDungText).toContain("Số tiền đã hoàn: 50.000đ");
+    vi.restoreAllMocks();
+  });
+});
+
+describe("notifyHoiThoai", () => {
+  it("dev: ghi log Telegram có tên hiển thị, không gửi thật, không có nội dung tin", async () => {
+    const fetchGia = vi.spyOn(globalThis, "fetch");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const [ht] = await db.insert(hoiThoai).values({ maBam: "x", lienHe: "<an>@example.com", tinCuoiLuc: bayGio }).returning();
+    await notifyHoiThoai(db, env, ht.id);
+    expect(fetchGia).not.toHaveBeenCalled();
+    const [log] = await db.select().from(logThongBao).where(eq(logThongBao.suKien, "tin_hoi_thoai"));
+    expect(log).toMatchObject({ kenh: "telegram", trangThai: "da_luu", noiDung: "💬 Tin nhắn mới · &lt;an&gt;@example.com" });
+    vi.restoreAllMocks();
+  });
+
+  it("production: gửi Telegram kèm nút mở Hội thoại, log không giữ nội dung; mỗi lần báo một dòng log", async () => {
+    const fetchGia = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    const envThat = { APP_ENV: "production" as const, APP_URL: "https://shop.vn", TELEGRAM_BOT_TOKEN: "t", TELEGRAM_CHAT_ID: "c" };
+    const [ht] = await db.insert(hoiThoai).values({ maBam: "x", tinCuoiLuc: bayGio }).returning();
+    await notifyHoiThoai(db, envThat, ht.id);
+    await notifyHoiThoai(db, envThat, ht.id);
+    expect(fetchGia).toHaveBeenCalledTimes(2);
+    const body = JSON.parse(String(fetchGia.mock.calls[0][1]?.body));
+    expect(body.text).toBe(`💬 Tin nhắn mới · Khách #${ht.id}`);
+    expect(body.reply_markup.inline_keyboard[0][0]).toEqual({ text: "Mở hội thoại", url: `https://shop.vn/admin/hoi-thoai/${ht.id}` });
+    const logs = await db.select().from(logThongBao).where(eq(logThongBao.suKien, "tin_hoi_thoai"));
+    expect(logs.map((l) => [l.trangThai, l.noiDung])).toEqual([
+      ["da_gui", "(không lưu nội dung khi gửi thật)"],
+      ["da_gui", "(không lưu nội dung khi gửi thật)"],
+    ]);
     vi.restoreAllMocks();
   });
 });

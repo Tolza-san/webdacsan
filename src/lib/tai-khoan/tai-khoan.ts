@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import type { TrangChinhSach } from "@/lib/chinh-sach";
 import { timTinh, timXa } from "@/lib/dia-gioi";
+import { xoaHoiThoaiCuaKhach } from "@/lib/hoi-thoai/hoi-thoai";
 import { chuanHoaSdt } from "@/lib/sdt";
 
 /** Tài khoản khách (mục 8): đồng ý lần đầu, hồ sơ, Sổ địa chỉ, lịch sử đơn, xoá tài khoản. */
@@ -263,6 +264,7 @@ export async function xacNhanXoaTaiKhoan(db: Db, userId: string, ma: string, bay
     return { ok: false as const, loi: sai >= 5 ? "Nhập sai quá 5 lần. Vui lòng gửi lại mã." : "Mã không đúng." };
   }
   await db.transaction(async (tx) => {
+    await xoaHoiThoaiCuaKhach(tx, { userId });
     await tx.update(donHang).set({ userId: null }).where(eq(donHang.userId, userId));
     await tx.update(banGhiDongY).set({ userId: null }).where(eq(banGhiDongY.userId, userId));
     await tx.delete(soDiaChi).where(eq(soDiaChi.userId, userId));

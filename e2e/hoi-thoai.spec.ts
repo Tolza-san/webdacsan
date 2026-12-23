@@ -47,6 +47,11 @@ test("khách nhắn, để lại SĐT; Admin thấy tin mới, trả lời; khá
   const admin = await ctxAdmin.newPage();
   try {
     await dangNhapAdmin(admin);
+    // Tin đầu của Hội thoại: báo Telegram (dev chỉ lưu vào Hộp thư dev), không kèm nội dung tin.
+    await admin.goto("/dev/hop-thu");
+    // (báo lúc khách chưa để lại liên hệ nên tên hiển thị là "Khách #<số>").
+    await expect(admin.getByText(/^💬 Tin nhắn mới · Khách #\d+$/).first()).toBeVisible();
+    await expect(admin.getByText(cauHoi)).toHaveCount(0);
     await admin.goto("/admin/hoi-thoai");
     const hang = admin.getByRole("row").filter({ hasText: cauHoi });
     await expect(hang).toContainText("1 tin mới");

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@/db";
-import { banGhiDongY, donHang, logThongBao, session, soDiaChi, user, type TrangThaiDon, type TrangThaiThanhToan } from "@/db/schema";
+import { banGhiDongY, donHang, hoiThoai, logThongBao, session, soDiaChi, user, type TrangThaiDon, type TrangThaiThanhToan } from "@/db/schema";
 import { applyMigrations } from "@/db/tasks";
 import { AN_DANH, anDanhKhach, quetAnDanh } from "./an-danh";
 
@@ -60,7 +60,7 @@ describe("anDanhKhach", () => {
 
   it("đơn đã kết thúc: ẩn danh ngay, giữ Mã đơn/tiền/tỉnh; đồng ý và log cũng ẩn danh", async () => {
     const id = await taoDon("An@X.vn", "da_giao", "da_thanh_toan");
-    expect(await anDanhKhach(db, "an@x.vn", "AN@x.vn ", T)).toEqual({ ok: true, daAnDanh: 1, choKetThuc: 0, daXoaTaiKhoan: false });
+    expect(await anDanhKhach(db, "an@x.vn", "AN@x.vn ", T)).toEqual({ ok: true, daAnDanh: 1, choKetThuc: 0, daXoaTaiKhoan: false, hoiThoaiDaXoa: 0 });
     expect(await don(id)).toMatchObject({
       hoTen: AN_DANH, sdt: AN_DANH, email: AN_DANH, diaChiChiTiet: AN_DANH, ghiChu: null,
       maDon: "DSTEST01", tongTien: 100_000, tinhTen: "Hà Nội", anDanhLuc: T,
@@ -96,6 +96,27 @@ describe("anDanhKhach", () => {
     expect((await don(id)).userId).toBeNull();
     const dyTk = (await db.select().from(banGhiDongY)).find((d) => d.loai === "dieu_khoan_doi_tra");
     expect(dyTk).toMatchObject({ email: AN_DANH, userId: null });
+  });
+
+  it("xoá Hội thoại của tài khoản và Hội thoại để lại email/SĐT của khách; giữ Hội thoại người khác", async () => {
+    await db.insert(user).values({ id: "u1", name: "An", email: "an@x.vn", emailVerified: true, createdAt: T, updatedAt: T });
+    await db.insert(soDiaChi).values({ userId: "u1", nguoiNhan: "An", sdt: "0988 777 666", tinhMa: "01", tinhTen: "HN", xaMa: "00004", xaTen: "BĐ", diaChiChiTiet: "12" });
+    await taoDon("an@x.vn", "da_giao"); // SĐT trên đơn: 0912345678
+    const ht = (maBam: string, sua: Partial<typeof hoiThoai.$inferInsert>) => db.insert(hoiThoai).values({ maBam, tinCuoiLuc: T, ...sua });
+    await ht("a", { userId: "u1" });
+    await ht("b", { lienHe: "an@x.vn" });
+    await ht("c", { lienHe: "0912345678" });
+    await ht("d", { lienHe: "0988777666" });
+    await ht("e", { lienHe: "khac@x.vn" });
+
+    expect(await anDanhKhach(db, "an@x.vn", "an@x.vn", T)).toMatchObject({ ok: true, hoiThoaiDaXoa: 4 });
+    expect((await db.select().from(hoiThoai)).map((h) => h.maBam)).toEqual(["e"]);
+  });
+
+  it("khách chỉ nhắn tin (không đơn, không tài khoản) vẫn xoá được theo email để lại", async () => {
+    await db.insert(hoiThoai).values({ maBam: "a", lienHe: "chi-nhan@x.vn", tinCuoiLuc: T });
+    expect(await anDanhKhach(db, "chi-nhan@x.vn", "chi-nhan@x.vn", T)).toMatchObject({ ok: true, hoiThoaiDaXoa: 1, daAnDanh: 0 });
+    expect(await db.select().from(hoiThoai)).toHaveLength(0);
   });
 
   it("không ẩn danh tài khoản quản trị", async () => {

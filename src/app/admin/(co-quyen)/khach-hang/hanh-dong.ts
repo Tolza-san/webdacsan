@@ -11,7 +11,7 @@ export async function anDanhHoaKhach(email: string, xacNhan: string): Promise<Ke
   const kq = await anDanhKhach(getDb(), email, xacNhan, new Date());
   if (kq.ok) {
     // Không log email: chính là dữ liệu vừa được xoá.
-    console.info(JSON.stringify({ su_kien: "an_danh_hoa", nguoiLam: nd.id, daAnDanh: kq.daAnDanh, choKetThuc: kq.choKetThuc, daXoaTaiKhoan: kq.daXoaTaiKhoan }));
+    console.info(JSON.stringify({ su_kien: "an_danh_hoa", nguoiLam: nd.id, daAnDanh: kq.daAnDanh, choKetThuc: kq.choKetThuc, daXoaTaiKhoan: kq.daXoaTaiKhoan, hoiThoaiDaXoa: kq.hoiThoaiDaXoa }));
     revalidatePath("/admin/khach-hang");
   }
   return kq;
