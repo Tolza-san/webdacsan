@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@/db";
-import { banGhiDongY, cauHinhCuaHang, donHang, soDiaChi, user } from "@/db/schema";
+import { banGhiDongY, cauHinhCuaHang, donHang, hoiThoai, soDiaChi, tinNhan, user } from "@/db/schema";
 import { chenChinhSachV1 } from "@/db/seed/chen";
 import { applyMigrations } from "@/db/tasks";
 import {
@@ -98,8 +98,10 @@ describe("lịch sử đơn", () => {
 });
 
 describe("xoá tài khoản", () => {
-  it("đúng mã: xoá tài khoản + Sổ địa chỉ, đơn cũ giữ lại nhưng tách khỏi tài khoản", async () => {
+  it("đúng mã: xoá tài khoản + Sổ địa chỉ + Hội thoại, đơn cũ giữ lại nhưng tách khỏi tài khoản", async () => {
     await luuDiaChi(db, nd.id, dc(), bayGio);
+    const [ht] = await db.insert(hoiThoai).values({ maBam: "x", userId: nd.id, tinCuoiLuc: bayGio }).returning();
+    await db.insert(tinNhan).values({ hoiThoaiId: ht.id, tu: "khach", noiDung: "chào", luc: bayGio });
     await db.insert(donHang).values(donMau("DSAAAAAA", nd.email, nd.id));
     const ma = await taoMaXoaTaiKhoan(db, nd.id, bayGio);
     expect(await xacNhanXoaTaiKhoan(db, nd.id, "999999" === ma ? "000001" : "999999", bayGio)).toMatchObject({ ok: false, loi: "Mã không đúng." });
@@ -107,6 +109,8 @@ describe("xoá tài khoản", () => {
     expect(await db.select().from(user)).toHaveLength(0);
     expect(await db.select().from(soDiaChi)).toHaveLength(0);
     expect((await db.select().from(donHang))[0]).toMatchObject({ maDon: "DSAAAAAA", userId: null });
+    expect(await db.select().from(hoiThoai)).toHaveLength(0);
+    expect(await db.select().from(tinNhan)).toHaveLength(0);
   });
 
   it("sai 5 lần thì mã bị huỷ; quá 10 phút thì hết hạn", async () => {

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, desc, eq, gt, max, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt, max, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { hoiThoai, tinNhan, user, type NguoiGuiTin } from "@/db/schema";
@@ -19,6 +19,10 @@ export const COOKIE_HOI_THOAI = "hoi-thoai";
 export const TOI_DA_KY_TU = 1_000;
 /** Số tin tối đa trả về mỗi lần đọc (hội thoại dài hơn thì đọc tiếp bằng `sauId`). */
 const TOI_DA_TIN_MOI_LAN = 200;
+/** Báo Telegram khi khách nhắn sau ít nhất ngần này phút Hội thoại im lặng (hoặc tin đầu tiên). */
+export const PHUT_IM_LANG_DE_BAO = 10;
+/** Hội thoại tự xoá sau 12 tháng kể từ tin cuối. */
+export const NGAY_GIU_HOI_THOAI = 365;
 
 export const taoMa = () => randomBytes(24).toString("base64url");
 export const bamMa = (ma: string) => createHash("sha256").update(ma).digest("hex");
@@ -63,7 +67,8 @@ export async function docTin(db: Db, ma: string | null, userId: string | null, s
 }
 
 /** `maMoi`: nơi gọi phải đặt lại cookie bằng mã này (lần đầu nhắn, hoặc cookie cũ thuộc tài khoản khác). */
-export type KetQuaGui = { ok: true; tin: TinXem; maMoi?: string } | { ok: false; loi: string };
+/** `canBao`: tin đầu sau một quãng im lặng, nơi gọi gửi thông báo Telegram cho Hội thoại `hoiThoaiId`. */
+export type KetQuaGui = { ok: true; tin: TinXem; hoiThoaiId: number; canBao: boolean; maMoi?: string } | { ok: false; loi: string };
 
 export async function guiTinKhach(db: Db, vao: { ma: string | null; noiDung: unknown }, ngu: NguCanhKhach): Promise<KetQuaGui> {
   const nd = noiDungSchema.safeParse(vao.noiDung);
@@ -104,7 +109,8 @@ export async function guiTinKhach(db: Db, vao: { ma: string | null; noiDung: unk
     const [moi] = await tx.insert(tinNhan).values({ hoiThoaiId: id, tu: "khach", noiDung: nd.data, luc: ngu.bayGio }).returning();
     return moi;
   });
-  return { ok: true, tin: xem(tin), ...(maMoi ? { maMoi } : {}) };
+  const canBao = !ht || ngu.bayGio.getTime() - ht.tinCuoiLuc.getTime() >= PHUT_IM_LANG_DE_BAO * 60_000;
+  return { ok: true, tin: xem(tin), hoiThoaiId: tin.hoiThoaiId, canBao, ...(maMoi ? { maMoi } : {}) };
 }
 
 const lienHeSchema = z
@@ -228,4 +234,41 @@ export async function traLoi(db: Db, id: number, noiDung: unknown, bayGio: Date)
     return moi;
   });
   return { ok: true, tin: xem(tin) };
+}
+
+// --- Lưu trữ, xoá dữ liệu ---------------------------------------------------------------
+
+type DbHoacTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+async function xoaCacHoiThoai(tx: DbHoacTx, ids: number[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  await tx.delete(tinNhan).where(inArray(tinNhan.hoiThoaiId, ids));
+  await tx.delete(hoiThoai).where(inArray(hoiThoai.id, ids));
+  return ids.length;
+}
+
+/** Tác vụ hằng ngày: xoá Hội thoại có tin cuối đã quá 12 tháng. */
+export async function xoaHoiThoaiCu(db: Db, bayGio: Date): Promise<number> {
+  const han = new Date(bayGio.getTime() - NGAY_GIU_HOI_THOAI * 86_400_000);
+  const cu = await db.select({ id: hoiThoai.id }).from(hoiThoai).where(lt(hoiThoai.tinCuoiLuc, han));
+  return db.transaction((tx) => xoaCacHoiThoai(tx, cu.map((h) => h.id)));
+}
+
+/**
+ * Yêu cầu xoá dữ liệu: xoá Hội thoại gắn tài khoản, hoặc có liên hệ để lại trùng email/SĐT của khách.
+ * Nội dung tin không được lọc (không biết khách đã viết gì trong đó).
+ */
+export async function xoaHoiThoaiCuaKhach(
+  tx: DbHoacTx,
+  khach: { userId?: string | null; email?: string | null; sdt?: string[] },
+): Promise<number> {
+  const sdt = [...new Set((khach.sdt ?? []).map(chuanHoaSdt).filter((s): s is string => s !== null))];
+  const dk = [
+    ...(khach.userId ? [eq(hoiThoai.userId, khach.userId)] : []),
+    ...(khach.email ? [eq(hoiThoai.lienHe, khach.email.trim().toLowerCase())] : []),
+    ...(sdt.length ? [inArray(hoiThoai.lienHe, sdt)] : []),
+  ];
+  if (dk.length === 0) return 0;
+  const ht = await tx.select({ id: hoiThoai.id }).from(hoiThoai).where(or(...dk));
+  return xoaCacHoiThoai(tx, ht.map((h) => h.id));
 }

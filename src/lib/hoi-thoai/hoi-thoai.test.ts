@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@/db";
-import { hoiThoai, user } from "@/db/schema";
+import { hoiThoai, tinNhan, user } from "@/db/schema";
 import { applyMigrations } from "@/db/tasks";
 import {
   bamMa,
@@ -12,6 +12,8 @@ import {
   luuLienHe,
   soHoiThoaiChuaXem,
   traLoi,
+  xoaHoiThoaiCu,
+  xoaHoiThoaiCuaKhach,
   type NguCanhKhach,
 } from "./hoi-thoai";
 
@@ -172,5 +174,49 @@ describe("Admin", () => {
     const [ht] = await db.select().from(hoiThoai);
     expect(await chiTietHoiThoai(db, ht.id)).toMatchObject({ email: "u2@example.com", tin: [{ noiDung: "x" }] });
     expect(await chiTietHoiThoai(db, 999)).toBeNull();
+  });
+});
+
+const sauPhut = (phut: number) => new Date(bayGio.getTime() + phut * 60_000);
+
+describe("báo Telegram sau quãng im lặng", () => {
+  it("tin đầu tiên cần báo; tin tiếp trong 10 phút thì không; sau 10 phút im lặng thì báo lại", async () => {
+    const dau = await guiTinKhach(db, { ma: null, noiDung: "Chào shop" }, ngu());
+    expect(dau).toMatchObject({ ok: true, canBao: true });
+    const ma = dau.ok ? dau.maMoi! : "";
+    expect(await guiTinKhach(db, { ma, noiDung: "Còn hàng không" }, ngu({ bayGio: sauPhut(9) }))).toMatchObject({ canBao: false });
+    // Mốc im lặng tính từ tin cuối (phút 9), nên phút 18 vẫn chưa đủ 10 phút.
+    expect(await guiTinKhach(db, { ma, noiDung: "?" }, ngu({ bayGio: sauPhut(18) }))).toMatchObject({ canBao: false });
+    expect(await guiTinKhach(db, { ma, noiDung: "Shop ơi" }, ngu({ bayGio: sauPhut(28) }))).toMatchObject({ canBao: true });
+  });
+
+  it("Cửa hàng vừa trả lời thì tin khách ngay sau đó không báo", async () => {
+    const ma = await nhanLanDau();
+    const [ht] = await db.select().from(hoiThoai);
+    await traLoi(db, ht.id, "Còn ạ", sauPhut(30));
+    expect(await guiTinKhach(db, { ma, noiDung: "Cảm ơn" }, ngu({ bayGio: sauPhut(32) }))).toMatchObject({ canBao: false });
+  });
+});
+
+describe("xoá Hội thoại", () => {
+  it("tự xoá Hội thoại có tin cuối quá 12 tháng, kèm tin nhắn", async () => {
+    await nhanLanDau("cũ", ngu({ bayGio: new Date("2025-12-01T00:00:00Z") }));
+    await nhanLanDau("mới", ngu({ bayGio: new Date("2026-06-01T00:00:00Z") }));
+    expect(await xoaHoiThoaiCu(db, bayGio)).toBe(1);
+    expect((await db.select().from(tinNhan)).map((t) => t.noiDung)).toEqual(["mới"]);
+  });
+
+  it("xoá theo tài khoản, email hoặc SĐT để lại; không đụng Hội thoại khác", async () => {
+    await nhanLanDau("của u1", ngu({ userId: "u1" }));
+    const maEmail = await nhanLanDau("để lại email");
+    await luuLienHe(db, { ma: maEmail, lienHe: "An@Example.com" }, null);
+    const maSdt = await nhanLanDau("để lại sđt");
+    await luuLienHe(db, { ma: maSdt, lienHe: "0912 345 678" }, null);
+    await nhanLanDau("người khác");
+
+    const soXoa = await xoaHoiThoaiCuaKhach(db, { userId: "u1", email: " an@example.com", sdt: ["+84912345678"] });
+    expect(soXoa).toBe(3);
+    expect((await db.select().from(tinNhan)).map((t) => t.noiDung)).toEqual(["người khác"]);
+    expect(await xoaHoiThoaiCuaKhach(db, {})).toBe(0);
   });
 });

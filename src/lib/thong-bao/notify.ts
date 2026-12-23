@@ -5,9 +5,11 @@ import {
   cauHinhCuaHang,
   dongDon,
   donHang,
+  hoiThoai,
   logThongBao,
   nhatKyDon,
   phienBanChinhSach,
+  user,
   type KenhThongBao,
 } from "@/db/schema";
 import { TRANG_CHINH_SACH } from "@/lib/chinh-sach";
@@ -15,6 +17,7 @@ import { dinhDangCanNang, dinhDangTien } from "@/lib/dinh-dang";
 import { guiThat, type Env } from "@/lib/env";
 import { vuotGioiHanEmail } from "@/lib/gioi-han/email";
 import { gioiHanBat } from "@/lib/gioi-han/tan-suat";
+import { tenKhach } from "@/lib/hoi-thoai/hoi-thoai";
 import { emailDaGiao, emailDaHoanTien, emailDaHuy, emailDaNhanThanhToan, emailDangGiao, emailXacNhanDon } from "./email";
 import { linkTraCuu } from "@/lib/don-hang/may-trang-thai";
 import { escapeHtml, guiEmailResend, guiTelegram } from "./kenh";
@@ -352,5 +355,41 @@ export async function notifyChuaKhop(db: Db, env: EnvThongBao, gd: { soTien: num
     await db.update(logThongBao).set({ trangThai: "da_gui" }).where(eq(logThongBao.id, log.id));
   } catch (e) {
     console.error(JSON.stringify({ su_kien: "notify_loi", loai: "chua_khop", loi: String(e) }));
+  }
+}
+
+/**
+ * Telegram 💬 khi khách nhắn sau một quãng Hội thoại im lặng (ticket 20, Q3/Q13). Không gửi nội dung tin;
+ * chỉ tên hiển thị của khách và nút mở Hội thoại trong admin.
+ */
+export async function notifyHoiThoai(db: Db, env: EnvThongBao, hoiThoaiId: number): Promise<void> {
+  try {
+    const [ht] = await db
+      .select({ id: hoiThoai.id, lienHe: hoiThoai.lienHe, email: user.email })
+      .from(hoiThoai)
+      .leftJoin(user, eq(user.id, hoiThoai.userId))
+      .where(eq(hoiThoai.id, hoiThoaiId));
+    if (!ht) return;
+    const html = `💬 Tin nhắn mới · ${escapeHtml(tenKhach(ht))}`;
+    const coTheGui = guiThat(env) && Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID);
+    const [log] = await db
+      .insert(logThongBao)
+      .values({
+        suKien: "tin_hoi_thoai",
+        kenh: "telegram",
+        nguoiNhan: env.TELEGRAM_CHAT_ID ?? "(chưa cấu hình)",
+        trangThai: "da_luu",
+        // Gửi thật thì không giữ bản sao: có email/SĐT khách, mà Hội thoại có thể bị xoá sau đó.
+        noiDung: coTheGui ? "(không lưu nội dung khi gửi thật)" : html,
+      })
+      .returning({ id: logThongBao.id });
+    if (!coTheGui) {
+      if (env.APP_ENV === "local") console.info(`[hộp thư dev] telegram: ${html}`);
+      return;
+    }
+    await guiTelegram(env, { html, nut: { chu: "Mở hội thoại", url: `${env.APP_URL}/admin/hoi-thoai/${ht.id}` } });
+    await db.update(logThongBao).set({ trangThai: "da_gui" }).where(eq(logThongBao.id, log.id));
+  } catch (e) {
+    console.error(JSON.stringify({ su_kien: "notify_loi", loai: "tin_hoi_thoai", loi: String(e) }));
   }
 }

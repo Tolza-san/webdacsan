@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, lt, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
-import { banGhiDongY, donHang, logThongBao, session, soDiaChi, user } from "@/db/schema";
+import { banGhiDongY, donHang, hoiThoai, logThongBao, session, soDiaChi, user } from "@/db/schema";
+import { xoaHoiThoaiCuaKhach } from "@/lib/hoi-thoai/hoi-thoai";
 
 /**
  * Ẩn danh hoá dữ liệu cá nhân (mục 10.5). Giữ Mã đơn, hàng, tiền, ngày, tỉnh nhận, nhật ký;
@@ -41,13 +42,14 @@ async function anDanhCacDon(tx: DbHoacTx, donIds: number[], bayGio: Date): Promi
 }
 
 export type KetQuaAnDanh =
-  | { ok: true; daAnDanh: number; choKetThuc: number; daXoaTaiKhoan: boolean }
+  | { ok: true; daAnDanh: number; choKetThuc: number; daXoaTaiKhoan: boolean; hoiThoaiDaXoa: number }
   | { ok: false; loi: string };
 
 /**
  * Khách yêu cầu xoá dữ liệu (qua email); admin làm trong màn Khách hàng, xác nhận bằng cách gõ lại email.
  * Xoá hẳn tài khoản và Sổ địa chỉ; ẩn danh ngay các đơn đã kết thúc; đơn chưa kết thúc được đánh dấu
  * chờ, tác vụ hằng ngày ẩn danh khi đơn kết thúc. Email/SĐT trong Bản ghi đồng ý cũng được ẩn danh.
+ * Hội thoại của tài khoản, hoặc có liên hệ để lại trùng email hay SĐT (trên đơn, Sổ địa chỉ) bị xoá hẳn.
  */
 export async function anDanhKhach(db: Db, emailNhap: string, xacNhan: string, bayGio: Date): Promise<KetQuaAnDanh> {
   const email = emailNhap.trim().toLowerCase();
@@ -57,15 +59,23 @@ export async function anDanhKhach(db: Db, emailNhap: string, xacNhan: string, ba
   const [tk] = await db.select({ id: user.id, vaiTro: user.vaiTro }).from(user).where(theoEmail(user.email, email));
   if (tk?.vaiTro === "admin") return { ok: false, loi: "Đây là tài khoản quản trị: gỡ quyền quản trị trước." };
   const don = await db
-    .select({ id: donHang.id, ketThuc: sql<number>`${daKetThuc}` })
+    .select({ id: donHang.id, sdt: donHang.sdt, ketThuc: sql<number>`${daKetThuc}` })
     .from(donHang)
     .where(and(theoEmail(donHang.email, email), isNull(donHang.anDanhLuc)));
-  if (!tk && don.length === 0) return { ok: false, loi: "Không tìm thấy khách với email này." };
+  const [coHoiThoai] = await db.select({ id: hoiThoai.id }).from(hoiThoai).where(eq(hoiThoai.lienHe, email)).limit(1);
+  if (!tk && don.length === 0 && !coHoiThoai) return { ok: false, loi: "Không tìm thấy khách với email này." };
+  // SĐT của khách (để tìm Hội thoại khách để lại SĐT): trên đơn theo email, đơn và Sổ địa chỉ của tài khoản.
+  const sdt = don.map((d) => d.sdt);
+  if (tk) {
+    sdt.push(...(await db.select({ sdt: donHang.sdt }).from(donHang).where(and(eq(donHang.userId, tk.id), isNull(donHang.anDanhLuc)))).map((d) => d.sdt));
+    sdt.push(...(await db.select({ sdt: soDiaChi.sdt }).from(soDiaChi).where(eq(soDiaChi.userId, tk.id))).map((d) => d.sdt));
+  }
 
   const ketThuc = don.filter((d) => Number(d.ketThuc) === 1).map((d) => d.id);
   const choKetThuc = don.filter((d) => Number(d.ketThuc) !== 1).map((d) => d.id);
 
-  await db.transaction(async (tx) => {
+  const hoiThoaiDaXoa = await db.transaction(async (tx) => {
+    const soHoiThoai = await xoaHoiThoaiCuaKhach(tx, { userId: tk?.id, email, sdt });
     if (tk) {
       await tx.update(donHang).set({ userId: null }).where(eq(donHang.userId, tk.id));
       // Bản ghi đồng ý của tài khoản (không gắn đơn): ẩn danh và tách khỏi tài khoản.
@@ -85,8 +95,9 @@ export async function anDanhKhach(db: Db, emailNhap: string, xacNhan: string, ba
       .update(logThongBao)
       .set({ nguoiNhan: AN_DANH, noiDung: "(đã ẩn danh)", noiDungText: null })
       .where(and(eq(logThongBao.kenh, "email"), theoEmail(logThongBao.nguoiNhan, email), isNull(logThongBao.donId)));
+    return soHoiThoai;
   });
-  return { ok: true, daAnDanh: ketThuc.length, choKetThuc: choKetThuc.length, daXoaTaiKhoan: Boolean(tk) };
+  return { ok: true, daAnDanh: ketThuc.length, choKetThuc: choKetThuc.length, daXoaTaiKhoan: Boolean(tk), hoiThoaiDaXoa };
 }
 
 /**
