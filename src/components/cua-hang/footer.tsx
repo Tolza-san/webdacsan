@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CauHinh } from "@/lib/doc-du-lieu";
 import { LINK_FOOTER } from "@/lib/chinh-sach";
+import { NutLienKetNgoai } from "./lien-ket-ngoai";
 import { MoTheMoi } from "./mo-the-moi";
 
 /**
@@ -41,7 +42,15 @@ export function Footer({ cauHinh }: { cauHinh: CauHinh }) {
   return (
     <footer className="mt-20 bg-son-mai pb-20 text-[#f1e3c6]/80 md:pb-0">
       <div className="mx-auto grid khung-cua-hang gap-8 px-4 py-12 md:grid-cols-[1fr_1fr_1.3fr]">
-        <p className="font-heading text-2xl text-gold">{cauHinh.tenCuaHang}</p>
+        <div>
+          <p className="font-heading text-2xl text-gold">{cauHinh.tenCuaHang}</p>
+          {(cauHinh.lienHeZalo || cauHinh.lienHeFacebook) && (
+            <div className="mt-4 text-sm">
+              <p>Kết nối với Cửa hàng</p>
+              <NutLienKetNgoai lienKet={{ zalo: cauHinh.lienHeZalo, facebook: cauHinh.lienHeFacebook }} className="hover:[&_a]:text-gold" />
+            </div>
+          )}
+        </div>
         <div className="hidden md:block">{links}</div>
         <details className="md:hidden">
           <summary className="flex min-h-11 cursor-pointer items-center">Chính sách & hỗ trợ</summary>

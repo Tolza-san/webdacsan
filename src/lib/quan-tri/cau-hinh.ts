@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Db } from "@/db";
 import { cauHinhCuaHang } from "@/db/schema";
 import { timTinh } from "@/lib/dia-gioi";
+import { chuanHoaFacebook, chuanHoaZalo } from "@/lib/lien-he-ngoai";
 
 /**
  * Sửa Cấu hình cửa hàng (mục 3.3, màn Cài đặt ở mục 12). Kiểm tra bằng Zod ở server.
@@ -23,6 +24,17 @@ const urlTuyChon = z
     message: "Cần là địa chỉ bắt đầu bằng https:// (hoặc đường dẫn /…).",
   })
   .transform((s) => (s === "" ? null : s));
+
+/** Link Zalo/Facebook: chuẩn hoá bằng `chuanHoa`, sai thì báo `thongBao`. */
+const lienHeNgoai = (chuanHoa: (s: string) => string | null, thongBao: string) =>
+  chu(300).transform((s, ctx) => {
+    const kq = chuanHoa(s);
+    if (kq === null) {
+      ctx.addIssue({ code: "custom", message: thongBao });
+      return z.NEVER;
+    }
+    return kq;
+  });
 
 /** Số nguyên ≥ min, từ chuỗi ô nhập hoặc số. */
 const soNguyen = (opts: { min: number; boiSo?: number; toiDa?: number; thongBaoToiDa?: string }) =>
@@ -70,6 +82,8 @@ export const schemaCuaHang = z.object({
   nhanDon: z.boolean(),
   thongBaoTatNhanDon: chuBatBuoc(200),
   batChat: z.boolean(),
+  lienHeZalo: lienHeNgoai(chuanHoaZalo, "Nhập SĐT Zalo hoặc link zalo.me/…"),
+  lienHeFacebook: lienHeNgoai(chuanHoaFacebook, "Nhập link facebook.com/… hoặc m.me/…"),
   nguongSapHet: soNguyen({ min: 0, toiDa: 100_000 }),
 });
 
