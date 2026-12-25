@@ -35,7 +35,7 @@ export default async function CuaHangLayout({ children }: LayoutProps<"/">) {
         <ThanhTab />
       </Suspense>
       <NganKeoGio nguongMienPhi={cauHinh.nguongMienPhi} />
-      {cauHinh.batChat && <HoiThoai />}
+      {cauHinh.batChat && <HoiThoai lienKet={{ zalo: cauHinh.lienHeZalo, facebook: cauHinh.lienHeFacebook }} />}
     </div>
   );
 }

@@ -228,6 +228,9 @@ export const cauHinhCuaHang = sqliteTable("cau_hinh_cua_hang", {
   thongBaoTatNhanDon: text("thong_bao_tat_nhan_don").notNull().default("Cửa hàng sắp mở bán"),
   /** Hiện nút "Nhắn tin cho Cửa hàng" (Hội thoại). Mặc định tắt; dữ liệu mẫu bật để test. */
   batChat: integer("bat_chat", { mode: "boolean" }).notNull().default(false),
+  /** Link Zalo và Facebook của Cửa hàng (đã chuẩn hoá thành https://…); rỗng thì không hiện. */
+  lienHeZalo: text("lien_he_zalo").notNull().default(""),
+  lienHeFacebook: text("lien_he_facebook").notNull().default(""),
   // Phí ship (mục 4.2)
   tinhGuiMa: text("tinh_gui_ma").notNull().default("79"),
   bangPhiShip: text("bang_phi_ship", { mode: "json" })

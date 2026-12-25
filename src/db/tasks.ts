@@ -56,6 +56,9 @@ export async function seed(db: Db): Promise<void> {
       khauHieu: "Quà quê ba miền, gói trọn trong từng hộp quà",
       nhanDon: true,
       batChat: true,
+      // Link giả để thử nút Zalo/Facebook; [P2] thay bằng tài khoản thật trong Cài đặt.
+      lienHeZalo: "https://zalo.me/0900000000",
+      lienHeFacebook: "https://m.me/dacsanquenha.mau",
       // Thông tin pháp lý mẫu, để footer có nội dung khi test. [P2] Thay bằng thông tin thật.
       phapLyTenChuThe: "Hộ kinh doanh Đặc Sản Quê Nhà (dữ liệu mẫu)",
       phapLyDiaChi: "123 Đường Mẫu, Phường Bến Thành, TP. Hồ Chí Minh",

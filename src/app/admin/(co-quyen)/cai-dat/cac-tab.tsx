@@ -34,6 +34,8 @@ type GiaTriCuaHang = {
   nhanDon: boolean;
   thongBaoTatNhanDon: string;
   batChat: boolean;
+  lienHeZalo: string;
+  lienHeFacebook: string;
   nguongSapHet: string;
 };
 
@@ -254,6 +256,21 @@ function FormCuaHang({ ban }: { ban: GiaTriCuaHang }) {
             />
             <Label htmlFor={`${p}-bat-chat`}>{v.batChat ? "Đang bật nhắn tin" : "Đang tắt nhắn tin"}</Label>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Zalo và Facebook</CardTitle>
+          <CardDescription>Hiện ở footer mọi trang và trong khung nhắn tin. Để trống ô nào thì ẩn nút đó.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Truong id={`${p}-zalo`} nhan="Zalo" goiY="SĐT Zalo, hoặc link zalo.me/… nếu có Zalo OA." loi={loi.lienHeZalo}>
+            {(a) => <Input {...a} value={v.lienHeZalo} onChange={doi("lienHeZalo")} maxLength={300} autoComplete="off" />}
+          </Truong>
+          <Truong id={`${p}-facebook`} nhan="Facebook" goiY="Link fanpage facebook.com/… hoặc Messenger m.me/…" loi={loi.lienHeFacebook}>
+            {(a) => <Input {...a} type="url" value={v.lienHeFacebook} onChange={doi("lienHeFacebook")} maxLength={300} autoComplete="off" />}
+          </Truong>
         </CardContent>
       </Card>
 

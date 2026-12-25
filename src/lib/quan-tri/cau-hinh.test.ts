@@ -31,6 +31,8 @@ const cuaHangHopLe: NhapCuaHang = {
   nhanDon: true,
   thongBaoTatNhanDon: "Cửa hàng sắp mở bán",
   batChat: false,
+  lienHeZalo: "",
+  lienHeFacebook: "",
   nguongSapHet: "5",
 };
 
@@ -71,6 +73,18 @@ describe("capNhatCauHinh: cửa hàng", () => {
     expect(await layCauHinh()).toMatchObject({ nhanDon: false, batChat: true });
     await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, batChat: false });
     expect(await layCauHinh()).toMatchObject({ nhanDon: true, batChat: false });
+  });
+
+  it("Zalo/Facebook: lưu dạng link chuẩn; sai thì báo lỗi theo ô và không ghi; để trống là ẩn", async () => {
+    await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, lienHeZalo: "0912 345 678", lienHeFacebook: "facebook.com/dacsan.quenha/" });
+    expect(await layCauHinh()).toMatchObject({ lienHeZalo: "https://zalo.me/0912345678", lienHeFacebook: "https://facebook.com/dacsan.quenha" });
+
+    const sai = await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, lienHeZalo: "https://evil.example/zalo.me", lienHeFacebook: "javascript:alert(1)" });
+    expect(sai).toMatchObject({ ok: false, loi: { lienHeZalo: expect.any(String), lienHeFacebook: expect.any(String) } });
+    expect((await layCauHinh()).lienHeZalo).toBe("https://zalo.me/0912345678");
+
+    await capNhatCauHinh(db, "cua_hang", { ...cuaHangHopLe, lienHeZalo: "  ", lienHeFacebook: "" });
+    expect(await layCauHinh()).toMatchObject({ lienHeZalo: "", lienHeFacebook: "" });
   });
 
   it("từ chối email sai, URL sai, tên trống, ngưỡng âm; không ghi gì", async () => {

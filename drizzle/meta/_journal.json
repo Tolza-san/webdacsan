@@ -92,6 +92,13 @@
       "when": 1797937403357,
       "tag": "0012_hoi_thoai",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798177494666,
+      "tag": "0013_zalo_facebook",
+      "breakpoints": true
     }
   ]
 }

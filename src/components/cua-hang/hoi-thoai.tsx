@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import type { TinXem } from "@/lib/hoi-thoai/hoi-thoai";
 import { dinhDangGio, dinhDangNgay } from "@/lib/dinh-dang";
 import { cn } from "@/lib/utils";
+import { NutLienKetNgoai, type LienKetNgoai } from "./lien-ket-ngoai";
 
 /**
  * Nhắn tin cho Cửa hàng (Hội thoại, ticket 20). Máy tính: bong bóng góc phải dưới; điện thoại: icon trên
@@ -31,7 +32,7 @@ export function NutHoiThoaiHeader() {
 }
 
 /** Gắn một lần ở layout cửa hàng: bong bóng (máy tính) và khung chat. */
-export function HoiThoai() {
+export function HoiThoai({ lienKet }: { lienKet: LienKetNgoai }) {
   const [nutMo, setNutMo] = useState<HTMLElement | null>(null);
   // Bản nháp giữ ở đây: đóng khung (Esc) rồi mở lại vẫn còn chữ đang gõ dở.
   const [nhap, setNhap] = useState("");
@@ -58,6 +59,7 @@ export function HoiThoai() {
       </button>
       {nutMo && (
         <KhungHoiThoai
+          lienKet={lienKet}
           chu={nhap}
           setChu={setNhap}
           dong={() => {
@@ -72,7 +74,17 @@ export function HoiThoai() {
 
 type TrangThai = { loai: "dang_tai" } | { loai: "tat" } | { loai: "loi" } | { loai: "san_sang" };
 
-function KhungHoiThoai({ dong, chu, setChu }: { dong: () => void; chu: string; setChu: (v: string) => void }) {
+function KhungHoiThoai({
+  dong,
+  chu,
+  setChu,
+  lienKet,
+}: {
+  dong: () => void;
+  chu: string;
+  setChu: (v: string) => void;
+  lienKet: LienKetNgoai;
+}) {
   const idTieuDe = useId();
   // Điện thoại: khung phủ kín màn hình nên là hộp thoại modal (nền inert, Tab không lọt ra sau).
   // Máy tính: khung nổi ở góc, trang phía sau vẫn dùng được (không modal).
@@ -198,6 +210,12 @@ function KhungHoiThoai({ dong, chu, setChu }: { dong: () => void; chu: string; s
           <X aria-hidden className="size-5" />
         </button>
       </header>
+      {(lienKet.zalo || lienKet.facebook) && (
+        <div className="flex items-center gap-x-3 border-b border-stone-200 px-4 text-sm text-stone-700">
+          <span>Hoặc nhắn qua:</span>
+          <NutLienKetNgoai lienKet={lienKet} mauHang className="text-navy" />
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {trangThai.loai === "dang_tai" && <p className="text-sm text-stone-600">Đang tải…</p>}
